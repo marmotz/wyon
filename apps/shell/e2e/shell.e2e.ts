@@ -1,0 +1,94 @@
+import { expect, test } from '@playwright/test';
+import { createProject, launch, noErrors } from './support';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
+test('switches the interface language and saves it in the settings', async () => {
+  const session = await launch();
+  const { page } = session;
+  try {
+    await expect(page.getByTestId('nav')).toContainText('Projets');
+    await page.getByTestId('nav-settings').click();
+    await page.getByTestId('interface-language').selectOption('en-GB');
+    await expect(page.getByTestId('nav')).toContainText('Projects');
+    await expect(page.getByTestId('nav')).not.toContainText('Projets');
+    await expect.poll(() => readFile(join(session.userData, 'settings.yaml'), 'utf8')).toContain('en-GB');
+    noErrors(session);
+  } finally {
+    await session.close();
+  }
+});
+
+test('the interface cannot reach Node or Electron internals', async () => {
+  const session = await launch();
+  const { page } = session;
+  try {
+    const exposure = await page.evaluate(() => {
+      const w = window as unknown as Record<string, unknown>;
+      return {
+        require: typeof w['require'],
+        process: typeof w['process'],
+        ipcRenderer: typeof w['ipcRenderer'],
+        module: typeof w['module'],
+        wyon: typeof w['wyon'],
+        keys: Object.keys(w['wyon'] as object),
+      };
+    });
+    expect(exposure).toMatchObject({ require: 'undefined', process: 'undefined', ipcRenderer: 'undefined', module: 'undefined', wyon: 'object' });
+    expect(exposure.keys).toEqual(expect.arrayContaining(['openProject', 'createProject', 'listSheets', 'saveText', 'captureNote', 'getSettings']));
+    for (const forbidden of ['invoke', 'send', 'ipcRenderer', 'on']) {
+      expect(exposure.keys).not.toContain(forbidden);
+    }
+    noErrors(session);
+  } finally {
+    await session.close();
+  }
+});
+
+test('the window cannot navigate away or open other windows', async () => {
+  const session = await launch();
+  const { page, app } = session;
+  try {
+    const before = page.url();
+    await page.evaluate(() => {
+      window.location.href = 'https://example.com/';
+    });
+    await page.waitForTimeout(500);
+    expect(page.url()).toBe(before);
+    await page.evaluate(() => window.open('https://example.com/', '_blank'));
+    await page.waitForTimeout(500);
+    expect(app.windows()).toHaveLength(1);
+  } finally {
+    await session.close();
+  }
+});
+
+test('the bundled language packs are available and the app loads from file:// without errors', async () => {
+  const session = await launch();
+  const { page } = session;
+  try {
+    expect(page.url()).toMatch(/^file:\/\/.*\/dist\/ui\/index\.html#\/welcome$/);
+    const names = await page.getByTestId('new-language').locator('option').allInnerTexts();
+    expect(names).toEqual(expect.arrayContaining(['Français', 'English (British)', 'English (American)']));
+    await createProject(session, 'Roman');
+    noErrors(session);
+  } finally {
+    await session.close();
+  }
+});
+
+test('a reload (Ctrl+R) comes back to the start screen and the project can be reopened from the recent list', async () => {
+  const session = await launch();
+  const { page } = session;
+  try {
+    await createProject(session, 'Roman');
+    // the page URL must stay a loadable file: a bare folder URL would fail here with ERR_FILE_NOT_FOUND
+    await page.reload();
+    await expect(page.getByTestId('welcome')).toBeVisible();
+    await page.getByTestId('recent-item').click();
+    await expect(page.getByTestId('project-home')).toBeVisible();
+    noErrors(session);
+  } finally {
+    await session.close();
+  }
+});

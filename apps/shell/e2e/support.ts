@@ -1,0 +1,84 @@
+import { _electron as electron, expect, type ElectronApplication, type Page } from '@playwright/test';
+import { mkdtemp, readdir, readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+export interface Session {
+  readonly app: ElectronApplication;
+  readonly page: Page;
+  /** Console errors and uncaught page errors seen so far. */
+  readonly errors: string[];
+  /** Folder of the user data of this launch (settings, recent projects). */
+  readonly userData: string;
+  close(): Promise<void>;
+}
+
+/**
+ * Starts the built application. Headless by default (no display needed); set WYON_E2E_HEADED=1 to watch.
+ * Each launch gets its own user data folder so settings and recent projects never leak between tests.
+ */
+export async function launch(): Promise<Session> {
+  const userData = await mkdtemp(join(tmpdir(), 'wyon-e2e-data-'));
+  const headless = process.env['WYON_E2E_HEADED'] ? [] : ['--ozone-platform=headless'];
+  const app = await electron.launch({ args: [...headless, `--user-data-dir=${userData}`, '.'], cwd: join(__dirname, '..') });
+  const page = await app.firstWindow();
+  const errors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  page.on('pageerror', (error) => errors.push(error.message));
+  // The headless platform opens a 1x1 window: give it the size of the real one.
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(1280, 800));
+  await page.waitForSelector('wyon-shell');
+  return { app, page, errors, userData, close: () => app.close() };
+}
+
+/** Stands in for the native folder dialog: the author "chooses" this folder. */
+export async function chooseFolder(app: ElectronApplication, folder: string): Promise<void> {
+  await app.evaluate(({ dialog }, chosen) => {
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [chosen] });
+  }, folder);
+}
+
+/** Stands in for the native "save as" dialog. */
+export async function chooseSaveFile(app: ElectronApplication, file: string | null): Promise<void> {
+  await app.evaluate(({ dialog }, chosen) => {
+    dialog.showSaveDialog = async () => (chosen === null ? { canceled: true, filePath: '' } : { canceled: false, filePath: chosen });
+  }, file);
+}
+
+export async function emptyFolder(): Promise<string> {
+  return mkdtemp(join(tmpdir(), 'wyon-e2e-project-'));
+}
+
+/** Creates a project through the welcome screen and waits for the home screen. */
+export async function createProject(session: Session, title: string, language = 'fr'): Promise<string> {
+  const folder = await emptyFolder();
+  await chooseFolder(session.app, folder);
+  const { page } = session;
+  await page.getByTestId('new-title').fill(title);
+  await page.getByTestId('new-language').selectOption(language);
+  await page.getByTestId('create-project').click();
+  await expect(page.getByTestId('project-home')).toBeVisible();
+  return folder;
+}
+
+/** Every file under a folder, relative, sorted. */
+export async function tree(folder: string, sub = ''): Promise<string[]> {
+  const entries = await readdir(join(folder, sub), { withFileTypes: true });
+  const out: string[] = [];
+  for (const entry of entries) {
+    const rel = sub === '' ? entry.name : `${sub}/${entry.name}`;
+    if (entry.isDirectory()) out.push(...(await tree(folder, rel)));
+    else out.push(rel);
+  }
+  return out.sort();
+}
+
+export async function read(folder: string, file: string): Promise<string> {
+  return readFile(join(folder, file), 'utf8');
+}
+
+export function noErrors(session: Session): void {
+  expect(session.errors).toEqual([]);
+}

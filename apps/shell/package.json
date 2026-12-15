@@ -9,9 +9,10 @@
     "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.e2e.json --noEmit",
     "test": "vitest run",
-    "start": "npm run build && electron .",
+    "start": "electron .",
     "e2e": "npm run build && playwright test",
-    "pack": "npm run build && electron-builder --dir"
+    "pack": "npm run build && electron-builder --dir",
+    "e2e:run": "playwright test"
   },
   "dependencies": {
     "@wyon/core": "*",
