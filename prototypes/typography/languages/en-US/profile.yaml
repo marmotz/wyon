@@ -1,0 +1,20 @@
+id: en-us-novel
+name: American English, novel
+language: en-US
+text:
+  quotes: { open: "“", close: "”" }
+  nestedQuotes: { open: "‘", close: "’" }
+  spaceInsideQuotes: none
+  apostrophe: "’"
+  ellipsis: "…"
+  dialogueDash: null
+  asideDash: "—"
+  highPunctuation: { chars: "", space: none }
+layout:
+  font: Times New Roman
+  size: 24
+  firstLineIndentTwips: 720
+  lineTwips: 480
+  justified: false
+  hyphenation: false
+  paragraphSpacingTwips: 0

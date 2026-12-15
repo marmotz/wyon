@@ -1,0 +1,24 @@
+<header>
+  <strong>WYON editor prototype</strong>
+  <label>Words <input type="number" [value]="words()" (change)="words.set(+$any($event.target).value); load(words())" /></label>
+  <button type="button" (click)="save()">Serialize</button>
+  <button type="button" (click)="typingBenchmark()">Typing benchmark</button>
+  <output class="report">
+    @for (entry of report() | keyvalue; track entry.key) {
+      <span>{{ entry.key }}: <b>{{ entry.value }}</b></span>
+    }
+  </output>
+</header>
+<div class="scroller" #scroller (scroll)="0">
+  <div class="page">
+    <tiptap-editor [editor]="editor" class="editor" />
+    <aside class="margin">
+      @for (note of margin(); track note.id) {
+        <div class="note" [style.top.px]="note.top" [attr.data-kind]="note.flags[0] ?? 'footnote'">
+          <small>{{ note.id }} {{ note.flags.join(' ') }}</small>
+          <input [value]="note.text" (input)="onNoteText(note.id, $event)" [attr.aria-label]="'Note ' + note.id" />
+        </div>
+      }
+    </aside>
+  </div>
+</div>

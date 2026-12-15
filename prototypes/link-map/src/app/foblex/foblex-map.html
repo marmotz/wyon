@@ -1,0 +1,15 @@
+<f-flow fDraggable (fCreateConnection)="onCreateConnection($event)" (fMoveNodes)="onMoveNodes($event)" (fFullRendered)="onFullRendered()">
+  <f-canvas fZoom>
+    <f-connection-for-create />
+    @for (link of store.visibleLinks(); track link.id) {
+      <f-connection [fSourceId]="connectorId(link.source)" [fTargetId]="connectorId(link.target)" />
+    }
+    @for (card of store.visibleCards(); track card.id) {
+      <div fNode [fNodeId]="card.id" [fNodePosition]="position(card.id)" fConnectOnNode class="card" [attr.data-type]="card.type">
+        <div class="title" fDragHandle>{{ card.title }}</div>
+        <div class="body" fConnector fConnectorType="source-target" [fConnectorId]="connectorId(card.id)">{{ card.type }}</div>
+      </div>
+    }
+  </f-canvas>
+</f-flow>
+<output class="render">first render: {{ renderMs() ?? '...' }} ms</output>

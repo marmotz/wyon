@@ -1,0 +1,44 @@
+:host {
+  display: block;
+  height: 100%;
+}
+f-flow {
+  height: 100%;
+}
+.card {
+  width: 170px;
+  border: 1px solid #94a3b8;
+  border-radius: 6px;
+  background: white;
+  overflow: hidden;
+}
+.title {
+  padding: 4px 8px;
+  background: #e2e8f0;
+  font-weight: 600;
+  cursor: grab;
+}
+.body {
+  padding: 8px;
+  min-height: 24px;
+  font-size: 0.8rem;
+  cursor: crosshair;
+}
+/* The default Foblex theme draws connectors as 20px dots: make the whole body the connector. */
+.card .body.f-connector {
+  position: static;
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: #f8fafc;
+}
+.render {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 2px 8px;
+  background: #111827;
+  color: white;
+  border-radius: 4px;
+  font-size: 0.8rem;
+}

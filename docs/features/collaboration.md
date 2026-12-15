@@ -32,7 +32,7 @@ N'installe rien, n'a pas de compte, ne voit pas la bible. Il travaille dans Word
 ## Étape 2 : co-écriture dans WYON (pas urgent)
 
 - Le co-auteur utilise WYON et accède à tout le projet (oeuvre et bibles).
-- Synchronisation requise (voir [storage-and-sync.md](storage-and-sync.md)).
+- Synchronisation requise, par le serveur de WYON (D96) ou par les outils de l'auteur (voir [storage-and-sync.md](storage-and-sync.md)).
 - Modifications fusionnées automatiquement si elles ne se chevauchent pas. En cas de conflit sur le même passage : fusion intelligente si possible, sinon écran de comparaison avec choix de ce qu'on garde de chaque côté. Jamais de perte silencieuse.
 
 ## Plus tard

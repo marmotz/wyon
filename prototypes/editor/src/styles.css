@@ -1,0 +1,6 @@
+/* You can add global styles to this file, and also import other style files */
+.ProseMirror { outline: none; }
+.ProseMirror p { margin: 0; text-indent: 1.5em; }
+.note-ref { color: #b45309; font-weight: 600; }
+.commented { background: #fef08a; }
+.ProseMirror a { color: #2563eb; }

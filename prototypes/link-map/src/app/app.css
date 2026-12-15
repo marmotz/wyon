@@ -1,0 +1,25 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+nav {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.5rem 1rem;
+  background: #1f2937;
+  color: white;
+}
+nav a {
+  color: #bfdbfe;
+}
+nav a.active {
+  color: white;
+  font-weight: bold;
+}
+main {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}
