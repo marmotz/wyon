@@ -1,6 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it } from 'vitest';
+import type { WyonApi } from '@wyon/core';
 import { App } from './app';
+
+/** The interface under test only uses `openProject`: the rest of the contract is not needed here. */
+const fakeApi = (partial: Pick<WyonApi, 'openProject'>): WyonApi => partial as unknown as WyonApi;
 
 describe('App', () => {
   afterEach(() => {
@@ -16,14 +20,18 @@ describe('App', () => {
   });
 
   it('shows the report returned by the shell', async () => {
-    window.wyon = {
+    window.wyon = fakeApi({
       openProject: async () => ({
         folder: '/p',
+        meta: { format: 1, title: 'P', language: 'fr', extra: {}, readIssues: [] },
         sheets: 2,
+        texts: 0,
+        notes: 0,
         issues: [{ kind: 'missing-reverse', from: 'a', to: 'b' }],
         unreadable: [{ path: 'fiches/x.md', reason: 'no id' }],
+        problems: [],
       }),
-    };
+    });
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
@@ -36,9 +44,12 @@ describe('App', () => {
 
   it('keeps the previous report when the dialog is cancelled', async () => {
     let call = 0;
-    window.wyon = {
-      openProject: async () => (call++ === 0 ? { folder: '/p', sheets: 1, issues: [], unreadable: [] } : null),
-    };
+    window.wyon = fakeApi({
+      openProject: async () =>
+        call++ === 0
+          ? { folder: '/p', meta: { format: 1, title: 'P', language: 'fr', extra: {}, readIssues: [] }, sheets: 1, texts: 0, notes: 0, issues: [], unreadable: [], problems: [] }
+          : null,
+    });
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;

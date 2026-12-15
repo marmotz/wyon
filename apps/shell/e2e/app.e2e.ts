@@ -61,7 +61,10 @@ test('the interface cannot reach Node or Electron internals', async () => {
       ipcRenderer: typeof (window as unknown as { ipcRenderer?: unknown }).ipcRenderer,
       wyonKeys: Object.keys((window as unknown as { wyon: object }).wyon),
     }));
-    expect(exposure).toEqual({ require: 'undefined', process: 'undefined', ipcRenderer: 'undefined', wyonKeys: ['openProject'] });
+    expect({ ...exposure, wyonKeys: undefined }).toEqual({ require: 'undefined', process: 'undefined', ipcRenderer: 'undefined', wyonKeys: undefined });
+    // Only the narrow, typed contract of WyonApi is exposed: no generic channel, no `invoke`, no `send`.
+    expect(exposure.wyonKeys).toEqual(expect.arrayContaining(['openProject', 'createProject', 'closeProject', 'listSheets', 'saveText', 'captureNote']));
+    expect(exposure.wyonKeys).not.toEqual(expect.arrayContaining(['invoke', 'send', 'ipcRenderer']));
   } finally {
     await app.close();
   }

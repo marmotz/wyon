@@ -1,8 +1,6 @@
 import { app, BrowserWindow, dialog, ipcMain } from 'electron';
 import { join } from 'node:path';
-import { checkProject } from '@wyon/core';
-import { CHANNELS } from './channels';
-import { createFsStore } from './fs-store';
+import { registerProjectIpc } from './session';
 
 function createWindow(): void {
   const window = new BrowserWindow({
@@ -22,13 +20,16 @@ function createWindow(): void {
 }
 
 app.whenReady().then(() => {
-  ipcMain.handle(CHANNELS.openProject, async () => {
-    const choice = await dialog.showOpenDialog({ properties: ['openDirectory'] });
-    const folder = choice.filePaths[0];
-    if (choice.canceled || !folder) {
-      return null;
-    }
-    return { folder, ...(await checkProject(createFsStore(folder))) };
+  registerProjectIpc({
+    ipc: ipcMain,
+    dialogs: {
+      async chooseFolder(purpose) {
+        const choice = await dialog.showOpenDialog({
+          properties: purpose === 'create' ? ['openDirectory', 'createDirectory'] : ['openDirectory'],
+        });
+        return choice.canceled || !choice.filePaths[0] ? null : choice.filePaths[0];
+      },
+    },
   });
   createWindow();
   app.on('activate', () => {

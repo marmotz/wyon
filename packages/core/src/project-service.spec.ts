@@ -1,0 +1,287 @@
+import { describe, expect, it } from 'vitest';
+import { createMemoryStore } from '../src/memory-store';
+import { ProjectService } from './project-service';
+import { PROJECT_OPERATION_NAMES } from './ops';
+import { readFrontMatter } from './front-matter';
+import { newProject, reopen, sequentialIds, steppingClock } from '../test/support';
+
+const frontOf = (source: string): Record<string, unknown> => readFrontMatter(source)!.data;
+
+describe('create and open', () => {
+  it('creates wyon.yaml and an empty plan', async () => {
+    const { store } = await newProject('My novel');
+    expect(store.files.get('wyon.yaml')).toBe('format: 1\ntitle: My novel\nlanguage: fr\n');
+    expect(store.files.get('plan.yaml')).toBe('version: 1\nitems: []\n');
+  });
+
+  it('refuses to overwrite an existing project and validates the input', async () => {
+    const { store } = await newProject();
+    await expect(ProjectService.create(store, { title: 'Other' })).rejects.toMatchObject({ code: 'project-exists' });
+    expect(store.files.get('wyon.yaml')).toContain('My novel');
+    await expect(ProjectService.create(createMemoryStore(), { title: '   ' })).rejects.toMatchObject({ code: 'invalid' });
+    await expect(ProjectService.create(createMemoryStore(), { title: 'x', language: ' ' })).rejects.toMatchObject({ code: 'invalid' });
+    await expect(ProjectService.create(createMemoryStore(), { title: 'x', language: 'en-US' })).resolves.toBeDefined();
+  });
+
+  it('opens a project and returns its meta and a clean report', async () => {
+    const { store } = await newProject();
+    const { meta, report } = await reopen(store);
+    expect(meta).toMatchObject({ title: 'My novel', language: 'fr', format: 1 });
+    expect(report).toEqual({ sheets: 0, texts: 0, notes: 0, issues: [], unreadable: [], problems: [] });
+  });
+
+  it('refuses a folder that is not a project, with a stable code', async () => {
+    await expect(ProjectService.open(createMemoryStore({ 'fiches/a.md': '---\nid: a\n---\n' }))).rejects.toMatchObject({ code: 'not-a-project' });
+    await expect(ProjectService.open(createMemoryStore({ 'wyon.yaml': ': [' }))).rejects.toMatchObject({ code: 'not-a-project' });
+  });
+
+  it('opens a damaged project anyway and lists the problems (never blocking, D55)', async () => {
+    const store = createMemoryStore({
+      'wyon.yaml': 'format: 1\ntitle: T\n',
+      'fiches/ok.md': '---\nid: ok\ntype: idea\n---\n',
+      'fiches/broken.md': 'garbage',
+      'textes/t.md': '---\nid: t\n---\n',
+    });
+    const { report } = await ProjectService.open(store);
+    expect(report.sheets).toBe(1);
+    expect(report.unreadable).toEqual([{ path: 'fiches/broken.md', reason: 'no readable front matter' }]);
+    expect(report.problems.map((p) => p.kind)).toEqual(['unreadable-file']);
+    expect(report.problems[0].severity).toBe('error');
+  });
+
+  it('updates the meta, keeps unknown keys, writes nothing when nothing changes', async () => {
+    const store = createMemoryStore({ 'wyon.yaml': 'format: 1\ntitle: T\nlanguage: fr\nfuture: soon\n' });
+    const { service } = await ProjectService.open(store);
+    store.writes.length = 0;
+    await service.updateMeta({ title: 'T' });
+    expect(store.writes).toEqual([]);
+    const meta = await service.updateMeta({ title: ' New ', language: 'en-GB', footnotes: 'end', typographyProfile: { quotes: 'english' } });
+    expect(meta).toMatchObject({ title: 'New', language: 'en-GB', footnotes: 'end' });
+    expect(store.files.get('wyon.yaml')).toBe('format: 1\ntitle: New\nlanguage: en-GB\nfootnotes: end\ntypographyProfile:\n  quotes: english\nfuture: soon\n');
+    const cleared = await service.updateMeta({ footnotes: null, typographyProfile: null });
+    expect(cleared.footnotes).toBeUndefined();
+    expect(cleared.typographyProfile).toBeUndefined();
+    expect(store.files.get('wyon.yaml')).not.toContain('typographyProfile');
+    await expect(service.updateMeta({ title: '' })).rejects.toMatchObject({ code: 'invalid' });
+    await expect(service.updateMeta({ language: '' })).rejects.toMatchObject({ code: 'invalid' });
+    expect(await service.getMeta()).toMatchObject({ title: 'New', extra: { future: 'soon' } });
+  });
+
+  it('exposes every operation by name for the shell', () => {
+    expect(new Set(PROJECT_OPERATION_NAMES).size).toBe(PROJECT_OPERATION_NAMES.length);
+    const proto = ProjectService.prototype as unknown as Record<string, unknown>;
+    for (const name of PROJECT_OPERATION_NAMES) {
+      expect(typeof proto[name], name).toBe('function');
+    }
+  });
+});
+
+describe('sheets', () => {
+  it('creates a sheet file with a stable id, a slug name and canonical content', async () => {
+    const { store, service } = await newProject();
+    const sheet = await service.createSheet({ type: 'character', title: 'Marie Dubois', tags: ['hero'], fields: { role: 'lead', birthDate: '1950' }, body: 'Notes' });
+    expect(sheet).toMatchObject({ id: 'p1', type: 'character', title: 'Marie Dubois' });
+    expect(store.files.get('fiches/marie-dubois.md')).toBe('---\nid: p1\ntype: character\ntitle: Marie Dubois\ntags:\n  - hero\nrole: lead\nbirthDate: "1950"\n---\nNotes\n');
+    expect(await service.getSheet('p1')).toEqual(sheet);
+  });
+
+  it('creates untitled sheets with distinct file names and never overwrites a file', async () => {
+    const { store, service } = await newProject();
+    await service.createSheet({ type: 'idea' });
+    await service.createSheet({ type: 'idea' });
+    await service.createSheet({ type: 'idea', title: 'Untitled' });
+    expect([...store.files.keys()].filter((p) => p.startsWith('fiches/')).sort()).toEqual(['fiches/untitled-2.md', 'fiches/untitled-3.md', 'fiches/untitled.md']);
+  });
+
+  it('renaming a sheet keeps its file and id (links survive, T12)', async () => {
+    const { store, service } = await newProject();
+    await service.createSheet({ type: 'place', title: 'Paris' });
+    const renamed = await service.updateSheet('p1', { title: 'Lutetia' });
+    expect(renamed.id).toBe('p1');
+    expect(store.files.has('fiches/paris.md')).toBe(true);
+    expect(store.files.get('fiches/paris.md')).toContain('title: Lutetia');
+  });
+
+  it('refuses unknown types, unknown fields and wrong formats when writing (strict)', async () => {
+    const { service } = await newProject();
+    // @ts-expect-error runtime guard for data coming through IPC
+    await expect(service.createSheet({ type: 'spaceship' })).rejects.toMatchObject({ code: 'invalid' });
+    await expect(service.createSheet({ type: 'place', fields: { colour: 'red' } })).rejects.toThrow(/not a field of a place/);
+    await expect(service.createSheet({ type: 'character', fields: { birthDate: '1950-13' } })).rejects.toThrow(/birthDate/);
+    await expect(service.createSheet({ type: 'documentation', fields: { docType: 'novel' } })).rejects.toThrow(/docType/);
+    await expect(service.createSheet({ type: 'place', fields: { parent: 'missing' } })).rejects.toThrow(/no sheet missing/);
+    await expect(service.createSheet({ type: 'place', tags: [''] })).rejects.toMatchObject({ code: 'invalid' });
+    await expect(service.createSheet({ type: 'idea', appearances: [{ text: 'nope' }] })).rejects.toThrow(/no text nope/);
+    expect(await service.listSheets()).toEqual([]);
+  });
+
+  it('checks references on write, forbids self reference, and writes order relations only through the order API', async () => {
+    const { service } = await newProject();
+    const city = await service.createSheet({ type: 'place', title: 'City' });
+    await expect(service.updateSheet(city.id, { fields: { parent: city.id } })).rejects.toThrow(/no sheet/);
+    const quarter = await service.createSheet({ type: 'place', title: 'Quarter', fields: { parent: city.id } });
+    expect(quarter.fields).toEqual({ parent: city.id });
+    const event = await service.createSheet({ type: 'event', title: 'Fire' });
+    await expect(service.updateSheet(event.id, { fields: { after: [city.id] } })).rejects.toThrow(/setOrderRelation/);
+  });
+
+  it('updates fields (null clears), status, tags, body, type; keeps what it does not touch', async () => {
+    const { store, service } = await newProject();
+    await service.createSheet({ type: 'object', title: 'Ring', fields: { description: 'gold', powers: 'invisibility' }, status: 'todo' });
+    const updated = await service.updateSheet('p1', { fields: { powers: null, history: 'forged' }, status: null, tags: ['magic', 'magic'], body: 'Line\r\n' });
+    expect(updated.fields).toEqual({ description: 'gold', history: 'forged' });
+    expect(updated.status).toBeUndefined();
+    expect(updated.tags).toEqual(['magic']);
+    expect(updated.body).toBe('Line\n');
+    const retyped = await service.updateSheet('p1', { type: 'idea' });
+    expect(retyped.type).toBe('idea');
+    expect(store.files.get('fiches/ring.md')).toContain('description: gold');
+    const { report } = await reopen(store);
+    expect(report.problems.filter((p) => p.kind === 'unknown-field').map((p) => p.field).sort()).toEqual(['description', 'history']);
+  });
+
+  it('refuses to edit fields of an untyped legacy sheet but still edits its title', async () => {
+    const store = createMemoryStore({ 'wyon.yaml': 'title: T\n', 'fiches/a.md': '---\nid: a\n---\nBody\n' });
+    const { service } = await ProjectService.open(store);
+    await expect(service.updateSheet('a', { fields: { role: 'x' } })).rejects.toThrow(/no known type/);
+    expect((await service.updateSheet('a', { title: 'A' })).title).toBe('A');
+  });
+
+  it('preserves unknown header keys and unknown field values through every update (T12)', async () => {
+    const store = createMemoryStore({
+      'wyon.yaml': 'title: T\n',
+      'fiches/a.md': '---\nid: a\ntype: place\ntitle: A\nmystery:\n  deep: [1, 2]\nplaceType: city\n---\nBody\n',
+    });
+    const { service } = await ProjectService.open(store);
+    await service.updateSheet('a', { title: 'B' });
+    await service.updateSheet('a', { fields: { history: 'old' } });
+    expect(frontOf(store.files.get('fiches/a.md')!)).toMatchObject({ mystery: { deep: [1, 2] }, placeType: 'city', history: 'old', title: 'B' });
+  });
+
+  it('writes only when the content changes (T40)', async () => {
+    const { store, service } = await newProject();
+    await service.createSheet({ type: 'idea', title: 'X', body: 'Hello' });
+    store.writes.length = 0;
+    await service.updateSheet('p1', { title: 'X', body: 'Hello' });
+    await service.updateSheet('p1', {});
+    expect(store.writes).toEqual([]);
+    await service.updateSheet('p1', { body: 'Hello!' });
+    expect(store.writes).toEqual(['fiches/x.md']);
+  });
+
+  it('lists sheets sorted by title and reports not-found with a code', async () => {
+    const { service } = await newProject();
+    await service.createSheet({ type: 'idea', title: 'b' });
+    await service.createSheet({ type: 'place', title: 'a', status: 'done' });
+    const list = await service.listSheets();
+    expect(list.map((s) => s.title)).toEqual(['a', 'b']);
+    expect(list[0]).toMatchObject({ type: 'place', status: 'done', path: 'fiches/a.md' });
+    await expect(service.getSheet('nope')).rejects.toMatchObject({ code: 'not-found' });
+    await expect(service.updateSheet('nope', {})).rejects.toMatchObject({ code: 'not-found' });
+    await expect(service.getSheet('')).rejects.toMatchObject({ code: 'invalid' });
+  });
+
+  it('finds a sheet again after its file was renamed or moved outside WYON', async () => {
+    const { store, service } = await newProject();
+    await service.createSheet({ type: 'idea', title: 'Old' });
+    store.files.set('fiches/renamed.md', store.files.get('fiches/old.md')!);
+    store.files.delete('fiches/old.md');
+    expect((await service.getSheet('p1')).title).toBe('Old');
+    await service.updateSheet('p1', { title: 'New' });
+    expect(store.files.get('fiches/renamed.md')).toContain('title: New');
+    expect(store.files.has('fiches/old.md')).toBe(false);
+  });
+
+  it('keeps writes in order when called rapidly (continuous save)', async () => {
+    const { store, service } = await newProject();
+    await service.createSheet({ type: 'idea', title: 'X' });
+    await Promise.all(Array.from({ length: 20 }, (_, i) => service.updateSheet('p1', { body: `v${i}` })));
+    expect(store.files.get('fiches/x.md')).toContain('v19');
+  });
+
+  it('keeps the queue alive after a failed operation', async () => {
+    const { service } = await newProject();
+    await expect(service.getSheet('nope')).rejects.toBeDefined();
+    await expect(service.createSheet({ type: 'idea', title: 'ok' })).resolves.toMatchObject({ title: 'ok' });
+  });
+});
+
+describe('links between sheets (T16)', () => {
+  async function twoSheets() {
+    const ctx = await newProject();
+    await ctx.service.createSheet({ type: 'character', title: 'Robert' });
+    await ctx.service.createSheet({ type: 'character', title: 'Paul' });
+    return { ...ctx, a: 'p1', b: 'p2' };
+  }
+
+  it('writes the link in both sheets, each with its own label', async () => {
+    const { service, store, a, b } = await twoSheets();
+    await service.linkSheets(a, b, { fromA: 'father of', fromB: 'son of' });
+    expect(frontOf(store.files.get('fiches/robert.md')!)['links']).toEqual([{ to: b, label: 'father of' }]);
+    expect(frontOf(store.files.get('fiches/paul.md')!)['links']).toEqual([{ to: a, label: 'son of' }]);
+    expect((await service.check()).problems).toEqual([]);
+  });
+
+  it('is idempotent, replaces a label, keeps it when undefined and clears it with null', async () => {
+    const { service, a, b } = await twoSheets();
+    await service.linkSheets(a, b, { fromA: 'x' });
+    await service.linkSheets(a, b);
+    expect((await service.getSheet(a)).links).toEqual([{ to: b, label: 'x' }]);
+    expect((await service.getSheet(b)).links).toEqual([{ to: a }]);
+    await service.linkSheets(a, b, { fromA: 'y' });
+    expect((await service.getSheet(a)).links).toEqual([{ to: b, label: 'y' }]);
+    await service.linkSheets(a, b, { fromA: null });
+    expect((await service.getSheet(a)).links).toEqual([{ to: b }]);
+  });
+
+  it('refuses a self link and unknown sheets without writing anything', async () => {
+    const { service, store, a } = await twoSheets();
+    store.writes.length = 0;
+    await expect(service.linkSheets(a, a)).rejects.toMatchObject({ code: 'invalid' });
+    await expect(service.linkSheets(a, 'nope')).rejects.toMatchObject({ code: 'not-found' });
+    expect(store.writes).toEqual([]);
+  });
+
+  it('removes the link from both sheets and tolerates a one-sided one', async () => {
+    const { service, a, b } = await twoSheets();
+    await service.linkSheets(a, b);
+    await service.unlinkSheets(b, a);
+    expect((await service.getSheet(a)).links).toEqual([]);
+    expect((await service.getSheet(b)).links).toEqual([]);
+    await service.unlinkSheets(a, b);
+  });
+
+  it('a cut between the two writes leaves a one-sided link that check detects and repair fixes', async () => {
+    const { service, store, a, b } = await twoSheets();
+    store.failWritesWhen((p) => p === 'fiches/paul.md');
+    await expect(service.linkSheets(a, b)).rejects.toThrow(/write failed/);
+    store.failWritesWhen(null);
+    const before = await service.check();
+    expect(before.problems.map((p) => [p.kind, p.entityId, p.repairable])).toEqual([['missing-reverse', a, true]]);
+    expect(await service.repair()).toEqual({ filesRewritten: 1 });
+    expect((await service.check()).problems).toEqual([]);
+    expect((await service.getSheet(b)).links).toEqual([{ to: a }]);
+    expect(await service.repair()).toEqual({ filesRewritten: 0 });
+  });
+
+  it('deleting a sheet removes the file and every reference to it', async () => {
+    const { service, store, a, b } = await twoSheets();
+    const place = await service.createSheet({ type: 'place', title: 'Paris' });
+    const org = await service.createSheet({ type: 'organization', title: 'Guild', fields: { members: [a, b], places: [place.id] } });
+    const object = await service.createSheet({ type: 'object', title: 'Ring', fields: { currentOwner: a } });
+    const text = await service.createText({ title: 'T', attach: false });
+    await service.updateText(text.id, { location: place.id, characters: [a, b] });
+    await service.linkSheets(a, b);
+    await service.deleteSheet(a);
+    expect(store.files.has('fiches/robert.md')).toBe(false);
+    expect((await service.getSheet(b)).links).toEqual([]);
+    expect((await service.getSheet(org.id)).fields).toEqual({ members: [b], places: [place.id] });
+    expect((await service.getSheet(object.id)).fields).toEqual({});
+    expect((await service.getText(text.id)).characters).toEqual([b]);
+    await service.deleteSheet(place.id);
+    expect((await service.getText(text.id)).location).toBeUndefined();
+    expect((await service.getSheet(org.id)).fields).toEqual({ members: [b] });
+    expect((await service.check()).problems).toEqual([]);
+    await expect(service.deleteSheet(a)).rejects.toMatchObject({ code: 'not-found' });
+  });
+});

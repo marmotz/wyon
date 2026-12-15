@@ -1,7 +1,5 @@
 import { Component, signal } from '@angular/core';
-import type { ProjectReport, WyonApi } from '@wyon/core';
-
-type Opened = ProjectReport & { readonly folder: string };
+import type { OpenedProject, WyonApi } from '@wyon/core';
 
 declare global {
   interface Window {
@@ -17,7 +15,7 @@ declare global {
 })
 export class App {
   protected readonly desktop = typeof window !== 'undefined' && window.wyon !== undefined;
-  protected readonly report = signal<Opened | null>(null);
+  protected readonly report = signal<OpenedProject | null>(null);
   protected readonly busy = signal(false);
 
   protected async open(): Promise<void> {

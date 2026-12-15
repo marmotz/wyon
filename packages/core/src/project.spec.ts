@@ -1,22 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { checkProject } from './project';
-import type { ProjectStore } from './ports';
+import { createMemoryStore } from './memory-store';
 
-function memoryStore(files: Record<string, string>): ProjectStore {
-  return {
-    async list(dir) {
-      return Object.keys(files)
-        .filter((p) => p.startsWith(`${dir}/`) && !p.slice(dir.length + 1).includes('/'))
-        .map((p) => p.slice(dir.length + 1))
-        .sort();
-    },
-    async read(path) {
-      const content = files[path];
-      if (content === undefined) throw new Error('not found');
-      return content;
-    },
-  };
-}
+const memoryStore = createMemoryStore;
 
 const sheet = (id: string, links: string): string => `---\nid: ${id}\nlinks: ${links}\n---\nBody of ${id}.\n`;
 

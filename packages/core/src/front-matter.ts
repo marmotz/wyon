@@ -1,4 +1,4 @@
-import { parse } from 'yaml';
+import { parse, stringify } from 'yaml';
 
 export interface FrontMatter {
   readonly data: Readonly<Record<string, unknown>>;
@@ -21,4 +21,29 @@ export function readFrontMatter(source: string): FrontMatter | null {
     return null;
   }
   return { data: data as Record<string, unknown>, body: source.slice(match[0].length) };
+}
+
+/** Keeps `body` as is, except line endings are `\n` and a non-empty body ends with exactly one `\n` (T40). */
+export function normalizeBody(body: string): string {
+  const text = body.replace(/\r\n?/g, '\n').replace(/\n+$/g, '');
+  return text === '' ? '' : `${text}\n`;
+}
+
+/**
+ * Writes `---` YAML front matter and the body. Deterministic (T40): the keys come out in the order
+ * of `data`, long strings are never folded, undefined values are skipped, output depends only on the input.
+ */
+export function writeFrontMatter(data: Readonly<Record<string, unknown>>, body: string): string {
+  return `---\n${dumpYaml(data)}---\n${body}`;
+}
+
+/** Deterministic YAML dump of a mapping (no folding, no `undefined`, always ends with a newline). */
+export function dumpYaml(data: Readonly<Record<string, unknown>>): string {
+  const clean: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(data)) {
+    if (value !== undefined) {
+      clean[key] = value;
+    }
+  }
+  return Object.keys(clean).length === 0 ? '' : stringify(clean, { lineWidth: 0 });
 }

@@ -1,29 +1,119 @@
-import { readFile, readdir } from 'node:fs/promises';
-import { resolve, sep } from 'node:path';
+import { randomBytes } from 'node:crypto';
+import { mkdir, open, readFile, readdir, realpath, rename, stat, unlink } from 'node:fs/promises';
+import { dirname, resolve, sep } from 'node:path';
 import type { ProjectStore } from '@wyon/core';
 
-/** Reads a project folder from the disk. The only place where the core meets the file system. */
+/** Infix of the temporary files used for atomic writes; such files are never listed. */
+const TEMP_MARK = '.wyon-tmp-';
+
+function missing(error: unknown): boolean {
+  const code = (error as NodeJS.ErrnoException).code;
+  return code === 'ENOENT' || code === 'ENOTDIR';
+}
+
+/**
+ * Reads and writes a project folder on the disk. The only place where the core meets the file system.
+ * Every path is checked: it must stay inside the project folder, symbolic links included.
+ */
 export function createFsStore(folder: string): ProjectStore {
   const root = resolve(folder);
-  const inside = (relative: string): string => {
+  let realRoot: string | undefined;
+
+  const lexical = (relative: string): string => {
     const full = resolve(root, relative);
     if (full !== root && !full.startsWith(root + sep)) {
       throw new Error(`path leaves the project folder: ${relative}`);
     }
     return full;
   };
+
+  /** Refuses a path whose existing part resolves, through a symbolic link, outside the project folder. */
+  const inside = async (relative: string): Promise<string> => {
+    const full = lexical(relative);
+    realRoot ??= await realpath(root);
+    let probe = full;
+    for (;;) {
+      try {
+        const real = await realpath(probe);
+        if (real !== realRoot && !real.startsWith(realRoot + sep)) {
+          throw new Error(`path leaves the project folder: ${relative}`);
+        }
+        return full;
+      } catch (error) {
+        if (!missing(error)) {
+          throw error;
+        }
+        const parent = dirname(probe);
+        if (parent === probe) {
+          return full;
+        }
+        probe = parent;
+      }
+    }
+  };
+
   return {
     async list(dir) {
+      const path = await inside(dir);
       try {
-        const entries = await readdir(inside(dir), { withFileTypes: true });
-        return entries.filter((e) => e.isFile()).map((e) => e.name).sort();
+        const entries = await readdir(path, { withFileTypes: true });
+        return entries
+          .filter((e) => e.isFile() && !e.name.includes(TEMP_MARK))
+          .map((e) => e.name)
+          .sort();
       } catch (error) {
-        if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+        if (missing(error)) {
           return [];
         }
         throw error;
       }
     },
-    read: async (path) => readFile(inside(path), 'utf8'),
+
+    read: async (path) => readFile(await inside(path), 'utf8'),
+
+    async exists(path) {
+      try {
+        return (await stat(await inside(path))).isFile();
+      } catch (error) {
+        if (missing(error)) {
+          return false;
+        }
+        throw error;
+      }
+    },
+
+    async write(path, content) {
+      const target = await inside(path);
+      if (target === root) {
+        throw new Error('cannot write to the project root');
+      }
+      await mkdir(dirname(target), { recursive: true });
+      await inside(path); // re-check now that the folders exist (a link could have been created in between)
+      // Write beside the target, flush, then rename: readers see the old or the new file, never half of one.
+      const temp = `${target}${TEMP_MARK}${randomBytes(6).toString('hex')}`;
+      try {
+        const handle = await open(temp, 'wx');
+        try {
+          await handle.writeFile(content, 'utf8');
+          await handle.sync();
+        } finally {
+          await handle.close();
+        }
+        await rename(temp, target);
+      } catch (error) {
+        await unlink(temp).catch(() => undefined);
+        throw error;
+      }
+    },
+
+    async remove(path) {
+      try {
+        await unlink(await inside(path));
+      } catch (error) {
+        if (!missing(error)) {
+          throw error;
+        }
+      }
+    },
   };
 }

@@ -1,11 +1,7 @@
 import { readFrontMatter } from './front-matter';
 import { checkLinks, type LinkIssue, type LinkedSheet, type SheetLink } from './links';
+import type { UnreadableFile } from './loader';
 import type { ProjectStore } from './ports';
-
-export interface UnreadableFile {
-  readonly path: string;
-  readonly reason: string;
-}
 
 export interface ProjectReport {
   readonly sheets: number;
