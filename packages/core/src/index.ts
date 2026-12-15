@@ -2,6 +2,8 @@ export * from './api';
 export { countWords, countWordsIn, isFootnote, plainLine, readableText, splitBody, tokenize, type NoteDefinition, type PlainLine, type SplitBody, type Token } from './body';
 export * from './app-ops';
 export * from './app-service';
+export * from './arcs';
+export * from './assistance';
 export * from './app-settings';
 export * from './consistency';
 export * from './dates';

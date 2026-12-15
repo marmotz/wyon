@@ -21,7 +21,12 @@
     "@foblex/flow": "^19.5.0",
     "@jsverse/transloco": "^8.4.1",
     "@jsverse/transloco-messageformat": "^8.4.1",
+    "@tiptap/core": "^3.35.2",
+    "@tiptap/markdown": "^3.35.2",
+    "@tiptap/pm": "^3.35.2",
+    "@tiptap/starter-kit": "^3.35.2",
     "@wyon/core": "*",
+    "ngx-tiptap": "^15.0.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },
