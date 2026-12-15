@@ -18,9 +18,12 @@
     "@angular/forms": "^22.3.0",
     "@angular/platform-browser": "^22.3.0",
     "@angular/router": "^22.3.0",
+    "@foblex/flow": "^19.5.0",
+    "@jsverse/transloco": "^8.4.1",
+    "@jsverse/transloco-messageformat": "^8.4.1",
+    "@wyon/core": "*",
     "rxjs": "~7.8.0",
-    "tslib": "^2.3.0",
-    "@wyon/core": "*"
+    "tslib": "^2.3.0"
   },
   "devDependencies": {
     "@angular/build": "^22.3.1",

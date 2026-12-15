@@ -1,0 +1,75 @@
+import { TestBed } from '@angular/core/testing';
+import { describe, expect, it } from 'vitest';
+import { BibleStore } from '../../bible/bible-store';
+import { allByTestId, byTestId, fill, setupHarness } from '../../../testing/harness';
+import { SheetPanel } from './sheet-panel';
+import { SheetPanelService } from './sheet-panel.service';
+
+async function render() {
+  const { api } = await setupHarness({ project: true });
+  await TestBed.inject(BibleStore).load(true);
+  const fixture = TestBed.createComponent(SheetPanel);
+  const panel = TestBed.inject(SheetPanelService);
+  const sheets = await api.listSheets();
+  return { fixture, panel, sheets, el: fixture.nativeElement as HTMLElement };
+}
+
+describe('SheetPanel', () => {
+  it('shows an empty state', async () => {
+    const { fixture, el } = await render();
+    await fixture.whenStable();
+    expect(byTestId(el, 'panel-empty')).toBeTruthy();
+  });
+
+  it('shows the opened sheets with their filled fields and followable links', async () => {
+    const { fixture, panel, sheets, el } = await render();
+    const alice = sheets.find((s) => s.title === 'Alice Martin')!;
+    panel.open(alice.id);
+    await fixture.whenStable();
+    await fixture.whenStable();
+    const card = byTestId(el, `panel-card-${alice.id}`);
+    expect(card.textContent).toContain('Alice Martin');
+    expect(card.textContent).toContain('Protagonist');
+    const follow = allByTestId(card, 'card-follow');
+    expect(follow.map((f) => f.textContent?.trim())).toEqual(expect.arrayContaining(['Robert Machin', 'Brindemer']));
+    follow.find((f) => f.textContent?.includes('Brindemer'))!.click();
+    await fixture.whenStable();
+    expect(panel.entries()).toHaveLength(2);
+  });
+
+  it('pin, collapse and close buttons drive the service', async () => {
+    const { fixture, panel, sheets, el } = await render();
+    panel.open(sheets[0]!.id);
+    await fixture.whenStable();
+    byTestId(el, 'card-pin').click();
+    await fixture.whenStable();
+    expect(panel.entries()[0]?.pinned).toBe(true);
+    expect(byTestId(el, 'card-pin').textContent).toContain('Unpin');
+    byTestId(el, 'card-collapse').click();
+    await fixture.whenStable();
+    expect(panel.entries()[0]?.collapsed).toBe(true);
+    expect(el.querySelector('.sheet-card-body')).toBeNull();
+    byTestId(el, 'card-close').click();
+    await fixture.whenStable();
+    expect(panel.entries()).toEqual([]);
+  });
+
+  it('opens a sheet found by its title', async () => {
+    const { fixture, panel, sheets, el } = await render();
+    fill(byTestId(el, 'panel-search'), 'brind');
+    await fixture.whenStable();
+    const suggestion = byTestId(el, 'panel-suggestion');
+    expect(suggestion.textContent).toContain('Brindemer');
+    suggestion.click();
+    await fixture.whenStable();
+    expect(panel.entries().map((e) => e.id)).toEqual([sheets.find((s) => s.title === 'Brindemer')!.id]);
+  });
+
+  it('the hide button hides the panel', async () => {
+    const { fixture, panel, el } = await render();
+    panel.show();
+    await fixture.whenStable();
+    byTestId(el, 'panel-hide').click();
+    expect(panel.visible()).toBe(false);
+  });
+});

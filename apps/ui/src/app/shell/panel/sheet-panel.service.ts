@@ -1,0 +1,147 @@
+import { Service, computed, inject, signal } from '@angular/core';
+import { BibleStore } from '../../bible/bible-store';
+import { WYON_API } from '../../core/api/wyon-api';
+import { Notifier } from '../../core/util/notifier';
+
+export interface PanelEntry {
+  readonly id: string;
+  /** `auto` entries come with the context (the open text); `manual` ones were opened by the author. */
+  readonly origin: 'auto' | 'manual';
+  /** A pinned sheet stays when the context changes (D54). */
+  readonly pinned: boolean;
+  readonly collapsed: boolean;
+}
+
+/**
+ * The sheet panel contract (sheet-panel.md). The panel is a service plus the `<wyon-sheet-panel>` component:
+ *
+ * - the editor calls `showForText(textId)` (or `setAutomatic(ids, context)`) when a text opens: everything
+ *   linked to it appears at once (D53);
+ * - the author keeps the hand (D54): `open`, `close`, `togglePin`, `toggleCollapse`, `move`;
+ * - "the automatic proposes, the author disposes": a sheet the author closed stays closed until the context changes.
+ */
+@Service()
+export class SheetPanelService {
+  private readonly api = inject(WYON_API);
+  private readonly bible = inject(BibleStore);
+  private readonly notifier = inject(Notifier);
+
+  readonly entries = signal<readonly PanelEntry[]>([]);
+  /** Whether the panel is shown in the layout. */
+  readonly visible = signal(false);
+  readonly context = signal<string | null>(null);
+  private readonly dismissed = new Set<string>();
+
+  readonly count = computed(() => this.entries().length);
+
+  show(): void {
+    this.visible.set(true);
+  }
+
+  hide(): void {
+    this.visible.set(false);
+  }
+
+  toggle(): void {
+    this.visible.update((v) => !v);
+  }
+
+  /** Opens a sheet by hand, or promotes an automatic one to manual so it survives the next context. */
+  open(id: string): void {
+    this.dismissed.delete(id);
+    this.entries.update((list) => {
+      const existing = list.find((e) => e.id === id);
+      return existing
+        ? list.map((e) => (e.id === id ? { ...e, origin: 'manual' as const, collapsed: false } : e))
+        : [...list, { id, origin: 'manual' as const, pinned: false, collapsed: false }];
+    });
+    this.visible.set(true);
+  }
+
+  close(id: string): void {
+    const entry = this.entries().find((e) => e.id === id);
+    if (entry?.origin === 'auto') {
+      this.dismissed.add(id);
+    }
+    this.entries.update((list) => list.filter((e) => e.id !== id));
+  }
+
+  togglePin(id: string): void {
+    this.patch(id, (e) => ({ ...e, pinned: !e.pinned }));
+  }
+
+  toggleCollapse(id: string): void {
+    this.patch(id, (e) => ({ ...e, collapsed: !e.collapsed }));
+  }
+
+  /** Moves an entry by `delta` places (negative: up). */
+  move(id: string, delta: number): void {
+    this.entries.update((list) => {
+      const from = list.findIndex((e) => e.id === id);
+      const to = Math.min(list.length - 1, Math.max(0, from + delta));
+      if (from < 0 || from === to) {
+        return list;
+      }
+      const next = [...list];
+      const [item] = next.splice(from, 1);
+      next.splice(to, 0, item!);
+      return next;
+    });
+  }
+
+  /**
+   * Replaces the automatic entries by `ids`. Manual and pinned entries stay; a sheet the author closed
+   * for this same `context` is not reopened. Opens the panel when something appears.
+   */
+  setAutomatic(ids: readonly string[], context: string | null = null): void {
+    if (context !== this.context()) {
+      this.dismissed.clear();
+      this.context.set(context);
+    }
+    this.entries.update((list) => {
+      const kept = list.filter((e) => e.origin === 'manual' || e.pinned);
+      const known = new Set(kept.map((e) => e.id));
+      const fresh = ids
+        .filter((id) => !known.has(id) && !this.dismissed.has(id))
+        .map((id) => ({ id, origin: 'auto' as const, pinned: false, collapsed: false }));
+      return [...kept, ...fresh];
+    });
+    if (ids.length > 0) {
+      this.visible.set(true);
+    }
+  }
+
+  /** Context left (no text open): only automatic, unpinned entries go. */
+  clearAutomatic(): void {
+    this.setAutomatic([], null);
+  }
+
+  /**
+   * Opens what is linked to a text: its place, its characters, and the sheets that list it as an
+   * appearance, planned ones included (D41, D53).
+   */
+  async showForText(textId: string): Promise<readonly string[]> {
+    const text = await this.notifier.attempt(() => this.api.getText(textId));
+    if (!text) {
+      return [];
+    }
+    if (!this.bible.loaded()) {
+      await this.bible.load();
+    }
+    await this.bible.loadAllDetails();
+    const ids = new Set<string>();
+    if (text.location) ids.add(text.location);
+    for (const id of text.characters) ids.add(id);
+    for (const sheet of Object.values(this.bible.details())) {
+      if (sheet.appearances.some((a) => a.text === textId)) ids.add(sheet.id);
+    }
+    const known = this.bible.byId();
+    const result = [...ids].filter((id) => known.has(id));
+    this.setAutomatic(result, textId);
+    return result;
+  }
+
+  private patch(id: string, change: (entry: PanelEntry) => PanelEntry): void {
+    this.entries.update((list) => list.map((e) => (e.id === id ? change(e) : e)));
+  }
+}

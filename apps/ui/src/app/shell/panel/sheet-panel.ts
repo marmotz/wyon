@@ -1,0 +1,79 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { BibleStore } from '../../bible/bible-store';
+import { fold } from '../palette/command-palette';
+import { SheetCard } from './sheet-card';
+import { SheetPanelService } from './sheet-panel.service';
+
+/**
+ * Sheet panel (sheet-panel.md), embeddable anywhere: `<wyon-sheet-panel />`. All state lives in
+ * {@link SheetPanelService}, so a screen only has to call `showForText` / `open` and place the component
+ * (the shell already places one at the side the author chose).
+ */
+@Component({
+  selector: 'wyon-sheet-panel',
+  imports: [SheetCard, TranslocoPipe],
+  template: `
+    <section class="sheet-panel" [attr.aria-label]="'panel.title' | transloco" data-testid="sheet-panel">
+      <div class="row">
+        <h2 class="grow">{{ 'panel.title' | transloco }}</h2>
+        <button type="button" class="btn ghost" (click)="panel.hide()" [attr.aria-label]="'panel.hide' | transloco" data-testid="panel-hide">&times;</button>
+      </div>
+      <div class="search">
+        <input
+          type="search"
+          [attr.aria-label]="'panel.search' | transloco"
+          [placeholder]="'panel.search' | transloco"
+          [value]="query()"
+          (input)="onQuery($event)"
+          data-testid="panel-search"
+        />
+        @if (suggestions().length) {
+          <ul class="plain suggestions" data-testid="panel-suggestions">
+            @for (s of suggestions(); track s.id) {
+              <li>
+                <button type="button" class="btn link" (click)="pick(s.id)" data-testid="panel-suggestion">
+                  {{ s.title }} <span class="muted small">{{ 'sheet.type.' + s.type | transloco }}</span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+      @for (entry of panel.entries(); track entry.id) {
+        <wyon-sheet-card [entry]="entry" />
+      } @empty {
+        <p class="muted" data-testid="panel-empty">{{ 'panel.empty' | transloco }}</p>
+      }
+    </section>
+  `,
+})
+export class SheetPanel {
+  protected readonly panel = inject(SheetPanelService);
+  private readonly bible = inject(BibleStore);
+  protected readonly query = signal('');
+
+  protected readonly suggestions = computed(() => {
+    const needle = fold(this.query()).trim();
+    if (needle === '') {
+      return [];
+    }
+    const open = new Set(this.panel.entries().map((e) => e.id));
+    return this.bible
+      .sheets()
+      .filter((s) => !open.has(s.id) && fold(s.title).includes(needle))
+      .slice(0, 8);
+  });
+
+  protected onQuery(event: Event): void {
+    this.query.set((event.target as HTMLInputElement).value);
+    if (!this.bible.loaded()) {
+      void this.bible.load();
+    }
+  }
+
+  protected pick(id: string): void {
+    this.panel.open(id);
+    this.query.set('');
+  }
+}

@@ -1,0 +1,95 @@
+import { TestBed } from '@angular/core/testing';
+import { describe, expect, it } from 'vitest';
+import { BibleStore } from '../../bible/bible-store';
+import { setupHarness } from '../../../testing/harness';
+import { SheetPanelService } from './sheet-panel.service';
+
+const ids = (panel: SheetPanelService): string[] => panel.entries().map((e) => e.id);
+
+describe('SheetPanelService', () => {
+  it('opens a sheet by hand once, and shows the panel', async () => {
+    await setupHarness({ project: true });
+    const panel = TestBed.inject(SheetPanelService);
+    expect(panel.visible()).toBe(false);
+    panel.open('a');
+    panel.open('a');
+    expect(ids(panel)).toEqual(['a']);
+    expect(panel.entries()[0]).toMatchObject({ origin: 'manual', pinned: false, collapsed: false });
+    expect(panel.visible()).toBe(true);
+  });
+
+  it('closes, pins, collapses and reorders (D54)', async () => {
+    await setupHarness({ project: true });
+    const panel = TestBed.inject(SheetPanelService);
+    ['a', 'b', 'c'].forEach((id) => panel.open(id));
+    panel.move('c', -2);
+    expect(ids(panel)).toEqual(['c', 'a', 'b']);
+    panel.move('c', -5);
+    expect(ids(panel)).toEqual(['c', 'a', 'b']);
+    panel.togglePin('a');
+    panel.toggleCollapse('b');
+    expect(panel.entries().find((e) => e.id === 'a')?.pinned).toBe(true);
+    expect(panel.entries().find((e) => e.id === 'b')?.collapsed).toBe(true);
+    panel.close('c');
+    expect(ids(panel)).toEqual(['a', 'b']);
+  });
+
+  it('automatic entries are replaced by the next context, manual and pinned ones stay', async () => {
+    await setupHarness({ project: true });
+    const panel = TestBed.inject(SheetPanelService);
+    panel.open('manual');
+    panel.setAutomatic(['x', 'y'], 'text-1');
+    expect(ids(panel)).toEqual(['manual', 'x', 'y']);
+    panel.togglePin('y');
+    panel.setAutomatic(['z'], 'text-2');
+    expect(ids(panel)).toEqual(['manual', 'y', 'z']);
+    panel.clearAutomatic();
+    expect(ids(panel)).toEqual(['manual', 'y']);
+  });
+
+  it('a closed automatic sheet stays closed for the same context, and comes back with a new one', async () => {
+    await setupHarness({ project: true });
+    const panel = TestBed.inject(SheetPanelService);
+    panel.setAutomatic(['x', 'y'], 'text-1');
+    panel.close('x');
+    panel.setAutomatic(['x', 'y'], 'text-1');
+    expect(ids(panel)).toEqual(['y']);
+    panel.setAutomatic(['x', 'y'], 'text-2');
+    expect(ids(panel)).toEqual(['x', 'y']);
+  });
+
+  it('opening an automatic sheet by hand makes it manual', async () => {
+    await setupHarness({ project: true });
+    const panel = TestBed.inject(SheetPanelService);
+    panel.setAutomatic(['x'], 't');
+    panel.open('x');
+    panel.setAutomatic([], 'u');
+    expect(ids(panel)).toEqual(['x']);
+  });
+
+  it('shows what is linked to a text: place, characters and appearances, planned ones included (D53)', async () => {
+    const { api } = await setupHarness({ project: true });
+    const sheets = await api.listSheets();
+    const alice = sheets.find((s) => s.title === 'Alice Martin')!;
+    const bob = sheets.find((s) => s.title === 'Robert Machin')!;
+    const town = sheets.find((s) => s.title === 'Brindemer')!;
+    const idea = sheets.find((s) => s.type === 'idea')!;
+    const text = await api.createText({ title: 'Scene' });
+    await api.updateText(text.id, { location: town.id, characters: [alice.id] });
+    await api.updateSheet(bob.id, { appearances: [{ text: text.id, planned: true }] });
+    const panel = TestBed.inject(SheetPanelService);
+    const shown = await panel.showForText(text.id);
+    expect(new Set(shown)).toEqual(new Set([town.id, alice.id, bob.id]));
+    expect(shown).not.toContain(idea.id);
+    expect(panel.entries().every((e) => e.origin === 'auto')).toBe(true);
+    expect(panel.visible()).toBe(true);
+    expect(TestBed.inject(BibleStore).loaded()).toBe(true);
+  });
+
+  it('shows nothing for a text that does not exist', async () => {
+    await setupHarness({ project: true });
+    const panel = TestBed.inject(SheetPanelService);
+    expect(await panel.showForText('missing')).toEqual([]);
+    expect(panel.entries()).toEqual([]);
+  });
+});

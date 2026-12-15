@@ -1,0 +1,341 @@
+import { Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import {
+  SHEET_FIELDS,
+  SHEET_TYPES,
+  fieldValueProblem,
+  isSheetType,
+  type Appearance,
+  type Problem,
+  type Sheet,
+  type SheetPatch,
+  type SheetType,
+} from '@wyon/core';
+import { CommandRegistry } from '../core/commands/command-registry';
+import { ProjectState } from '../core/project/project-state';
+import { AppSettingsService } from '../core/settings/app-settings.service';
+import { SheetPanelService } from '../shell/panel/sheet-panel.service';
+import { BibleStore } from './bible-store';
+import { FieldEditor } from './field-editor';
+import { cleanFieldValue, sameValue } from './field-format';
+import { LinksEditor } from './links-editor';
+
+/**
+ * Form of one sheet: common fields, the fields suggested by its type (all optional, D10), appearances and
+ * links. Problems found by the consistency check are shown on the field they concern.
+ */
+@Component({
+  selector: 'wyon-sheet-editor',
+  imports: [RouterLink, TranslocoPipe, FieldEditor, LinksEditor],
+  template: `
+    <section class="page" data-testid="sheet-editor">
+      @if (original(); as sheet) {
+        <div class="row wrap">
+          <a routerLink="/bible">&larr; {{ 'nav.bible' | transloco }}</a>
+          <span class="grow"></span>
+          <button type="button" class="btn" (click)="panel.open(sheet.id)" data-testid="open-in-panel">{{ 'sheet.open-in-panel' | transloco }}</button>
+          <button type="button" class="btn primary" [disabled]="!dirty() || hasErrors()" (click)="save()" data-testid="save">
+            {{ 'sheet.save' | transloco }} <kbd>{{ shortcut() }}</kbd>
+          </button>
+        </div>
+
+        @if (dirty()) {
+          <p class="muted small" data-testid="dirty">{{ 'sheet.unsaved' | transloco }}</p>
+        }
+
+        @if (sheetProblems().length) {
+          <ul class="plain banner warn column" role="alert" data-testid="sheet-problems">
+            @for (p of sheetProblems(); track $index) {
+              <li>{{ p.message }}</li>
+            }
+          </ul>
+        }
+
+        <div class="grid2">
+          <label class="field">
+            <span>{{ 'sheet.title' | transloco }}</span>
+            <input type="text" [value]="title()" (input)="title.set(value($event))" data-testid="title" />
+          </label>
+          <label class="field">
+            <span>{{ 'sheet.type-label' | transloco }}</span>
+            <select (change)="type.set(value($event))" data-testid="type">
+              @for (t of types; track t) {
+                <option [value]="t" [selected]="t === type()">{{ 'sheet.type.' + t | transloco }}</option>
+              }
+              @if (!knownType()) {
+                <option [value]="type()" selected>{{ type() }}</option>
+              }
+            </select>
+          </label>
+          <label class="field">
+            <span>{{ 'sheet.status' | transloco }}</span>
+            <select (change)="status.set(value($event))" data-testid="status">
+              <option value="" [selected]="status() === ''"></option>
+              @for (s of statuses(); track s.id) {
+                <option [value]="s.id" [selected]="status() === s.id">{{ s.label }}</option>
+              }
+            </select>
+          </label>
+          <label class="field">
+            <span>{{ 'sheet.tags' | transloco }}</span>
+            <input type="text" [value]="tags()" [placeholder]="'sheet.tags-hint' | transloco" (input)="tags.set(value($event))" data-testid="tags" />
+          </label>
+        </div>
+
+        <div class="fields" data-testid="type-fields">
+          @for (def of defs(); track def.name) {
+            <wyon-field-editor
+              [def]="def"
+              [value]="fields()[def.name]"
+              [sheets]="store.sheets()"
+              [texts]="store.texts()"
+              [selfId]="sheet.id"
+              [problem]="problemOf(def.name)"
+              (valueChange)="setField(def.name, $event)"
+            />
+          }
+        </div>
+
+        @if (extraFields().length) {
+          <p class="muted small" data-testid="foreign-fields">
+            {{ 'sheet.foreign-fields' | transloco: { fields: extraFields().join(', ') } }}
+          </p>
+        }
+
+        <label class="field">
+          <span>{{ 'sheet.notes' | transloco }}</span>
+          <textarea rows="8" [value]="body()" (input)="body.set(value($event))" data-testid="body"></textarea>
+        </label>
+
+        <section [attr.aria-label]="'sheet.appearances' | transloco" data-testid="appearances">
+          <h2>{{ 'sheet.appearances' | transloco }}</h2>
+          <ul class="plain list">
+            @for (a of appearances(); track a.text) {
+              <li class="row">
+                <span class="grow">{{ textTitle(a.text) }}</span>
+                <label class="small">
+                  <input type="checkbox" [checked]="a.planned === true" (change)="togglePlanned(a.text)" data-testid="appearance-planned" />
+                  {{ 'sheet.appearance-planned' | transloco }}
+                </label>
+                <button type="button" class="btn ghost" (click)="removeAppearance(a.text)" data-testid="appearance-remove">{{ 'sheet.link-remove' | transloco }}</button>
+              </li>
+            }
+          </ul>
+          <select [attr.aria-label]="'sheet.appearance-add' | transloco" (change)="addAppearance($event)" data-testid="appearance-add">
+            <option value="">{{ 'sheet.appearance-add' | transloco }}</option>
+            @for (t of freeTexts(); track t.id) {
+              <option [value]="t.id">{{ t.title || t.id }}</option>
+            }
+          </select>
+        </section>
+
+        <wyon-links-editor [sheetId]="sheet.id" />
+
+        <div class="row danger-zone">
+          @if (confirmDelete()) {
+            <span>{{ 'sheet.delete-confirm' | transloco }}</span>
+            <button type="button" class="btn danger" (click)="remove()" data-testid="delete-confirm">{{ 'sheet.delete' | transloco }}</button>
+            <button type="button" class="btn" (click)="confirmDelete.set(false)">{{ 'common.cancel' | transloco }}</button>
+          } @else {
+            <button type="button" class="btn danger" (click)="confirmDelete.set(true)" data-testid="delete">{{ 'sheet.delete' | transloco }}</button>
+          }
+        </div>
+      } @else if (missing()) {
+        <p class="muted" data-testid="sheet-missing">{{ 'sheet.missing' | transloco }}</p>
+        <a routerLink="/bible">{{ 'nav.bible' | transloco }}</a>
+      }
+    </section>
+  `,
+})
+export class SheetEditor {
+  /** Route parameter `:id`. */
+  readonly id = input.required<string>();
+
+  protected readonly store = inject(BibleStore);
+  protected readonly panel = inject(SheetPanelService);
+  private readonly project = inject(ProjectState);
+  private readonly settings = inject(AppSettingsService);
+  private readonly registry = inject(CommandRegistry);
+  private readonly transloco = inject(TranslocoService);
+  private readonly router = inject(Router);
+
+  protected readonly types = SHEET_TYPES;
+  protected readonly original = signal<Sheet | null>(null);
+  protected readonly missing = signal(false);
+  protected readonly confirmDelete = signal(false);
+
+  protected readonly title = signal('');
+  protected readonly type = signal<string>('idea');
+  protected readonly status = signal('');
+  protected readonly tags = signal('');
+  protected readonly body = signal('');
+  protected readonly fields = signal<Readonly<Record<string, unknown>>>({});
+  protected readonly appearances = signal<readonly Appearance[]>([]);
+
+  protected readonly knownType = computed(() => isSheetType(this.type()));
+  protected readonly defs = computed(() => {
+    const type = this.type();
+    return isSheetType(type) ? SHEET_FIELDS[type] : [];
+  });
+  protected readonly statuses = computed(() =>
+    this.settings.settings().statuses.map((s) => ({ id: s.id, label: s.name ?? this.transloco.translate(`status.${s.id}`) })),
+  );
+  protected readonly extraFields = computed(() => Object.keys(this.original()?.extra ?? {}));
+  protected readonly freeTexts = computed(() => {
+    const used = new Set(this.appearances().map((a) => a.text));
+    return this.store.texts().filter((t) => !used.has(t.id));
+  });
+
+  /** Problems of the consistency check that concern this sheet. */
+  protected readonly sheetProblems = computed<readonly Problem[]>(() =>
+    (this.project.report()?.problems ?? []).filter((p) => p.entityId === this.id()),
+  );
+
+  /** Format errors of what the author typed, by field name. */
+  private readonly formatErrors = computed(() => {
+    const result: Record<string, string> = {};
+    for (const def of this.defs()) {
+      const value = cleanFieldValue(def, this.fields()[def.name]);
+      const reason = value === undefined ? null : fieldValueProblem(def, value);
+      if (reason !== null) {
+        result[def.name] = this.transloco.translate('sheet.invalid-value', { reason });
+      }
+    }
+    return result;
+  });
+  protected readonly hasErrors = computed(() => Object.keys(this.formatErrors()).length > 0);
+
+  protected readonly patch = computed<SheetPatch | null>(() => this.buildPatch());
+  protected readonly dirty = computed(() => this.patch() !== null);
+
+  constructor() {
+    effect(() => {
+      const id = this.id();
+      untracked(() => void this.load(id));
+    });
+    const dispose = this.registry.register({
+      id: 'sheet.save',
+      labelKey: 'cmd.sheet.save',
+      groupKey: 'cmd.group.bible',
+      shortcut: 'Mod+S',
+      enabled: () => this.dirty() && !this.hasErrors(),
+      run: () => this.save(),
+    });
+    inject(DestroyRef).onDestroy(dispose);
+  }
+
+  protected shortcut(): string {
+    return this.registry.shortcutOf('sheet.save') ?? '';
+  }
+
+  protected value(event: Event): string {
+    return (event.target as HTMLInputElement | HTMLSelectElement).value;
+  }
+
+  /** Message for a field: the check's problem if any, else a format error of the current draft. */
+  protected problemOf(name: string): string | null {
+    const fromCheck = this.sheetProblems().find((p) => p.field === name);
+    return this.formatErrors()[name] ?? fromCheck?.message ?? null;
+  }
+
+  protected setField(name: string, value: unknown): void {
+    this.fields.update((f) => ({ ...f, [name]: value }));
+  }
+
+  protected textTitle(id: string): string {
+    return this.store.texts().find((t) => t.id === id)?.title || id;
+  }
+
+  protected addAppearance(event: Event): void {
+    const select = event.target as HTMLSelectElement;
+    if (select.value !== '') {
+      this.appearances.update((list) => [...list, { text: select.value, planned: true }]);
+      select.value = '';
+    }
+  }
+
+  protected removeAppearance(text: string): void {
+    this.appearances.update((list) => list.filter((a) => a.text !== text));
+  }
+
+  protected togglePlanned(text: string): void {
+    this.appearances.update((list) => list.map((a) => (a.text === text ? (a.planned ? { text } : { text, planned: true }) : a)));
+  }
+
+  async save(): Promise<void> {
+    const patch = this.patch();
+    if (patch === null || this.hasErrors()) {
+      return;
+    }
+    const sheet = await this.store.update(this.id(), patch);
+    if (sheet) {
+      this.adopt(sheet);
+      await this.project.recheck();
+    }
+  }
+
+  protected async remove(): Promise<void> {
+    if (await this.store.remove(this.id())) {
+      await this.project.recheck();
+      await this.router.navigateByUrl('/bible');
+    }
+  }
+
+  private async load(id: string): Promise<void> {
+    this.original.set(null);
+    this.missing.set(false);
+    this.confirmDelete.set(false);
+    if (!this.store.loaded()) {
+      await this.store.load();
+    }
+    const sheet = await this.store.detail(id);
+    if (this.id() !== id) {
+      return;
+    }
+    if (sheet) {
+      this.adopt(sheet);
+    } else {
+      this.missing.set(true);
+    }
+  }
+
+  private adopt(sheet: Sheet): void {
+    this.original.set(sheet);
+    this.title.set(sheet.title);
+    this.type.set(sheet.type);
+    this.status.set(sheet.status ?? '');
+    this.tags.set(sheet.tags.join(', '));
+    this.body.set(sheet.body);
+    this.fields.set({ ...sheet.fields });
+    this.appearances.set(sheet.appearances);
+  }
+
+  private tagList(): string[] {
+    return this.tags().split(',').map((t) => t.trim()).filter((t) => t !== '');
+  }
+
+  /** What changed since the sheet was read; null when nothing did. */
+  private buildPatch(): SheetPatch | null {
+    const o = this.original();
+    if (!o) {
+      return null;
+    }
+    const patch: { -readonly [K in keyof SheetPatch]: SheetPatch[K] } = {};
+    if (this.title() !== o.title) patch.title = this.title();
+    if (this.type() !== o.type && isSheetType(this.type())) patch.type = this.type() as SheetType;
+    if (this.status() !== (o.status ?? '')) patch.status = this.status() === '' ? null : this.status();
+    if (!sameValue(this.tagList(), o.tags)) patch.tags = this.tagList();
+    if (this.body() !== o.body) patch.body = this.body();
+    if (!sameValue(this.appearances(), o.appearances)) patch.appearances = this.appearances();
+    const fields: Record<string, unknown> = {};
+    for (const def of this.defs()) {
+      const draft = cleanFieldValue(def, this.fields()[def.name]);
+      if (!sameValue(draft, o.fields[def.name])) {
+        fields[def.name] = draft ?? null;
+      }
+    }
+    if (Object.keys(fields).length > 0) patch.fields = fields;
+    return Object.keys(patch).length === 0 ? null : patch;
+  }
+}

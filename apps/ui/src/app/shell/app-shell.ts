@@ -1,0 +1,66 @@
+import { Component, effect, inject, untracked } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { BibleStore } from '../bible/bible-store';
+import { CommandRegistry } from '../core/commands/command-registry';
+import { ProjectState } from '../core/project/project-state';
+import { UiPrefs } from '../core/settings/ui-prefs';
+import { Notifier } from '../core/util/notifier';
+import { Nav } from './nav';
+import { QuickCapture } from './capture/quick-capture';
+import { CommandPalette } from './palette/command-palette';
+import { SheetPanel } from './panel/sheet-panel';
+import { SheetPanelService } from './panel/sheet-panel.service';
+
+/**
+ * The single window (screens.md): spaces bar, main zone, sheet panel on the side of the author's choice.
+ * Capture, palette and the sheet panel are available on every screen.
+ */
+@Component({
+  selector: 'wyon-shell',
+  imports: [RouterOutlet, Nav, SheetPanel, CommandPalette, QuickCapture, TranslocoPipe],
+  host: { '(window:keydown)': 'onKey($event)', '[attr.data-panel-side]': 'prefs.prefs().panelSide' },
+  template: `
+    <a class="skip" href="#main">{{ 'shell.skip' | transloco }}</a>
+    <div class="shell">
+      <wyon-nav />
+      <main id="main" class="main" tabindex="-1">
+        <router-outlet />
+      </main>
+      @if (panel.visible() && project.isOpen()) {
+        <aside class="side"><wyon-sheet-panel /></aside>
+      }
+    </div>
+    <wyon-command-palette />
+    <wyon-quick-capture />
+    <div class="notices" role="status" aria-live="polite" data-testid="notices">
+      @for (n of notifier.notices(); track n.id) {
+        <div class="notice" [class.error]="n.kind === 'error'" data-testid="notice">
+          <span>{{ n.key | transloco: n.params }} @if (n.detail) { <span class="muted small">({{ n.detail }})</span> }</span>
+          <button type="button" class="btn ghost" [attr.aria-label]="'notice.dismiss' | transloco" (click)="notifier.dismiss(n.id)">&times;</button>
+        </div>
+      }
+    </div>
+  `,
+})
+export class AppShell {
+  protected readonly project = inject(ProjectState);
+  protected readonly panel = inject(SheetPanelService);
+  protected readonly prefs = inject(UiPrefs);
+  protected readonly notifier = inject(Notifier);
+  private readonly registry = inject(CommandRegistry);
+  private readonly bible = inject(BibleStore);
+
+  constructor() {
+    this.registry.init();
+    effect(() => {
+      if (this.project.project()) {
+        untracked(() => void this.bible.load());
+      }
+    });
+  }
+
+  protected onKey(event: KeyboardEvent): void {
+    this.registry.handleKey(event);
+  }
+}

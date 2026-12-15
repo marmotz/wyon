@@ -1,0 +1,215 @@
+import { Component, computed, input, output } from '@angular/core';
+import { TranslocoPipe } from '@jsverse/transloco';
+import type { FieldDef, SheetSummary, TextSummary } from '@wyon/core';
+
+interface Nickname {
+  name: string;
+  context?: string;
+}
+
+interface Identity {
+  firstName?: string;
+  lastName?: string;
+  context?: string;
+  nicknames?: Nickname[];
+}
+
+interface Option {
+  readonly id: string;
+  readonly label: string;
+}
+
+const clean = <T extends object>(obj: T): T => Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined && v !== '')) as T;
+
+/**
+ * Editor of one field of a sheet, chosen by the kind of the field (sheet-types.md). It edits where the value
+ * is displayed (ux-principles.md) and reports the new value; an empty value is reported as `undefined`.
+ */
+@Component({
+  selector: 'wyon-field-editor',
+  imports: [TranslocoPipe],
+  template: `
+    <div class="field-editor" [class.invalid]="problem()" [attr.data-testid]="'field-' + def().name">
+      <label [for]="'f-' + def().name">{{ 'sheet.field.' + def().name | transloco }}</label>
+      @switch (def().kind) {
+        @case ('text') {
+          <textarea [id]="'f-' + def().name" rows="2" [value]="asText()" (input)="emitText($event)"></textarea>
+        }
+        @case ('date') {
+          <input [id]="'f-' + def().name" type="text" placeholder="YYYY-MM-DD" [value]="asText()" (input)="emitText($event)" />
+        }
+        @case ('enum') {
+          <select [id]="'f-' + def().name" (change)="emitText($event)">
+            <option value="" [selected]="asText() === ''"></option>
+            @for (v of def().values ?? []; track v) {
+              <option [value]="v" [selected]="asText() === v">{{ 'sheet.enum.' + def().name + '.' + v | transloco }}</option>
+            }
+          </select>
+        }
+        @case ('sheet') {
+          <select [id]="'f-' + def().name" (change)="emitText($event)">
+            <option value="" [selected]="asText() === ''"></option>
+            @for (o of sheetOptions(); track o.id) {
+              <option [value]="o.id" [selected]="asText() === o.id">{{ o.label }}</option>
+            }
+          </select>
+        }
+        @case ('text-ref') {
+          <select [id]="'f-' + def().name" (change)="emitText($event)">
+            <option value="" [selected]="asText() === ''"></option>
+            @for (o of textOptions(); track o.id) {
+              <option [value]="o.id" [selected]="asText() === o.id">{{ o.label }}</option>
+            }
+          </select>
+        }
+        @case ('paths') {
+          <textarea [id]="'f-' + def().name" rows="2" [value]="asList().join('\\n')" (input)="emitLines($event)"></textarea>
+        }
+        @case ('identities') {
+          <div class="identities">
+            @for (identity of identities(); track $index; let i = $index) {
+              <fieldset class="identity" data-testid="identity">
+                <div class="row wrap">
+                  <input type="text" [attr.aria-label]="'sheet.identity.first-name' | transloco" [placeholder]="'sheet.identity.first-name' | transloco" [value]="identity.firstName ?? ''" (input)="setIdentity(i, 'firstName', $event)" data-testid="identity-first" />
+                  <input type="text" [attr.aria-label]="'sheet.identity.last-name' | transloco" [placeholder]="'sheet.identity.last-name' | transloco" [value]="identity.lastName ?? ''" (input)="setIdentity(i, 'lastName', $event)" />
+                  <input type="text" [attr.aria-label]="'sheet.identity.context' | transloco" [placeholder]="'sheet.identity.context' | transloco" [value]="identity.context ?? ''" (input)="setIdentity(i, 'context', $event)" />
+                  <button type="button" class="btn ghost" (click)="removeIdentity(i)" data-testid="identity-remove">{{ 'sheet.identity.remove' | transloco }}</button>
+                </div>
+                @for (nick of identity.nicknames ?? []; track $index; let j = $index) {
+                  <div class="row wrap nick">
+                    <input type="text" [attr.aria-label]="'sheet.identity.nickname' | transloco" [placeholder]="'sheet.identity.nickname' | transloco" [value]="nick.name" (input)="setNickname(i, j, 'name', $event)" />
+                    <input type="text" [attr.aria-label]="'sheet.identity.context' | transloco" [placeholder]="'sheet.identity.context' | transloco" [value]="nick.context ?? ''" (input)="setNickname(i, j, 'context', $event)" />
+                    <button type="button" class="btn ghost" (click)="removeNickname(i, j)">{{ 'sheet.identity.remove' | transloco }}</button>
+                  </div>
+                }
+                <button type="button" class="btn ghost" (click)="addNickname(i)">{{ 'sheet.identity.add-nickname' | transloco }}</button>
+              </fieldset>
+            }
+            <button type="button" class="btn" (click)="addIdentity()" data-testid="identity-add">{{ 'sheet.identity.add' | transloco }}</button>
+          </div>
+        }
+        @default {
+          <div class="multi">
+            <ul class="plain chips">
+              @for (id of asList(); track id) {
+                <li class="chip">
+                  {{ labelOf(id) }}
+                  <button type="button" class="btn ghost small" [attr.aria-label]="'sheet.remove-value' | transloco" (click)="removeId(id)" data-testid="multi-remove">&times;</button>
+                </li>
+              }
+            </ul>
+            <select [id]="'f-' + def().name" [attr.aria-label]="'sheet.add-value' | transloco" (change)="addId($event)" data-testid="multi-add">
+              <option value="">{{ 'sheet.add-value' | transloco }}</option>
+              @for (o of multiOptions(); track o.id) {
+                <option [value]="o.id">{{ o.label }}</option>
+              }
+            </select>
+          </div>
+        }
+      }
+      @if (problem(); as p) {
+        <p class="error small" role="alert" data-testid="field-problem">{{ p }}</p>
+      }
+    </div>
+  `,
+})
+export class FieldEditor {
+  readonly def = input.required<FieldDef>();
+  readonly value = input<unknown>(undefined);
+  readonly sheets = input<readonly SheetSummary[]>([]);
+  readonly texts = input<readonly TextSummary[]>([]);
+  /** The sheet being edited, which cannot point to itself. */
+  readonly selfId = input<string>('');
+  /** Text of a problem to show in red (invalid value, reported by the consistency check). */
+  readonly problem = input<string | null>(null);
+  readonly valueChange = output<unknown>();
+
+  protected readonly sheetOptions = computed<Option[]>(() =>
+    this.sheets().filter((s) => s.id !== this.selfId()).map((s) => ({ id: s.id, label: s.title || s.id })),
+  );
+  protected readonly textOptions = computed<Option[]>(() => this.texts().map((t) => ({ id: t.id, label: t.title || t.id })));
+  protected readonly multiOptions = computed<Option[]>(() => {
+    const kind = this.def().kind;
+    const taken = new Set(this.asList());
+    const all = kind === 'sheets' ? this.sheetOptions() : kind === 'texts' ? this.textOptions() : [...this.sheetOptions(), ...this.textOptions()];
+    return all.filter((o) => !taken.has(o.id));
+  });
+  protected readonly identities = computed<Identity[]>(() => (Array.isArray(this.value()) ? (this.value() as Identity[]) : []));
+
+  protected asText(): string {
+    return typeof this.value() === 'string' ? (this.value() as string) : '';
+  }
+
+  protected asList(): string[] {
+    const v = this.value();
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+  }
+
+  protected labelOf(id: string): string {
+    return [...this.sheetOptions(), ...this.textOptions()].find((o) => o.id === id)?.label ?? id;
+  }
+
+  protected emitText(event: Event): void {
+    const text = (event.target as HTMLInputElement).value;
+    this.valueChange.emit(text === '' ? undefined : text);
+  }
+
+  protected emitLines(event: Event): void {
+    const lines = (event.target as HTMLTextAreaElement).value.split('\n').map((l) => l.trim()).filter((l) => l !== '');
+    this.valueChange.emit(lines.length === 0 ? undefined : lines);
+  }
+
+  protected addId(event: Event): void {
+    const select = event.target as HTMLSelectElement;
+    if (select.value !== '') {
+      this.valueChange.emit([...this.asList(), select.value]);
+      select.value = '';
+    }
+  }
+
+  protected removeId(id: string): void {
+    const rest = this.asList().filter((x) => x !== id);
+    this.valueChange.emit(rest.length === 0 ? undefined : rest);
+  }
+
+  private emitIdentities(list: Identity[]): void {
+    const cleaned = list.map((i) => {
+      const nicknames = (i.nicknames ?? []).map((n) => clean(n));
+      return clean({ ...i, nicknames: nicknames.length === 0 ? undefined : nicknames });
+    });
+    this.valueChange.emit(cleaned.length === 0 ? undefined : cleaned);
+  }
+
+  protected addIdentity(): void {
+    // An identity with no text yet is kept as an empty object until the author types.
+    this.valueChange.emit([...this.identities(), { firstName: '' }]);
+  }
+
+  protected removeIdentity(index: number): void {
+    this.emitIdentities(this.identities().filter((_, i) => i !== index));
+  }
+
+  protected setIdentity(index: number, key: 'firstName' | 'lastName' | 'context', event: Event): void {
+    const text = (event.target as HTMLInputElement).value;
+    const list = this.identities().map((identity, i) => (i === index ? { ...identity, [key]: text } : identity));
+    this.valueChange.emit(list.map((i) => ({ ...i, nicknames: i.nicknames })));
+  }
+
+  protected addNickname(index: number): void {
+    const list = this.identities().map((identity, i) => (i === index ? { ...identity, nicknames: [...(identity.nicknames ?? []), { name: '' }] } : identity));
+    this.valueChange.emit(list);
+  }
+
+  protected removeNickname(index: number, nick: number): void {
+    const list = this.identities().map((identity, i) => (i === index ? { ...identity, nicknames: (identity.nicknames ?? []).filter((_, j) => j !== nick) } : identity));
+    this.emitIdentities(list);
+  }
+
+  protected setNickname(index: number, nick: number, key: 'name' | 'context', event: Event): void {
+    const text = (event.target as HTMLInputElement).value;
+    const list = this.identities().map((identity, i) =>
+      i === index ? { ...identity, nicknames: (identity.nicknames ?? []).map((n, j) => (j === nick ? { ...n, [key]: text } : n)) } : identity,
+    );
+    this.valueChange.emit(list);
+  }
+}
