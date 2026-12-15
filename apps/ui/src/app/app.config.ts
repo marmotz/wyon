@@ -22,8 +22,11 @@ export const appConfig: ApplicationConfig = {
     provideCommands(exchangeCommands),
     providePaletteSource(textPaletteSource),
     provideAppInitializer(async () => {
-      await inject(LanguageService).init();
-      await inject(ProjectState).bootstrap();
+      // inject() only works before the first await
+      const language = inject(LanguageService);
+      const project = inject(ProjectState);
+      await language.init();
+      await project.bootstrap();
     }),
   ],
 };

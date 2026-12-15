@@ -27,7 +27,7 @@ import { ProjectState } from '../core/project/project-state';
             <h3>{{ 'welcome.recent' | transloco }}</h3>
             <ul class="plain list" data-testid="recent-list">
               @for (r of project.recent(); track r.folder) {
-                <li>
+                <li class="row wrap">
                   <button type="button" class="btn link" (click)="openRecent(r.folder)" data-testid="recent-item">
                     {{ r.title || r.folder }}
                   </button>

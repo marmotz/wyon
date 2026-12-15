@@ -50,7 +50,7 @@ export class LinkMapCanvas {
   }
 
   protected fit(): void {
-    this.canvas()?.fitToScreen({ x: 40, y: 40 }, false);
+    this.canvas()?.fitToScreen({ x: 40, y: 40 }, false, true, 1);
   }
 
   protected onCreateConnection(event: FCreateConnectionEvent): void {

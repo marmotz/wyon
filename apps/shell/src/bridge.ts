@@ -1,4 +1,5 @@
-import { APP_OPERATION_NAMES, PROJECT_OPERATION_NAMES, type CreateProjectInput, type ExportRequest, type WyonApi } from '@wyon/core';
+import { APP_OPERATION_NAMES, PROJECT_OPERATION_NAMES } from '@wyon/core/operations';
+import type { CreateProjectInput, ExportRequest, WyonApi } from '@wyon/core';
 import { CHANNELS, appChannel, operationChannel } from './channels';
 
 /** Builds the API exposed to the interface from a function that calls the main process. */

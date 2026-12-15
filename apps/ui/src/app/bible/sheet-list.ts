@@ -42,7 +42,7 @@ import { fold } from '../shell/palette/command-palette';
             {{ 'sheet.type.' + type | transloco }} ({{ countOf(type) }})
           </button>
         }
-        <input type="search" [attr.aria-label]="'bible.search' | transloco" [placeholder]="'bible.search' | transloco" [value]="query()" (input)="query.set(text($event))" data-testid="filter-text" />
+        <input type="search" [attr.aria-label]="'bible.search' | transloco" [placeholder]="'bible.search' | transloco" [value]="query()" (input)="query.set(text($event))" class="grow" data-testid="filter-text" />
         <select [attr.aria-label]="'sheet.status' | transloco" (change)="status.set(text($event))" data-testid="filter-status">
           <option value="">{{ 'bible.any-status' | transloco }}</option>
           @for (s of statuses(); track s.id) {

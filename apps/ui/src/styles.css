@@ -149,11 +149,12 @@ pre { white-space: pre-wrap; }
 .map-body { flex: 1 1 auto; display: flex; min-height: 0; }
 .link-map-canvas { display: block; flex: 1 1 auto; min-width: 0; }
 .link-map-canvas f-flow { height: 100%; }
-.map-card { width: 170px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); overflow: hidden; }
+/* The theme sizes nodes with variables: set them on the card. */
+f-flow .map-card { --ff-node-width: 170px; --ff-node-min-height: 0; --ff-node-padding: 0; --ff-node-shadow: none; --ff-node-border-radius: 6px; --ff-connector-connected-color: var(--surface); --ff-connector-border-color: var(--surface); --ff-connector-background-color: var(--surface); --ff-connector-border-width: 0px; text-align: left; border: 1px solid var(--border); background: var(--surface); color: var(--text); overflow: hidden; }
 .map-card.selected { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .map-card-title { padding: 4px 8px; background: var(--surface-2); font-weight: 600; cursor: grab; }
-/* The default Foblex theme draws connectors as 20px dots: the whole body of the card is the connector. */
-.map-card .map-card-body.f-connector { position: static; width: auto; height: auto; border-radius: 0; background: var(--surface); padding: 8px; font-size: 0.8rem; cursor: crosshair; }
+/* The default Foblex theme (loaded after this file) draws connectors as 20px dots: the whole body of the card is the connector, so these selectors must be more specific than the theme's. */
+f-flow .map-card .map-card-body.f-connector { position: static; width: auto; height: auto; border-radius: 0; background: var(--surface); padding: 8px; border: 0; box-shadow: none; font-size: 0.8rem; cursor: crosshair; }
 .map-inspector { flex: 0 0 18rem; padding: 0.75rem; overflow: auto; border-left: 1px solid var(--border); background: var(--surface); }
 
 @media (max-width: 800px) {
