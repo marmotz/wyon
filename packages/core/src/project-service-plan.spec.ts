@@ -116,7 +116,8 @@ describe('texts', () => {
     expect(await service.saveText(t.id, 'Once upon a time.\r\n\r\n')).toEqual({ changed: true });
     expect(store.files.get('textes/chapter.md')).toBe('---\nid: p1\ntitle: Chapter\nstatus: draft\n---\nOnce upon a time.\n');
     expect(await service.saveText(t.id, 'Once upon a time.\n')).toEqual({ changed: false });
-    expect(store.writes).toEqual(['textes/chapter.md']);
+    // the text, then the writing log of the day (progress.md); the unchanged save wrote neither
+    expect(store.writes).toEqual(['textes/chapter.md', 'progress.yaml']);
     expect((await service.getText(t.id)).body).toBe('Once upon a time.\n');
     await expect(service.saveText('nope', 'x')).rejects.toMatchObject({ code: 'not-found' });
   });

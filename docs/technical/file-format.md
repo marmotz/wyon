@@ -28,7 +28,11 @@ mon-roman/
     marie.md           une fiche : champs en en-tête, corps en prose
     .versions/ ...     si le versionnage des fiches est retenu (à décider)
   inbox/               notes de capture
+  progress.yaml        objectifs, affichage et journal d'écriture par jour (voir ../features/progress.md)
+  retours/             un fichier YAML par Word annoté importé : retours, statuts, réponses
   .exports/            instantané de chaque export Word (T24), voir word-exchange.md
+    <id-export>.yaml   manifeste : date, destinataires, liste des textes
+    <id-export>/       un fichier .md par texte (titre, puis un paragraphe par bloc)
   medias/              images, sons, vidéos
 ```
 
@@ -58,7 +62,8 @@ Corps libre de la fiche.
 
 - Une version est un **instantané complet et lisible** du fichier, enregistré quand l'auteur quitte le texte (D72).
 - Il est rangé dans `.versions/<identifiant du texte>/` **à côté du fichier versionné**. Le dossier est nommé par l'identifiant, pas par le nom du fichier : renommer le texte garde l'historique.
-- Dix versions conservées par texte, sans limite de durée (décision fonctionnelle). La liste, le nombre d'ajouts et de suppressions, et la différence se calculent à la lecture (D73, D74), rien n'est stocké en plus.
+- Le contenu versionné est la **prose** du texte (corps du fichier, notes comprises), sans l'en-tête : restaurer un bloc ne touche pas aux liens ni au statut.
+- Dix versions conservées par texte, sans limite de durée (décision fonctionnelle) ; le nombre est le réglage global `versionsKept` (0 = toutes). La liste, le nombre d'ajouts et de suppressions, et la différence se calculent à la lecture (D73, D74), rien n'est stocké en plus.
 
 ## À préciser dans une passe suivante
 
@@ -70,3 +75,9 @@ Corps libre de la fiche.
 - Qui versionne les fiches (seulement les textes pour l'instant).
 - Fichiers de la boîte de réception (D91, D92) : champs et corbeille.
 - Documentation du format et skills pour IA externe (D22, D29) : produite à partir de cette spécification.
+
+## Réglages hors du projet
+
+- **Réglages globaux** (langue de l'interface, versions conservées, statuts, raccourcis, démarrage, projets récents) : `settings.yaml` dans le dossier de données de l'application, lu et écrit par `AppService` à travers un port `ProjectStore` que la coque implémente.
+- **Profils globaux de typographie** : `profiles/<id>.yaml` dans le même dossier ; le projet en embarque une copie dans `wyon.yaml`.
+- **Réglages du projet** : `wyon.yaml` (`language`, `footnotes` : `page`, `chapter-end` ou `book-end`, `author`, `typographyProfile`).

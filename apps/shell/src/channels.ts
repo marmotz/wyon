@@ -1,13 +1,21 @@
-import type { ProjectOps } from '@wyon/core';
+import type { AppOps, ProjectOps } from '@wyon/core';
 
 /** IPC channel names, shared by the main process and the preload script. */
 export const CHANNELS = {
   openProject: 'project:open',
   createProject: 'project:create',
+  openRecentProject: 'project:open-recent',
   closeProject: 'project:close',
+  exportProject: 'project:export',
+  importWord: 'project:import-word',
 } as const;
 
 /** Channel of one project operation (`getSheet`, `saveText`, ...). */
 export function operationChannel(name: keyof ProjectOps): string {
   return `project:op:${name}`;
+}
+
+/** Channel of one application operation (`getSettings`, `getUiStrings`, ...). */
+export function appChannel(name: keyof AppOps): string {
+  return `app:op:${name}`;
 }

@@ -12,7 +12,7 @@ export type {
 } from './model.js';
 export { exportDocx } from './docx-export.js';
 export type { ExportOptions, ExportSnapshot } from './docx-export.js';
-export { importDocx } from './docx-import.js';
+export { importDocx, readDocxExportId } from './docx-import.js';
 export type { ImportResult, ImportedChange, ImportedComment, UntrackedChange } from './docx-import.js';
 export { exportMarkdown } from './markdown.js';
 export type { TextExportOptions } from './markdown.js';

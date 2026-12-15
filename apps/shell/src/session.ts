@@ -1,14 +1,26 @@
 import {
+  APP_OPERATION_NAMES,
   PROJECT_OPERATION_NAMES,
   ProjectService,
   WyonError,
+  EXPORT_FORMATS,
+  exportFileName,
+  type AppService,
   type CreateProjectInput,
+  type ExchangeEngine,
+  type ExportFormat,
+  type ExportRequest,
+  type ExportResult,
+  type FeedbackRoundSummary,
   type OpenedProject,
+  type ProjectDeps,
   type ProjectOps,
   type ProjectStore,
 } from '@wyon/core';
-import { CHANNELS, operationChannel } from './channels';
+import { basename } from 'node:path';
+import { CHANNELS, appChannel, operationChannel } from './channels';
 import { createFsStore } from './fs-store';
+import { diskFiles, type FileAccess } from './files';
 
 /** The part of `ipcMain` the session uses (replaced by a fake in tests). */
 export interface IpcRegistry {
@@ -19,26 +31,62 @@ export interface IpcRegistry {
 export interface Dialogs {
   /** The folder the author picked, or null when the dialog was cancelled. */
   chooseFolder(purpose: 'open' | 'create'): Promise<string | null>;
+  /** Where the author wants an export saved, or null when cancelled. */
+  chooseSaveFile(options: { defaultName: string; format: ExportFormat }): Promise<string | null>;
+  /** The annotated Word file the author picked, or null when cancelled. */
+  chooseOpenFile(options: { kind: 'word' }): Promise<string | null>;
+}
+
+/** Turns a printable HTML page into PDF bytes. Electron implements it with `printToPDF`. */
+export interface PdfRenderer {
+  print(html: string): Promise<Uint8Array>;
 }
 
 export interface SessionOptions {
   readonly ipc: IpcRegistry;
   readonly dialogs: Dialogs;
+  /** Settings, language packs and global profiles. */
+  readonly app: AppService;
+  /** Format writers and the Word reader. */
+  readonly exchange: ExchangeEngine;
+  readonly pdf: PdfRenderer;
   /** Disk access for a project folder. Defaults to the real disk. */
   readonly storeFor?: (folder: string) => ProjectStore;
+  /** Files outside the project (export target, Word file to read). Defaults to the real disk. */
+  readonly files?: FileAccess;
 }
 
+/** A Word file is read whole into memory: refuse the absurd. */
+export const MAX_WORD_BYTES = 200 * 1024 * 1024;
+
+const encoder = new TextEncoder();
+
 /**
- * The project the shell holds open. The interface never names a folder: it asks the shell to open or
- * create one (the shell shows the dialog), then calls operations that apply to the open project.
+ * Registers what the interface can ask. The shell holds the open project: the interface never names a folder,
+ * it asks the shell to open or create one (the shell shows the dialog), then calls operations that apply to
+ * the open project. Application-level operations (settings, language packs) are always available.
  */
-export function registerProjectIpc({ ipc, dialogs, storeFor = createFsStore }: SessionOptions): void {
+export function registerProjectIpc({ ipc, dialogs, app, exchange, pdf, storeFor = createFsStore, files = diskFiles }: SessionOptions): void {
   let current: { folder: string; service: ProjectService } | null = null;
 
+  const deps = (): ProjectDeps => ({
+    exchange,
+    keepVersions: async () => (await app.getSettings()).versionsKept,
+    starterProfile: (language) => app.starterProfile(language),
+  });
+
   const opened = async (folder: string, store: ProjectStore): Promise<OpenedProject> => {
-    const { service, meta, report } = await ProjectService.open(store);
+    const { service, meta, report } = await ProjectService.open(store, deps());
     current = { folder, service };
+    await app.rememberProject(folder, meta.title).catch(() => undefined); // the recent list is a convenience
     return { folder, meta, ...report };
+  };
+
+  const need = (): ProjectService => {
+    if (current === null) {
+      throw new WyonError('not-a-project', 'no project is open');
+    }
+    return current.service;
   };
 
   ipc.handle(CHANNELS.openProject, async () => {
@@ -52,21 +100,73 @@ export function registerProjectIpc({ ipc, dialogs, storeFor = createFsStore }: S
       return null;
     }
     const store = storeFor(folder);
-    await ProjectService.create(store, input as CreateProjectInput);
+    await ProjectService.create(store, input as CreateProjectInput, deps());
     return opened(folder, store);
+  });
+
+  ipc.handle(CHANNELS.openRecentProject, async (_event, folder) => {
+    // only a folder the shell itself remembered: the interface cannot make it open an arbitrary path
+    if (typeof folder !== 'string' || !(await app.listRecentProjects()).some((r) => r.folder === folder)) {
+      throw new WyonError('invalid', 'not a recent project');
+    }
+    try {
+      return await opened(folder, storeFor(folder));
+    } catch (error) {
+      if (error instanceof WyonError && error.code === 'not-a-project') {
+        return null;
+      }
+      throw error;
+    }
   });
 
   ipc.handle(CHANNELS.closeProject, async () => {
     current = null;
   });
 
+  ipc.handle(CHANNELS.exportProject, async (_event, request): Promise<ExportResult | null> => {
+    const service = need();
+    const format = (request as ExportRequest | null)?.format;
+    if (!EXPORT_FORMATS.includes(format as ExportFormat)) {
+      throw new WyonError('invalid', `format must be one of: ${EXPORT_FORMATS.join(', ')}`);
+    }
+    const title = (await service.getMeta()).title;
+    // ask first: a cancelled dialog must not leave a Word snapshot behind
+    const target = await dialogs.chooseSaveFile({ defaultName: exportFileName(title, format as ExportFormat), format: format as ExportFormat });
+    if (target === null) {
+      return null;
+    }
+    const artifact = await service.buildExport(request as ExportRequest);
+    const data = artifact.renderPdf ? await pdf.print(artifact.content as string) : artifact.content;
+    await files.writeFile(target, data);
+    return {
+      format: artifact.format,
+      path: target,
+      bytes: typeof data === 'string' ? encoder.encode(data).length : data.length,
+      texts: artifact.texts,
+    };
+  });
+
+  ipc.handle(CHANNELS.importWord, async (): Promise<FeedbackRoundSummary | null> => {
+    const service = need();
+    const path = await dialogs.chooseOpenFile({ kind: 'word' });
+    if (path === null) {
+      return null;
+    }
+    return service.importWordFeedback(await files.readFile(path, MAX_WORD_BYTES), basename(path));
+  });
+
   for (const name of PROJECT_OPERATION_NAMES) {
     ipc.handle(operationChannel(name), (_event, ...args) => {
-      if (current === null) {
-        throw new WyonError('not-a-project', 'no project is open');
-      }
-      const operation = current.service[name] as (...a: unknown[]) => Promise<unknown>;
-      return operation.apply(current.service, args);
+      const service = need();
+      const operation = service[name] as (...a: unknown[]) => Promise<unknown>;
+      return operation.apply(service, args);
+    });
+  }
+
+  for (const name of APP_OPERATION_NAMES) {
+    ipc.handle(appChannel(name), (_event, ...args) => {
+      const operation = app[name] as (...a: unknown[]) => Promise<unknown>;
+      return operation.apply(app, args);
     });
   }
 }

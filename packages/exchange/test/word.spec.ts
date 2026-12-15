@@ -95,6 +95,7 @@ describe('import of a reviewed document', () => {
     const { changes } = await importDocx(buffer, snapshot);
     expect(changes).toContainEqual(expect.objectContaining({ kind: 'replacement', author: 'Alice', before: 'old lighthouse', after: 'ancient lighthouse', textId: 'txt-001', how: 'bookmark' }));
     expect(changes).toContainEqual(expect.objectContaining({ kind: 'insertion', author: 'Alice', before: '', after: ' and quietly', textId: 'txt-001' }));
+    expect(changes).toContainEqual(expect.objectContaining({ kind: 'replacement', author: 'Alice', before: 'old lighthouse', paragraph: 'The fog lifted slowly and the old lighthouse appeared above the roofs.', offset: 30 }));
     expect(changes).toContainEqual(expect.objectContaining({ kind: 'deletion', author: 'Bob', before: 'without ever opening it', after: '', textId: 'txt-002' }));
   });
 
@@ -126,7 +127,7 @@ describe('text modified without tracking', () => {
     await silentReplace(zip, 'twenty years', 'ten years');
     const result = await importDocx(await save(zip), snapshot);
     expect(result.changes).toEqual([]);
-    expect(result.untracked).toEqual([{ textId: 'txt-002', before: 'twenty', after: 'ten' }]);
+    expect(result.untracked).toEqual([{ textId: 'txt-002', before: 'twenty', after: 'ten', prefix: 'Paul had kept the letter for ' }]);
   });
 
   it('is not triggered by a different export id', async () => {

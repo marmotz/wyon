@@ -1,0 +1,170 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { LANGUAGES, starter } from '../test/language-helpers';
+import { APP_OPERATION_NAMES } from './app-ops';
+import { AppService } from './app-service';
+import { DEFAULT_SETTINGS, MAX_RECENT_PROJECTS, parseSettings, serializeSettings } from './app-settings';
+import { createMemoryStore } from './memory-store';
+import type { LanguagePackSource } from './typography/packs';
+
+/** The real starter packs of the repository, read from the disk (test only). */
+const diskLanguages: LanguagePackSource = {
+  async folders() {
+    return readdirSync(LANGUAGES, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
+  },
+  async readFile(folder, file) {
+    try {
+      return readFileSync(join(LANGUAGES, folder, file), 'utf8');
+    } catch {
+      return null;
+    }
+  },
+};
+
+function memoryLanguages(packs: Record<string, Record<string, string>>): LanguagePackSource {
+  return { folders: async () => Object.keys(packs), readFile: async (folder, file) => packs[folder]?.[file] ?? null };
+}
+
+function service(languages: LanguagePackSource = diskLanguages, now = () => new Date('2026-12-15T10:00:00Z')) {
+  const config = createMemoryStore();
+  return { config, app: new AppService({ config, languages, now }) };
+}
+
+describe('global settings (settings.md)', () => {
+  it('starts from sensible defaults without writing anything', async () => {
+    const { app, config } = service();
+    expect(await app.getSettings()).toEqual(DEFAULT_SETTINGS);
+    expect(DEFAULT_SETTINGS).toMatchObject({ versionsKept: 10, startup: 'home', statuses: [{ id: 'todo' }, { id: 'done' }] });
+    expect(config.files.size).toBe(0);
+  });
+
+  it('writes a readable file and reads it back', async () => {
+    const { app, config } = service();
+    const next = await app.updateSettings({
+      language: 'en-GB',
+      versionsKept: 0,
+      statuses: [{ id: 'todo' }, { id: 'review', name: ' Reviewed ' }, { id: 'done' }],
+      shortcuts: { 'text.save': 'Ctrl+S' },
+      startup: 'last-project',
+    });
+    expect(next).toMatchObject({ language: 'en-GB', versionsKept: 0, startup: 'last-project', statuses: [{ id: 'todo' }, { id: 'review', name: 'Reviewed' }, { id: 'done' }] });
+    expect(config.files.get('settings.yaml')).toBe(
+      'language: en-GB\nversionsKept: 0\nstatuses:\n  - id: todo\n  - id: review\n    name: Reviewed\n  - id: done\nshortcuts:\n  text.save: Ctrl+S\nstartup: last-project\n',
+    );
+    expect(await service().app.getSettings()).toEqual(DEFAULT_SETTINGS);
+    expect(parseSettings(config.files.get('settings.yaml')!)).toEqual(next);
+  });
+
+  it('refuses bad values and changes nothing', async () => {
+    const { app, config } = service();
+    for (const patch of [
+      { language: ' ' },
+      { versionsKept: -1 },
+      { versionsKept: 1.5 },
+      { statuses: [{ id: '' }] },
+      { statuses: [{ id: 'a' }, { id: 'a' }] },
+      { shortcuts: { a: 1 } as never },
+      { startup: 'never' as never },
+    ]) {
+      await expect(app.updateSettings(patch)).rejects.toMatchObject({ code: 'invalid' });
+    }
+    expect(config.files.size).toBe(0);
+  });
+
+  it('reads a damaged or foreign file without failing, and keeps unknown keys', () => {
+    expect(parseSettings(': : not yaml [')).toEqual(DEFAULT_SETTINGS);
+    expect(parseSettings('- a list')).toEqual(DEFAULT_SETTINGS);
+    const odd = parseSettings('language: 12\nversionsKept: many\nstatuses:\n  - id: a\n  - 5\n  - id: a\n  - todo\nstartup: sometimes\ntheme: dark\n');
+    expect(odd).toMatchObject({ language: 'fr', versionsKept: 10, statuses: [{ id: 'a' }, { id: 'todo' }], startup: 'home', extra: { theme: 'dark' } });
+    expect(serializeSettings(odd)).toContain('theme: dark');
+  });
+
+  it('keeps the recent projects, newest first, once each, at most ten', async () => {
+    let day = 1;
+    const { app } = service(diskLanguages, () => new Date(Date.UTC(2026, 11, day++)));
+    await app.rememberProject('/a', 'A');
+    await app.rememberProject('/b', 'B');
+    await app.rememberProject('/a', 'A again');
+    expect((await app.listRecentProjects()).map((r) => [r.folder, r.title])).toEqual([['/a', 'A again'], ['/b', 'B']]);
+    for (let i = 0; i < 15; i++) await app.rememberProject(`/p${i}`, `P${i}`);
+    expect(await app.listRecentProjects()).toHaveLength(MAX_RECENT_PROJECTS);
+    expect((await app.getSettings()).recentProjects[0].folder).toBe('/p14');
+    await app.updateSettings({ language: 'fr' });
+    expect(await app.listRecentProjects()).toHaveLength(MAX_RECENT_PROJECTS);
+  });
+
+  it('two quick updates do not lose one another', async () => {
+    const { app } = service();
+    await Promise.all([app.updateSettings({ language: 'en-US' }), app.updateSettings({ versionsKept: 3 })]);
+    expect(await app.getSettings()).toMatchObject({ language: 'en-US', versionsKept: 3 });
+  });
+});
+
+describe('language packs and interface strings', () => {
+  it('lists the starter packs with their profile', async () => {
+    const { app } = service();
+    const { packs, skipped } = await app.listLanguagePacks();
+    expect(skipped).toEqual([]);
+    expect(packs.map((p) => p.code)).toEqual(['en-GB', 'en-US', 'fr']);
+    expect(packs.find((p) => p.code === 'fr')).toMatchObject({ name: 'Français', interface: true, work: true, hasUi: true, warnings: [] });
+    expect(packs.find((p) => p.code === 'fr')!.profile).toEqual(starter('fr'));
+  });
+
+  it('delivers the strings of a language, refuses an unknown one', async () => {
+    const { app } = service();
+    const fr = await app.getUiStrings('fr');
+    expect(fr.code).toBe('fr');
+    expect(fr.strings['menu.file']).toBe('Fichier');
+    await expect(app.getUiStrings('xx')).rejects.toMatchObject({ code: 'not-found' });
+  });
+
+  it('a pack added as a folder is found, a broken one is reported and ignored', async () => {
+    const { app } = service(
+      memoryLanguages({
+        de: { 'language.yaml': 'code: de\nname: Deutsch\ninterface: true\nwork: true\n', 'ui.json': '{"menu.file":"Datei"}' },
+        broken: { 'language.yaml': 'name: no code\n' },
+      }),
+    );
+    const { packs, skipped } = await app.listLanguagePacks();
+    expect(packs.map((p) => p.code)).toEqual(['de']);
+    expect(skipped).toEqual([{ dir: 'broken', reason: 'language.yaml has no code' }]);
+    expect((await app.getUiStrings('de')).strings).toEqual({ 'menu.file': 'Datei' });
+    expect(await app.starterProfile('de')).toBeNull();
+  });
+
+  it('finds the starter profile of a language, or of its base language', async () => {
+    const { app } = service();
+    expect((await app.starterProfile('fr'))!.id).toBe(starter('fr').id);
+    expect((await app.starterProfile('en-GB'))!.id).toBe(starter('en-GB').id);
+    expect((await app.starterProfile('en-AU'))!.language).toMatch(/^en/);
+    expect(await app.starterProfile('ja')).toBeNull();
+  });
+});
+
+describe('global typography profiles (T32)', () => {
+  it('lists starter profiles then the author profiles, saves and deletes', async () => {
+    const { app, config } = service();
+    expect((await app.listProfiles()).map((e) => e.source)).toEqual(['starter', 'starter', 'starter']);
+    const mine = { ...starter('fr'), id: 'fr-poem', name: 'Français, poème' };
+    expect(await app.saveGlobalProfile(mine)).toEqual(mine);
+    expect(config.files.get('profiles/fr-poem.yaml')).toContain('name: Français, poème');
+    const list = await app.listProfiles();
+    expect(list.at(-1)).toMatchObject({ source: 'global', profile: { id: 'fr-poem' }, warnings: [] });
+    await app.deleteGlobalProfile('fr-poem');
+    expect(await app.listProfiles()).toHaveLength(3);
+    await expect(app.deleteGlobalProfile('fr-poem')).rejects.toMatchObject({ code: 'not-found' });
+  });
+
+  it('refuses an id that could name another file', async () => {
+    const { app } = service();
+    await expect(app.saveGlobalProfile({ ...starter('fr'), id: '../settings' })).rejects.toMatchObject({ code: 'invalid' });
+    await expect(app.deleteGlobalProfile('../settings')).rejects.toMatchObject({ code: 'invalid' });
+  });
+});
+
+it('names every application operation once', () => {
+  expect(APP_OPERATION_NAMES.sort()).toEqual(
+    ['deleteGlobalProfile', 'getSettings', 'getUiStrings', 'listLanguagePacks', 'listProfiles', 'listRecentProjects', 'saveGlobalProfile', 'updateSettings'].sort(),
+  );
+});

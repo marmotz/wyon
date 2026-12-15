@@ -2,22 +2,85 @@ import { mkdtemp, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { PROJECT_OPERATION_NAMES, ProjectService, createMemoryStore, type OpenedProject, type ProjectStore } from '@wyon/core';
+import * as exchange from '@wyon/exchange';
+import {
+  APP_OPERATION_NAMES,
+  AppService,
+  PROJECT_OPERATION_NAMES,
+  ProjectService,
+  createMemoryStore,
+  type ExportFormat,
+  type OpenedProject,
+  type ProjectStore,
+} from '@wyon/core';
+import { addComment, load, save, trackReplace } from '../../../packages/exchange/test/reviewer-sim';
 import { createApi } from './bridge';
-import { CHANNELS, operationChannel } from './channels';
-import { registerProjectIpc, type IpcRegistry } from './session';
+import { CHANNELS, appChannel, operationChannel } from './channels';
+import type { FileAccess } from './files';
+import { registerProjectIpc, type Dialogs, type IpcRegistry } from './session';
+
+/** Everything the dialogs will answer next. */
+interface Answers {
+  next: string | null;
+  save: string | null;
+  open: string | null;
+}
+
+export function fakeFiles(): FileAccess & { written: Map<string, string | Uint8Array>; readable: Map<string, Uint8Array> } {
+  const written = new Map<string, string | Uint8Array>();
+  const readable = new Map<string, Uint8Array>();
+  return {
+    written,
+    readable,
+    async writeFile(path, data) {
+      written.set(path, data);
+    },
+    async readFile(path) {
+      const data = readable.get(path);
+      if (!data) throw new Error(`no such file: ${path}`);
+      return data;
+    },
+  };
+}
+
+const PDF_BYTES = new Uint8Array([37, 80, 68, 70]);
 
 /** A fake ipcMain wired straight to a fake ipcRenderer: calls go through the registered handlers. */
-function wire(dialogs: { next: string | null }, storeFor?: (folder: string) => ProjectStore) {
+function wire(answers: Partial<Answers> | { next: string | null }, storeFor?: (folder: string) => ProjectStore, extras: { files?: FileAccess; config?: ReturnType<typeof createMemoryStore> } = {}) {
+  // the caller keeps the object and changes the answers between calls
+  const dialogs = answers as Answers;
+  dialogs.next ??= null;
+  dialogs.save ??= null;
+  dialogs.open ??= null;
   const handlers = new Map<string, (event: unknown, ...args: unknown[]) => unknown>();
   const ipc: IpcRegistry = { handle: (channel, listener) => void handlers.set(channel, listener) };
-  registerProjectIpc({ ipc, dialogs: { chooseFolder: async () => dialogs.next }, ...(storeFor ? { storeFor } : {}) });
+  const config = (extras.config ?? createMemoryStore()) as ReturnType<typeof createMemoryStore>;
+  const app = new AppService({ config, languages: { folders: async () => ['fr'], readFile: async (_f, file) => (file === 'language.yaml' ? 'code: fr\nname: Français\ninterface: true\nwork: true\n' : file === 'ui.json' ? '{"menu.file":"Fichier"}' : null) } });
+  const printed: string[] = [];
+  const seen: { chooseSaveFile: { defaultName: string; format: ExportFormat }[] } = { chooseSaveFile: [] };
+  const fakeDialogs: Dialogs = {
+    chooseFolder: async () => dialogs.next,
+    chooseSaveFile: async (options) => {
+      seen.chooseSaveFile.push(options);
+      return dialogs.save;
+    },
+    chooseOpenFile: async () => dialogs.open,
+  };
+  registerProjectIpc({
+    ipc,
+    dialogs: fakeDialogs,
+    app,
+    exchange,
+    pdf: { print: async (html) => (printed.push(html), PDF_BYTES) },
+    ...(storeFor ? { storeFor } : {}),
+    ...(extras.files ? { files: extras.files } : {}),
+  });
   const invoke = async (channel: string, ...args: unknown[]): Promise<unknown> => {
     const handler = handlers.get(channel);
     if (!handler) throw new Error(`no handler for ${channel}`);
     return handler({}, ...JSON.parse(JSON.stringify(args))); // what crosses the process boundary is plain data
   };
-  return { handlers, api: createApi(invoke) };
+  return { handlers, api: createApi(invoke), answers: dialogs, printed, seen, config };
 }
 
 function memoryFolders() {
@@ -29,13 +92,15 @@ describe('project IPC (the shell side of WyonApi)', () => {
   it('registers a channel for the three session calls and every operation, nothing else', () => {
     const { handlers } = wire({ next: null });
     expect([...handlers.keys()].sort()).toEqual(
-      [CHANNELS.openProject, CHANNELS.createProject, CHANNELS.closeProject, ...PROJECT_OPERATION_NAMES.map(operationChannel)].sort(),
+      [...Object.values(CHANNELS), ...PROJECT_OPERATION_NAMES.map(operationChannel), ...APP_OPERATION_NAMES.map(appChannel)].sort(),
     );
   });
 
   it('exposes exactly the contract: session calls plus every operation', () => {
     const { api } = wire({ next: null });
-    expect(Object.keys(api).sort()).toEqual([...PROJECT_OPERATION_NAMES, 'openProject', 'createProject', 'closeProject'].sort());
+    expect(Object.keys(api).sort()).toEqual(
+      [...PROJECT_OPERATION_NAMES, ...APP_OPERATION_NAMES, 'openProject', 'createProject', 'openRecentProject', 'closeProject', 'exportProject', 'importWord'].sort(),
+    );
   });
 
   it('refuses every operation while no project is open', async () => {
@@ -137,5 +202,179 @@ describe('project IPC (the shell side of WyonApi)', () => {
     const sheet = await api.createSheet({ type: 'place', title: 'Lyon' });
     expect(await readFile(join(dir, 'fiches', 'lyon.md'), 'utf8')).toContain(`id: ${sheet.id}`);
     expect((await api.check()).problems).toEqual([]);
+  });
+});
+
+describe('application operations over IPC', () => {
+  it('reads and writes the global settings in the config store', async () => {
+    const { api, config } = wire({ next: null });
+    expect((await api.getSettings()).language).toBe('fr');
+    expect(await api.updateSettings({ language: 'en-GB', versionsKept: 3 })).toMatchObject({ language: 'en-GB', versionsKept: 3 });
+    expect(config.files.get('settings.yaml')).toContain('versionsKept: 3');
+    await expect(api.updateSettings({ versionsKept: -2 })).rejects.toMatchObject({ code: 'invalid' });
+  });
+
+  it('delivers language packs and interface strings', async () => {
+    const { api } = wire({ next: null });
+    expect((await api.listLanguagePacks()).packs).toMatchObject([{ code: 'fr', name: 'Français', hasUi: true }]);
+    expect(await api.getUiStrings('fr')).toEqual({ code: 'fr', strings: { 'menu.file': 'Fichier' } });
+    await expect(api.getUiStrings('xx')).rejects.toMatchObject({ code: 'not-found' });
+  });
+
+  it('works without a project, and keeps global profiles', async () => {
+    const { api, config } = wire({ next: null });
+    const [first] = await api.listProfiles();
+    expect(first).toBeUndefined(); // the fake pack has no profile
+    await api.saveGlobalProfile({ id: 'mine', name: 'Mine', language: 'fr', text: (await import('@wyon/core')).NEUTRAL_TEXT, layout: (await import('@wyon/core')).DEFAULT_LAYOUT, extra: {} });
+    expect((await api.listProfiles()).map((e) => e.profile.id)).toEqual(['mine']);
+    expect(config.files.has('profiles/mine.yaml')).toBe(true);
+  });
+});
+
+describe('recent projects', () => {
+  it('remembers opened and created projects and reopens only those', async () => {
+    const folders = memoryFolders();
+    await ProjectService.create(folders.storeFor('/old'), { title: 'Old' });
+    const dialogs = { next: '/old' as string | null };
+    const { api } = wire(dialogs, folders.storeFor);
+    await api.openProject();
+    dialogs.next = '/new';
+    await api.createProject({ title: 'New' });
+    expect((await api.listRecentProjects()).map((r) => [r.folder, r.title])).toEqual([['/new', 'New'], ['/old', 'Old']]);
+    const reopened = (await api.openRecentProject('/old'))!;
+    expect(reopened.meta.title).toBe('Old');
+    expect((await api.getMeta()).title).toBe('Old');
+    expect((await api.listRecentProjects())[0].folder).toBe('/old');
+  });
+
+  it('refuses a folder that was never opened, whatever the interface says', async () => {
+    const folders = memoryFolders();
+    await ProjectService.create(folders.storeFor('/secret'), { title: 'Secret' });
+    const { api } = wire({ next: null }, folders.storeFor);
+    await expect(api.openRecentProject('/secret')).rejects.toMatchObject({ code: 'invalid' });
+    await expect(api.openRecentProject(42 as never)).rejects.toMatchObject({ code: 'invalid' });
+    await expect(api.getMeta()).rejects.toThrow(/no project is open/);
+  });
+
+  it('answers null when a remembered folder is no longer a project', async () => {
+    const folders = memoryFolders();
+    const dialogs = { next: '/p' as string | null };
+    const { api } = wire(dialogs, folders.storeFor);
+    await api.createProject({ title: 'Gone' });
+    folders.stores.get('/p')!.files.delete('wyon.yaml');
+    expect(await api.openRecentProject('/p')).toBeNull();
+  });
+});
+
+describe('exports through the shell', () => {
+  async function bookApi(extra: Partial<Answers> = {}) {
+    const files = fakeFiles();
+    const folders = memoryFolders();
+    const wired = wire({ next: '/book', ...extra }, folders.storeFor, { files });
+    await wired.api.createProject({ title: 'My novel', language: 'en-GB' });
+    const part = await wired.api.createSection({ title: 'Part one' });
+    const text = await wired.api.createText({ title: 'The harbour', parentId: part.id, body: 'Marie walked at dawn, [^n1]counting boats.\n\n[^n1]: Rebuilt in 1953.\n' });
+    return { ...wired, files, folders, text };
+  }
+
+  it('asks where to save, writes the file and says what it wrote', async () => {
+    const { api, files, seen, answers } = await bookApi();
+    answers.save = '/home/ann/novel.md';
+    const result = await api.exportProject({ format: 'markdown' });
+    expect(seen.chooseSaveFile).toEqual([{ defaultName: 'my-novel.md', format: 'markdown' }]);
+    expect(result).toEqual({ format: 'markdown', path: '/home/ann/novel.md', bytes: expect.any(Number), texts: 1 });
+    const written = files.written.get('/home/ann/novel.md') as string;
+    expect(written).toContain('## The harbour');
+    expect(written).toContain('[^1]: Rebuilt in 1953.');
+    expect(result!.bytes).toBe(new TextEncoder().encode(written).length);
+  });
+
+  it('a cancelled dialog writes nothing and keeps no Word snapshot', async () => {
+    const { api, files, folders, answers } = await bookApi();
+    answers.save = null;
+    expect(await api.exportProject({ format: 'docx' })).toBeNull();
+    expect(files.written.size).toBe(0);
+    expect([...folders.stores.get('/book')!.files.keys()].some((p) => p.startsWith('.exports'))).toBe(false);
+  });
+
+  it('writes Word bytes and keeps the snapshot in the project', async () => {
+    const { api, files, folders, answers } = await bookApi();
+    answers.save = '/out/novel.docx';
+    const result = await api.exportProject({ format: 'docx' });
+    const bytes = files.written.get('/out/novel.docx') as Uint8Array;
+    expect(bytes).toBeInstanceOf(Uint8Array);
+    expect(String.fromCharCode(...bytes.slice(0, 2))).toBe('PK');
+    expect(result).toMatchObject({ format: 'docx', bytes: bytes.length });
+    expect([...folders.stores.get('/book')!.files.keys()].some((p) => /^\.exports\/.+\.yaml$/.test(p))).toBe(true);
+  });
+
+  it('prints the PDF page through the renderer and writes its bytes', async () => {
+    const { api, files, printed, answers } = await bookApi();
+    answers.save = '/out/novel.pdf';
+    const result = await api.exportProject({ format: 'pdf', pageSize: 'A5' });
+    expect(printed).toHaveLength(1);
+    expect(printed[0]).toContain('@page { size: A5;');
+    expect(files.written.get('/out/novel.pdf')).toEqual(new Uint8Array([37, 80, 68, 70]));
+    expect(result).toMatchObject({ format: 'pdf', bytes: 4 });
+  });
+
+  it('writes an ePub', async () => {
+    const { api, files, answers } = await bookApi();
+    answers.save = '/out/novel.epub';
+    await api.exportProject({ format: 'epub' });
+    expect(String.fromCharCode(...(files.written.get('/out/novel.epub') as Uint8Array).slice(0, 2))).toBe('PK');
+  });
+
+  it('reports a bad request without writing', async () => {
+    const { api, files, answers } = await bookApi();
+    answers.save = '/out/x.md';
+    await expect(api.exportProject({ format: 'markdown', selection: ['nope'] })).rejects.toMatchObject({ code: 'not-found' });
+    await expect(api.exportProject({ format: 'rtf' as never })).rejects.toMatchObject({ code: 'invalid' });
+    expect(files.written.size).toBe(0);
+  });
+
+  it('refuses to export with no project open', async () => {
+    const { api } = wire({ next: null });
+    await expect(api.exportProject({ format: 'txt' })).rejects.toThrow(/no project is open/);
+    await expect(api.importWord()).rejects.toThrow(/no project is open/);
+  });
+});
+
+describe('Word import through the shell', () => {
+  it('reads the chosen file, keeps the feedback and lets the author take it', async () => {
+    const files = fakeFiles();
+    const folders = memoryFolders();
+    const { api, answers } = wire({ next: '/book' }, folders.storeFor, { files });
+    await api.createProject({ title: 'My novel' });
+    const text = await api.createText({ title: 'The harbour', body: 'The fog lifted slowly and the old lighthouse appeared.\n' });
+    answers.save = '/out/novel.docx';
+    await api.exportProject({ format: 'docx' });
+    const zip = await load(files.written.get('/out/novel.docx') as Uint8Array);
+    await trackReplace(zip, 'old lighthouse', 'ancient lighthouse', 'Alice');
+    await addComment(zip, 'fog', 'Which fog?', 'Bob');
+    files.readable.set('/in/review.docx', await save(zip));
+
+    answers.open = null;
+    expect(await api.importWord()).toBeNull();
+
+    answers.open = '/in/review.docx';
+    const round = (await api.importWord())!;
+    expect(round).toMatchObject({ fileName: 'review.docx', snapshotUsed: true, items: 2, open: 2 });
+    expect(round.authors.map((a) => a.name)).toEqual(['Alice', 'Bob']);
+    const change = (await api.listFeedback({ type: 'change' }))[0];
+    await api.acceptFeedback(change.id);
+    expect((await api.getText(text.id)).body).toContain('ancient lighthouse');
+    expect(folders.stores.get('/book')!.files.get(`retours/${round.id}.yaml`)).toContain('author: Alice');
+  });
+
+  it('reports a file that is not a Word document', async () => {
+    const files = fakeFiles();
+    const { api, answers } = wire({ next: '/book' }, memoryFolders().storeFor, { files });
+    await api.createProject({ title: 'T' });
+    files.readable.set('/in/bad.docx', new TextEncoder().encode('not a zip'));
+    answers.open = '/in/bad.docx';
+    await expect(api.importWord()).rejects.toMatchObject({ code: 'invalid' });
+    answers.open = '/in/missing.docx';
+    await expect(api.importWord()).rejects.toThrow(/no such file/);
   });
 });

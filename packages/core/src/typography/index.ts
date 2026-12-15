@@ -13,3 +13,4 @@ export {
 } from './profile';
 export { applyTextRules } from './rules';
 export { scanLanguagePacks, type LanguagePack, type LanguagePackSource, type PackScan } from './packs';
+export { neutralProfile, profileFromRecord, profileToRecord } from './record';

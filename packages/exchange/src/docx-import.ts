@@ -13,6 +13,10 @@ export interface ImportedChange {
   /** Text the change belongs to, null when it could not be attached. */
   readonly textId: string | null;
   readonly how: 'bookmark' | 'text-match' | 'none';
+  /** Paragraph as it was when exported (deletions kept, insertions dropped; a footnote is `[^]`). */
+  readonly paragraph: string;
+  /** Where the change starts inside `paragraph`. */
+  readonly offset: number;
 }
 
 export interface ImportedComment {
@@ -31,6 +35,8 @@ export interface UntrackedChange {
   readonly textId: string;
   readonly before: string;
   readonly after: string;
+  /** Up to 40 characters of the exported text just before the change, to place it. */
+  readonly prefix: string;
 }
 
 export interface ImportResult {
@@ -168,24 +174,33 @@ function collectParagraphs(nodes: Node[], out: Node[] = []): Node[] {
 }
 
 /** Turns the pieces of a paragraph into changes; a deletion next to an insertion by one author is a replacement. */
-function changesOf(pieces: readonly Piece[]): { kind: ImportedChange['kind']; author: string; date: string; before: string; after: string }[] {
-  const result: { kind: ImportedChange['kind']; author: string; date: string; before: string; after: string }[] = [];
+function changesOf(
+  pieces: readonly Piece[],
+): { kind: ImportedChange['kind']; author: string; date: string; before: string; after: string; offset: number }[] {
+  const result: { kind: ImportedChange['kind']; author: string; date: string; before: string; after: string; offset: number }[] = [];
   let i = 0;
+  let offset = 0;
   while (i < pieces.length) {
     const piece = pieces[i];
     if (piece.type === 'text') {
+      offset += piece.text.length;
       i += 1;
       continue;
     }
+    const start = offset;
     let before = '';
     let after = '';
     const { author, date } = piece;
     while (i < pieces.length && pieces[i].type !== 'text' && pieces[i].author === author) {
-      if (pieces[i].type === 'del') before += pieces[i].text;
-      else after += pieces[i].text;
+      if (pieces[i].type === 'del') {
+        before += pieces[i].text;
+        offset += pieces[i].text.length;
+      } else {
+        after += pieces[i].text;
+      }
       i += 1;
     }
-    result.push({ kind: before && after ? 'replacement' : before ? 'deletion' : 'insertion', author, date, before, after });
+    result.push({ kind: before && after ? 'replacement' : before ? 'deletion' : 'insertion', author, date, before, after, offset: start });
   }
   return result;
 }
@@ -312,6 +327,15 @@ function collectRuns(paragraph: Node): Node[] {
   return out;
 }
 
+/** The export identifier stored in the document (T23), or null when it has none (or is not a .docx). */
+export async function readDocxExportId(buffer: Uint8Array): Promise<string | null> {
+  try {
+    return await readExportId(await JSZip.loadAsync(buffer));
+  } catch {
+    return null;
+  }
+}
+
 export async function importDocx(buffer: Uint8Array, snapshot: ExportSnapshot | null = null): Promise<ImportResult> {
   const zip = await JSZip.loadAsync(buffer);
   const exportId = await readExportId(zip);
@@ -352,7 +376,7 @@ export async function importDocx(buffer: Uint8Array, snapshot: ExportSnapshot | 
       docTexts.get(current)!.push(p.original);
     }
     for (const c of changesOf(p.pieces)) {
-      changes.push({ ...c, textId, how });
+      changes.push({ ...c, textId, how, paragraph: p.original });
     }
     for (const [id, text] of p.commentAnchors) {
       commentAnchor.set(id, { text, textId, how });
@@ -390,17 +414,27 @@ export async function importDocx(buffer: Uint8Array, snapshot: ExportSnapshot | 
       }
       let pendingBefore = '';
       let pendingAfter = '';
+      /** Exported text consumed before the pending group. */
+      let consumed = '';
       const flush = (): void => {
-        if (pendingBefore.trim() || pendingAfter.trim()) {
-          untracked.push({ textId, before: pendingBefore.trim(), after: pendingAfter.trim() });
+        const before = pendingBefore.trim();
+        const after = pendingAfter.trim();
+        if (before || after) {
+          const lead = /^\s*/.exec(pendingBefore)![0];
+          const anchor = before ? consumed + lead : consumed.replace(/\s+$/, '');
+          untracked.push({ textId, before, after, prefix: anchor.slice(-40) });
         }
+        consumed += pendingBefore;
         pendingBefore = '';
         pendingAfter = '';
       };
       for (const part of diffWords(a, b)) {
         if (part.removed) pendingBefore += part.value;
         else if (part.added) pendingAfter += part.value;
-        else flush();
+        else {
+          flush();
+          consumed += part.value;
+        }
       }
       flush();
     }

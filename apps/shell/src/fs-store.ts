@@ -30,7 +30,14 @@ export function createFsStore(folder: string): ProjectStore {
   /** Refuses a path whose existing part resolves, through a symbolic link, outside the project folder. */
   const inside = async (relative: string): Promise<string> => {
     const full = lexical(relative);
-    realRoot ??= await realpath(root);
+    try {
+      realRoot ??= await realpath(root);
+    } catch (error) {
+      if (missing(error)) {
+        return full; // the folder does not exist yet: nothing in it can be a link
+      }
+      throw error;
+    }
     let probe = full;
     for (;;) {
       try {
@@ -83,6 +90,8 @@ export function createFsStore(folder: string): ProjectStore {
     },
 
     async write(path, content) {
+      lexical(path);
+      await mkdir(root, { recursive: true }); // the first write may be the one that creates the folder
       const target = await inside(path);
       if (target === root) {
         throw new Error('cannot write to the project root');

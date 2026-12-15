@@ -22,3 +22,8 @@ await build({
   logLevel: 'info',
 });
 cpSync(uiOut, join(root, 'dist', 'ui'), { recursive: true });
+// Language packs (T31): data files only, the TypeScript manifests stay out of the application.
+cpSync(join(root, '..', '..', 'languages'), join(root, 'dist', 'languages'), {
+  recursive: true,
+  filter: (source) => !source.endsWith('.ts'),
+});

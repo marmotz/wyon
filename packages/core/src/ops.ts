@@ -1,11 +1,21 @@
 import type { ConsistencyReport } from './consistency';
+import type { ExportArtifact, ExportRequest, FootnotePlacement } from './export/export';
+import type { ExportSnapshotInfo } from './export/snapshots';
+import type {
+  FeedbackFilter,
+  FeedbackItem,
+  FeedbackRoundSummary,
+} from './feedback/model';
 import type { Note } from './inbox';
 import type { ProjectMeta } from './meta';
 import type { PlanSection } from './plan';
+import type { GoalsPatch, GoalState, ProgressDisplay, ProgressView, DayEntry } from './progress';
 import type { Appearance, Sheet } from './sheet';
 import type { SheetType } from './sheet-types';
 import type { TimelineIssue } from './timeline';
 import type { WyonText } from './text';
+import type { TypographyProfile } from './typography/profile';
+import type { Hunk } from './versions';
 
 // ---------- project ----------
 
@@ -209,6 +219,101 @@ export interface Selection {
   readonly end: number;
 }
 
+// ---------- versions of a text ----------
+
+export interface TextVersionSummary {
+  /** File name without extension, the key to pass back. */
+  readonly id: string;
+  /** ISO date and time the version was recorded. */
+  readonly savedAt: string;
+  /** Words added and removed between this version and the current text (D73). */
+  readonly added: number;
+  readonly removed: number;
+}
+
+export interface TextVersionComparison {
+  readonly versionId: string;
+  /** Current prose the blocks refer to. */
+  readonly current: string;
+  /** What the old version had. */
+  readonly previous: string;
+  /** Readable blocks of difference, in text order. Their position in the list is what `restoreTextHunks` takes. */
+  readonly hunks: readonly Hunk[];
+}
+
+export interface RestoreResult {
+  /** The prose after taking the blocks. */
+  readonly body: string;
+  /** Version recorded just before, so the restoration can be undone; null when the text was already saved there. */
+  readonly savedVersionId: string | null;
+}
+
+// ---------- typography ----------
+
+export interface ProjectProfile {
+  readonly profile: TypographyProfile;
+  /** True when the project carries its own copy (T32); false when it uses the starter profile of its language. */
+  readonly embedded: boolean;
+  readonly warnings: readonly string[];
+}
+
+export interface TypographyResult {
+  readonly changed: boolean;
+  readonly body: string;
+  /** Version recorded before the change; null when nothing changed or it was already saved. */
+  readonly savedVersionId: string | null;
+}
+
+// ---------- project settings ----------
+
+export interface ProjectSettings {
+  readonly title: string;
+  /** Language of the work. */
+  readonly language: string;
+  readonly footnotes: FootnotePlacement;
+  /** Name put in exported files, optional. */
+  readonly author?: string;
+}
+
+export interface ProjectSettingsPatch {
+  readonly language?: string;
+  readonly footnotes?: FootnotePlacement;
+  /** Null clears. */
+  readonly author?: string | null;
+}
+
+// ---------- progress ----------
+
+export interface ProgressGoalsView {
+  readonly daily?: number;
+  readonly session?: number;
+  readonly project?: { readonly words: number; readonly date?: string };
+  readonly texts: Readonly<Record<string, number>>;
+  readonly sections: Readonly<Record<string, number>>;
+  readonly display: ProgressDisplay;
+}
+
+export interface CalendarRange {
+  /** `YYYY-MM-DD`, inclusive. Default: one year back from today. */
+  readonly from?: string;
+  readonly to?: string;
+}
+
+// ---------- exports and Word feedback ----------
+
+export type ExportSnapshotSummary = ExportSnapshotInfo;
+
+export type { FeedbackFilter, FeedbackItem, FeedbackRoundSummary, ExportRequest, ExportArtifact, GoalState, GoalsPatch, DayEntry, ProgressView };
+
+export interface FeedbackAcceptOptions {
+  /** The author edits the proposal before taking it ("modify"): this text goes in instead of the reviewer's. */
+  readonly after?: string;
+}
+
+export interface FeedbackReplyInput {
+  readonly text: string;
+}
+
 // ---------- the operations ----------
 
 /**
@@ -277,6 +382,71 @@ export interface ProjectOps {
    * The element is written before the note is touched, so nothing is lost on a failure.
    */
   classifyNote(id: string, target: ClassifyTarget, selection?: Selection): Promise<ClassifyResult>;
+
+  // ----- versions of a text (D72 to D74, T10) -----
+
+  /** Newest first. Counts are computed on read. */
+  listTextVersions(textId: string): Promise<TextVersionSummary[]>;
+  /**
+   * Call when the author leaves the text (D72): records the prose as a version, unless it is identical to the
+   * last one. Returns the new version id or null. Old versions beyond the global setting are dropped.
+   */
+  recordTextVersion(textId: string): Promise<{ readonly versionId: string | null }>;
+  /** Blocks of difference between a version and the current prose. */
+  compareTextVersion(textId: string, versionId: string): Promise<TextVersionComparison>;
+  /**
+   * Takes blocks of the old version into the current text (D74): `hunkIndexes` are positions in the list
+   * `compareTextVersion` returned. The current prose is recorded as a version first.
+   */
+  restoreTextHunks(textId: string, versionId: string, hunkIndexes: readonly number[]): Promise<RestoreResult>;
+
+  // ----- typography (D82, T32, T33) -----
+
+  /** The profile of the project: its own copy, else the starter profile of its language, else a neutral one. */
+  getProjectProfile(): Promise<ProjectProfile>;
+  /** Stores a copy of the profile in the project. Null removes it: the project goes back to the starter profile. */
+  setProjectProfile(profile: TypographyProfile | null): Promise<ProjectProfile>;
+  /** "Reapply the profile" (T14): applies the text rules to a text. A version is recorded first. */
+  applyProfileToText(textId: string): Promise<TypographyResult>;
+
+  // ----- per-project settings (settings.md) -----
+
+  getProjectSettings(): Promise<ProjectSettings>;
+  updateProjectSettings(patch: ProjectSettingsPatch): Promise<ProjectSettings>;
+
+  // ----- progress (progress.md) -----
+
+  /** Counts, goals, statuses and streak. Manuscript words only. */
+  getProgress(): Promise<ProgressView>;
+  getProgressGoals(): Promise<ProgressGoalsView>;
+  updateProgressGoals(patch: GoalsPatch): Promise<ProgressGoalsView>;
+  /** Days with writing, oldest first, for the writing calendar (D88). */
+  getWritingCalendar(range?: CalendarRange): Promise<DayEntry[]>;
+
+  // ----- Word feedback (D36, D93, T24) -----
+
+  listFeedbackRounds(): Promise<FeedbackRoundSummary[]>;
+  /** Items of every round, in file order, filtered. */
+  listFeedback(filter?: FeedbackFilter): Promise<FeedbackItem[]>;
+  /** Associates a name found in a Word file with a person of the project; null removes the association. */
+  mapFeedbackAuthor(roundId: string, author: string, person: string | null): Promise<FeedbackRoundSummary>;
+  /**
+   * Takes a proposal into the text (or accepts a comment). A version is recorded just before, so it is
+   * always reversible. Refused with `conflict` when the passage cannot be found any more.
+   */
+  acceptFeedback(itemId: string, options?: FeedbackAcceptOptions): Promise<FeedbackItem>;
+  refuseFeedback(itemId: string): Promise<FeedbackItem>;
+  /** Marks a comment as dealt with. */
+  resolveFeedback(itemId: string): Promise<FeedbackItem>;
+  reopenFeedback(itemId: string): Promise<FeedbackItem>;
+  /** The author's answer; it is included in the next Word export for that person. */
+  replyToFeedback(itemId: string, reply: FeedbackReplyInput): Promise<FeedbackItem>;
+  /** Places an unattached item in a text by hand. */
+  attachFeedback(itemId: string, textId: string): Promise<FeedbackItem>;
+  deleteFeedbackRound(roundId: string): Promise<void>;
+  /** Snapshots of the Word exports kept in `.exports/` (T24), newest first. */
+  listExportSnapshots(): Promise<ExportSnapshotSummary[]>;
+  deleteExportSnapshot(exportId: string): Promise<void>;
 }
 
 const NAMES: Record<keyof ProjectOps, true> = {
@@ -318,6 +488,31 @@ const NAMES: Record<keyof ProjectOps, true> = {
   deleteNotePermanently: true,
   emptyTrash: true,
   classifyNote: true,
+  listTextVersions: true,
+  recordTextVersion: true,
+  compareTextVersion: true,
+  restoreTextHunks: true,
+  getProjectProfile: true,
+  setProjectProfile: true,
+  applyProfileToText: true,
+  getProjectSettings: true,
+  updateProjectSettings: true,
+  getProgress: true,
+  getProgressGoals: true,
+  updateProgressGoals: true,
+  getWritingCalendar: true,
+  listFeedbackRounds: true,
+  listFeedback: true,
+  mapFeedbackAuthor: true,
+  acceptFeedback: true,
+  refuseFeedback: true,
+  resolveFeedback: true,
+  reopenFeedback: true,
+  replyToFeedback: true,
+  attachFeedback: true,
+  deleteFeedbackRound: true,
+  listExportSnapshots: true,
+  deleteExportSnapshot: true,
 };
 
 /** Every operation name: the shell registers one IPC channel for each, the preload exposes each. */

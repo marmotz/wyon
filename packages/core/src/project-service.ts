@@ -1,3 +1,47 @@
+import { applyChange } from './feedback/apply';
+import {
+  FEEDBACK_DIR,
+  itemsFromImport,
+  parseRound,
+  serializeRound,
+  type FeedbackFilter,
+  type FeedbackItem,
+  type FeedbackRound,
+  type FeedbackRoundSummary,
+  type FeedbackStatus,
+} from './feedback/model';
+import { buildBook } from './export/book';
+import type { ExchangeEngine } from './export/engine';
+import {
+  EXPORT_FORMATS,
+  FOOTNOTE_PLACEMENTS,
+  footnotePlacement,
+  runExport,
+  type ExportArtifact,
+  type ExportRequest,
+} from './export/export';
+import { deleteExportSnapshot, listExportSnapshots, loadExportSnapshot, saveExportSnapshot } from './export/snapshots';
+import {
+  EMPTY_PROGRESS,
+  PROGRESS_FILE,
+  applyGoalsPatch,
+  buildProgress,
+  dayEntry,
+  logWords,
+  parseProgress,
+  serializeProgress,
+  type DayEntry,
+  type DayLog,
+  type GoalsPatch,
+  type ProgressFile,
+  type ProgressView,
+} from './progress';
+import { countWords } from './body';
+import { applyTextRules } from './typography/rules';
+import { neutralProfile, profileFromRecord, profileToRecord } from './typography/record';
+import type { TypographyProfile } from './typography/profile';
+import { DEFAULT_KEEP, versionsDir, applyHunks, compareWithCurrent, listVersions, parseStamp, readVersion, saveVersion } from './versions';
+import type { PreviousComment } from '@wyon/exchange';
 import { buildTimelineEntries, checkLoaded, type ConsistencyReport } from './consistency';
 import { WyonError } from './errors';
 import { normalizeBody } from './front-matter';
@@ -29,9 +73,21 @@ import type {
   LinkLabels,
   MetaPatch,
   NoteSummary,
+  CalendarRange,
+  ExportSnapshotSummary,
+  FeedbackAcceptOptions,
+  FeedbackReplyInput,
   OrderRelation,
   Placement,
   PlanView,
+  ProgressGoalsView,
+  ProjectProfile,
+  ProjectSettings,
+  ProjectSettingsPatch,
+  RestoreResult,
+  TextVersionComparison,
+  TextVersionSummary,
+  TypographyResult,
   PlanViewNode,
   ProjectOps,
   RepairResult,
@@ -70,6 +126,12 @@ export interface ProjectDeps {
   readonly newId?: () => string;
   /** Clock. Replaced in tests. */
   readonly now?: () => Date;
+  /** How many versions to keep for each text, 0 for all. The shell reads the global setting (D30). Default 10. */
+  readonly keepVersions?: () => number | Promise<number>;
+  /** Starting profile for a language, used while the project has no profile of its own (T32). */
+  readonly starterProfile?: (language: string) => Promise<TypographyProfile | null>;
+  /** Format writers and the Word reader. Without it, exports and Word import are refused. */
+  readonly exchange?: ExchangeEngine;
 }
 
 /** Writes a file only when its content changes (T40). Returns true when it wrote. */
@@ -159,10 +221,12 @@ export class ProjectService implements ProjectOps {
   private readonly paths = { sheet: new Map<string, string>(), text: new Map<string, string>() };
   private readonly newId: () => string;
   private readonly now: () => Date;
+  /** Words written since this project was opened (session goal). */
+  private session: DayLog = { added: 0, removed: 0 };
 
   private constructor(
     private readonly store: ProjectStore,
-    deps: ProjectDeps,
+    private readonly deps: ProjectDeps,
   ) {
     this.newId = deps.newId ?? randomId;
     this.now = deps.now ?? (() => new Date());
@@ -711,6 +775,7 @@ export class ProjectService implements ProjectOps {
       // File first: a crash between the two leaves an unplaced text, never a plan entry without a file.
       await this.saveTextFile(path, text);
       if (plan !== project.plan) await this.writePlan(plan);
+      await this.trackWords('', text.body);
       return text;
     }
   }
@@ -751,8 +816,7 @@ export class ProjectService implements ProjectOps {
   saveText(id: string, body: string): Promise<{ changed: boolean }> {
     return this.serial(async () => {
       const { path, value } = await this.find<WyonText>('text', id);
-      const content = serializeText({ ...value, body: normalizeBody(needText(body, 'body')) });
-      return { changed: await writeIfChanged(this.store, path, content) };
+      return { changed: await this.writeBody(path, value, needText(body, 'body')) };
     });
   }
 
@@ -988,6 +1052,531 @@ export class ProjectService implements ProjectOps {
     }
     throw invalid('unknown classification target');
   }
+
+  // ---------- words written (progress) ----------
+
+  /** `YYYY-MM-DD` in the author's time zone. */
+  private today(): string {
+    const d = this.now();
+    const two = (n: number): string => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+  }
+
+  private async readProgress(): Promise<ProgressFile> {
+    return (await this.store.exists(PROGRESS_FILE)) ? parseProgress(await this.store.read(PROGRESS_FILE)) : EMPTY_PROGRESS;
+  }
+
+  private async writeProgress(file: ProgressFile): Promise<void> {
+    const content = serializeProgress(file);
+    if (content === '' && !(await this.store.exists(PROGRESS_FILE))) return;
+    await writeIfChanged(this.store, PROGRESS_FILE, content);
+  }
+
+  /** Logs the words a change added or removed, net of deletions (progress.md). Never fails the save it follows. */
+  private async trackWords(before: string, after: string): Promise<void> {
+    const from = countWords(before);
+    const to = countWords(after);
+    if (from === to) return;
+    const delta = to - from;
+    this.session = delta > 0 ? { added: this.session.added + delta, removed: this.session.removed } : { added: this.session.added, removed: this.session.removed - delta };
+    try {
+      await this.writeProgress(logWords(await this.readProgress(), this.today(), from, to));
+    } catch {
+      // the log is a convenience: the text is already safe
+    }
+  }
+
+  /** Writes new prose for a text: always versioned first by the callers that change it for the author. */
+  private async writeBody(path: string, text: WyonText, body: string): Promise<boolean> {
+    const next = { ...text, body: normalizeBody(body) };
+    const changed = await writeIfChanged(this.store, path, serializeText(next));
+    this.paths.text.set(text.id, path);
+    if (changed) await this.trackWords(text.body, next.body);
+    return changed;
+  }
+
+  // ---------- versions of a text (T10, D72 to D74) ----------
+
+  private async keep(): Promise<number> {
+    const value = await this.deps.keepVersions?.();
+    return value === undefined || !Number.isInteger(value) || value < 0 ? DEFAULT_KEEP : value;
+  }
+
+  private async recordVersion(located: Loaded<WyonText>): Promise<string | null> {
+    return saveVersion(this.store, located.path, located.value.id, located.value.body, this.now(), await this.keep());
+  }
+
+  private async needVersion(located: Loaded<WyonText>, versionId: string): Promise<void> {
+    if (typeof versionId !== 'string' || Number.isNaN(parseStamp(versionId).getTime())) {
+      throw invalid('not a valid version id');
+    }
+    if (!(await this.store.exists(`${versionsDirOf(located)}/${versionId}.md`))) {
+      throw new WyonError('not-found', `no version ${versionId} of text ${located.value.id}`);
+    }
+  }
+
+  listTextVersions(textId: string): Promise<TextVersionSummary[]> {
+    return this.serial(async () => {
+      const located = await this.find<WyonText>('text', textId);
+      const entries = await listVersions(this.store, located.path, located.value.id, located.value.body);
+      return entries.map((e) => ({ id: e.id, savedAt: e.savedAt.toISOString(), added: e.added, removed: e.removed }));
+    });
+  }
+
+  recordTextVersion(textId: string): Promise<{ versionId: string | null }> {
+    return this.serial(async () => ({ versionId: await this.recordVersion(await this.find<WyonText>('text', textId)) }));
+  }
+
+  compareTextVersion(textId: string, versionId: string): Promise<TextVersionComparison> {
+    return this.serial(async () => {
+      const located = await this.find<WyonText>('text', textId);
+      await this.needVersion(located, versionId);
+      const { path, value } = located;
+      return {
+        versionId,
+        current: value.body,
+        previous: await readVersion(this.store, path, value.id, versionId),
+        hunks: await compareWithCurrent(this.store, path, value.id, versionId, value.body),
+      };
+    });
+  }
+
+  restoreTextHunks(textId: string, versionId: string, hunkIndexes: readonly number[]): Promise<RestoreResult> {
+    return this.serial(async () => {
+      const located = await this.find<WyonText>('text', textId);
+      await this.needVersion(located, versionId);
+      const hunks = await compareWithCurrent(this.store, located.path, located.value.id, versionId, located.value.body);
+      if (!Array.isArray(hunkIndexes) || hunkIndexes.length === 0) {
+        throw invalid('choose at least one block to take');
+      }
+      const chosen = [...new Set(hunkIndexes)].map((i) => {
+        if (!Number.isInteger(i) || i < 0 || i >= hunks.length) {
+          throw new WyonError('conflict', `no block ${String(i)}: the text changed since the comparison, compare again`);
+        }
+        return hunks[i];
+      });
+      // the current prose is recorded first: taking blocks is always reversible
+      const savedVersionId = await this.recordVersion(located);
+      const body = applyHunks(located.value.body, chosen);
+      await this.writeBody(located.path, located.value, body);
+      return { body: normalizeBody(body), savedVersionId };
+    });
+  }
+
+  // ---------- typography (T32, T33) ----------
+
+  private async resolveProfile(meta: ProjectMeta): Promise<ProjectProfile> {
+    if (meta.typographyProfile !== undefined) {
+      const { profile, warnings } = profileFromRecord(meta.typographyProfile);
+      return { profile, embedded: true, warnings };
+    }
+    const starter = await this.deps.starterProfile?.(meta.language);
+    return { profile: starter ?? neutralProfile(meta.language), embedded: false, warnings: [] };
+  }
+
+  getProjectProfile(): Promise<ProjectProfile> {
+    return this.serial(async () => this.resolveProfile((await this.load()).meta));
+  }
+
+  setProjectProfile(profile: TypographyProfile | null): Promise<ProjectProfile> {
+    return this.serial(async () => {
+      let meta = (await this.load()).meta;
+      if (profile === null) {
+        const { typographyProfile: _dropped, ...rest } = meta;
+        meta = rest as ProjectMeta;
+      } else {
+        if (typeof profile !== 'object' || typeof profile.text !== 'object' || typeof profile.layout !== 'object') {
+          throw invalid('a profile has text rules and a layout');
+        }
+        // what is stored is exactly what reading it back gives: a bad value is replaced by its default
+        meta = { ...meta, typographyProfile: profileToRecord(profileFromRecord(profileToRecord(profile)).profile) };
+      }
+      await writeIfChanged(this.store, META_FILE, serializeMeta(meta));
+      return this.resolveProfile(meta);
+    });
+  }
+
+  applyProfileToText(textId: string): Promise<TypographyResult> {
+    return this.serial(async () => {
+      const located = await this.find<WyonText>('text', textId);
+      const { profile } = await this.resolveProfile((await this.load()).meta);
+      const body = normalizeBody(applyTextRules(located.value.body, profile));
+      if (body === located.value.body) {
+        return { changed: false, body, savedVersionId: null };
+      }
+      const savedVersionId = await this.recordVersion(located);
+      await this.writeBody(located.path, located.value, body);
+      return { changed: true, body, savedVersionId };
+    });
+  }
+
+  // ---------- per-project settings ----------
+
+  private settingsOf(meta: ProjectMeta): ProjectSettings {
+    const author = meta.extra['author'];
+    return {
+      title: meta.title,
+      language: meta.language,
+      footnotes: footnotePlacement(meta.footnotes),
+      ...(typeof author === 'string' && author !== '' ? { author } : {}),
+    };
+  }
+
+  getProjectSettings(): Promise<ProjectSettings> {
+    return this.serial(async () => this.settingsOf((await this.load()).meta));
+  }
+
+  updateProjectSettings(patch: ProjectSettingsPatch): Promise<ProjectSettings> {
+    return this.serial(async () => {
+      let meta = (await this.load()).meta;
+      if (patch.language !== undefined) {
+        const language = needText(patch.language, 'language').trim();
+        if (language === '') throw invalid('language cannot be empty');
+        meta = { ...meta, language };
+      }
+      if (patch.footnotes !== undefined) {
+        if (!FOOTNOTE_PLACEMENTS.includes(patch.footnotes)) {
+          throw invalid(`footnotes must be one of: ${FOOTNOTE_PLACEMENTS.join(', ')}`);
+        }
+        meta = setOptional(meta, 'footnotes', patch.footnotes === 'page' ? null : patch.footnotes, 'footnotes');
+      }
+      if (patch.author !== undefined) {
+        const { author: _dropped, ...rest } = meta.extra;
+        const author = patch.author === null ? '' : needText(patch.author, 'author').trim();
+        meta = { ...meta, extra: author === '' ? rest : { ...meta.extra, author } };
+      }
+      await writeIfChanged(this.store, META_FILE, serializeMeta(meta));
+      return this.settingsOf(meta);
+    });
+  }
+
+  // ---------- progress ----------
+
+  getProgress(): Promise<ProgressView> {
+    return this.serial(async () => {
+      const project = await this.load();
+      const texts = new Map<string, Loaded<WyonText>>();
+      for (const t of project.texts) if (!texts.has(t.value.id)) texts.set(t.value.id, t);
+      return buildProgress({ plan: project.plan.items, texts, file: await this.readProgress(), today: this.today(), session: this.session });
+    });
+  }
+
+  private goalsView(file: ProgressFile): ProgressGoalsView {
+    return { ...file.goals, display: file.display };
+  }
+
+  getProgressGoals(): Promise<ProgressGoalsView> {
+    return this.serial(async () => this.goalsView(await this.readProgress()));
+  }
+
+  updateProgressGoals(patch: GoalsPatch): Promise<ProgressGoalsView> {
+    return this.serial(async () => {
+      const next = applyGoalsPatch(await this.readProgress(), patch);
+      await this.writeProgress(next);
+      return this.goalsView(next);
+    });
+  }
+
+  getWritingCalendar(range: CalendarRange = {}): Promise<DayEntry[]> {
+    return this.serial(async () => {
+      const file = await this.readProgress();
+      const to = range.to ?? this.today();
+      const from = range.from ?? `${Number(to.slice(0, 4)) - 1}${to.slice(4)}`;
+      return Object.keys(file.days)
+        .filter((day) => day >= from && day <= to)
+        .sort()
+        .map((day) => dayEntry(day, file.days[day]));
+    });
+  }
+
+  // ---------- exports (T21, T25, T24) ----------
+
+  private needEngine(): ExchangeEngine {
+    if (!this.deps.exchange) {
+      throw new WyonError('invalid', 'exports and Word import are not available here');
+    }
+    return this.deps.exchange;
+  }
+
+  private async loadRounds(): Promise<FeedbackRound[]> {
+    const rounds: FeedbackRound[] = [];
+    for (const name of await this.store.list(FEEDBACK_DIR)) {
+      if (!name.endsWith('.yaml')) continue;
+      const round = parseRound(await this.store.read(joinPath(FEEDBACK_DIR, name)));
+      if (round) rounds.push(round);
+    }
+    return rounds.sort((a, b) => (a.importedAt < b.importedAt ? -1 : a.importedAt > b.importedAt ? 1 : a.id < b.id ? -1 : 1));
+  }
+
+  /** Earlier comments of the people the file is made for, with the author's replies (D36). */
+  private previousComments(rounds: readonly FeedbackRound[], targets: readonly string[], authorName: string): PreviousComment[] {
+    const wanted = new Set(targets);
+    const out: PreviousComment[] = [];
+    let n = 0;
+    for (const item of rounds.flatMap((r) => r.items)) {
+      if (item.kind !== 'comment' || item.textId === null || !item.anchor || !(wanted.has(item.author) || (item.person !== undefined && wanted.has(item.person)))) {
+        continue;
+      }
+      const id = ++n;
+      const date = (value: string): { date?: string } => (value !== '' && !Number.isNaN(new Date(value).getTime()) ? { date: value } : {});
+      out.push({ id, textId: item.textId, quote: item.anchor, author: item.author, text: item.text ?? '', ...date(item.date), resolved: item.status !== 'open' });
+      for (const reply of item.replies) {
+        out.push({ id: ++n, textId: item.textId, quote: item.anchor, author: reply.own ? authorName : reply.author, text: reply.text, ...date(reply.date), parentId: id });
+      }
+    }
+    return out;
+  }
+
+  /**
+   * Builds an export: the file content, ready for the shell to write where the author chose. A Word export keeps
+   * a snapshot in `.exports/` (T24). Not part of {@link ProjectOps}: the bytes never go to the interface.
+   */
+  buildExport(request: ExportRequest): Promise<ExportArtifact> {
+    return this.serial(async () => {
+      const engine = this.needEngine();
+      if (typeof request !== 'object' || request === null || !EXPORT_FORMATS.includes(request.format)) {
+        throw invalid(`format must be one of: ${EXPORT_FORMATS.join(', ')}`);
+      }
+      if (request.notes !== undefined && !FOOTNOTE_PLACEMENTS.includes(request.notes)) {
+        throw invalid(`notes must be one of: ${FOOTNOTE_PLACEMENTS.join(', ')}`);
+      }
+      const targets = request.targets === undefined ? [] : needStringList(request.targets, 'targets');
+      const project = await this.load();
+      const texts = new Map<string, Loaded<WyonText>>();
+      for (const t of project.texts) if (!texts.has(t.value.id)) texts.set(t.value.id, t);
+      const selection = request.selection === undefined ? undefined : needStringList(request.selection, 'selection');
+      if (selection) {
+        const known = new Set(flattenPlan(project.plan.items).map((e) => e.node.id));
+        const unknown = selection.find((id) => !known.has(id));
+        if (unknown !== undefined) throw new WyonError('not-found', `nothing to export with id ${unknown}`);
+      }
+      const book = buildBook(project.plan.items, texts, { ids: selection });
+      const settings = this.settingsOf(project.meta);
+      const { profile } = await this.resolveProfile(project.meta);
+      const rounds = request.format === 'docx' ? await this.loadRounds() : [];
+      const known = new Set((await listExportSnapshots(this.store)).map((e) => e.exportId));
+      const { artifact, snapshot } = await runExport(engine, {
+        request,
+        book,
+        meta: { title: project.meta.title || 'Untitled', ...(settings.author ? { author: settings.author } : {}), language: project.meta.language },
+        profile,
+        notes: request.notes ?? settings.footnotes,
+        exportId: freshId(known, this.newId),
+        previousComments: this.previousComments(rounds, targets, settings.author ?? 'Author'),
+        now: this.now(),
+      });
+      if (artifact.texts === 0) {
+        throw invalid('nothing to export: the selection holds no text');
+      }
+      if (snapshot) {
+        await saveExportSnapshot(this.store, snapshot, { format: request.format, targets });
+      }
+      return artifact;
+    });
+  }
+
+  listExportSnapshots(): Promise<ExportSnapshotSummary[]> {
+    return this.serial(() => listExportSnapshots(this.store));
+  }
+
+  deleteExportSnapshot(exportId: string): Promise<void> {
+    return this.serial(() => deleteExportSnapshot(this.store, exportId));
+  }
+
+  // ---------- Word feedback (D36, D93) ----------
+
+  private roundSummary(round: FeedbackRound, authorCounts?: ReadonlyMap<string, { changes: number; comments: number }>): FeedbackRoundSummary {
+    const counts = new Map<string, { changes: number; comments: number }>();
+    for (const item of round.items) {
+      if (item.author === '') continue;
+      const c = counts.get(item.author) ?? { changes: 0, comments: 0 };
+      if (item.kind === 'comment') c.comments += 1;
+      else c.changes += 1;
+      counts.set(item.author, c);
+    }
+    const names = new Set([...round.authors.map((a) => a.name), ...counts.keys()]);
+    return {
+      id: round.id,
+      importedAt: round.importedAt,
+      fileName: round.fileName,
+      exportId: round.exportId,
+      snapshotUsed: round.snapshotUsed,
+      authors: [...names].map((name) => {
+        const person = round.authors.find((a) => a.name === name)?.person;
+        const c = (authorCounts ?? counts).get(name) ?? { changes: 0, comments: 0 };
+        return { name, ...(person === undefined ? {} : { person }), ...c };
+      }),
+      items: round.items.length,
+      open: round.items.filter((i) => i.status === 'open').length,
+      unattached: round.items.filter((i) => i.textId === null).length,
+    };
+  }
+
+  /**
+   * Reads an annotated Word file and keeps its feedback in `retours/` (D93). Tracked changes and comments are
+   * attached to their text; with the snapshot of the export, untracked edits come as proposals too (T24).
+   * Not part of {@link ProjectOps}: the shell reads the file the author chose.
+   */
+  importWordFeedback(buffer: Uint8Array, fileName: string): Promise<FeedbackRoundSummary> {
+    return this.serial(async () => {
+      const engine = this.needEngine();
+      const exportId = await engine.readDocxExportId(buffer);
+      const snapshot = exportId === null ? null : await loadExportSnapshot(this.store, exportId).catch(() => null);
+      let result;
+      try {
+        result = await engine.importDocx(buffer, snapshot);
+      } catch (error) {
+        throw invalid(`not a readable Word file: ${(error as Error).message}`);
+      }
+      const project = await this.load();
+      const taken = new Set([...this.allIds(project), ...(await this.loadRounds()).map((r) => r.id)]);
+      const id = freshId(taken, this.newId);
+      const round: FeedbackRound = {
+        id,
+        importedAt: this.now().toISOString(),
+        fileName: typeof fileName === 'string' ? fileName : '',
+        exportId: result.exportId,
+        snapshotUsed: snapshot !== null && (result.exportId === null || result.exportId === snapshot.exportId),
+        authors: result.authors.map((a) => ({ name: a.name })),
+        items: itemsFromImport(id, result),
+      };
+      await this.store.write(joinPath(FEEDBACK_DIR, `${id}.yaml`), serializeRound(round));
+      return this.roundSummary(round);
+    });
+  }
+
+  private async saveRound(round: FeedbackRound): Promise<void> {
+    await writeIfChanged(this.store, joinPath(FEEDBACK_DIR, `${round.id}.yaml`), serializeRound(round));
+  }
+
+  private async findItem(itemId: string): Promise<{ round: FeedbackRound; item: FeedbackItem }> {
+    needId(itemId, 'feedback id');
+    for (const round of await this.loadRounds()) {
+      const item = round.items.find((i) => i.id === itemId);
+      if (item) return { round, item };
+    }
+    throw new WyonError('not-found', `no feedback ${itemId}`);
+  }
+
+  private async updateItem(round: FeedbackRound, item: FeedbackItem, change: Partial<FeedbackItem>): Promise<FeedbackItem> {
+    const next: FeedbackItem = { ...item, ...change };
+    await this.saveRound({ ...round, items: round.items.map((i) => (i.id === item.id ? next : i)) });
+    return next;
+  }
+
+  listFeedbackRounds(): Promise<FeedbackRoundSummary[]> {
+    return this.serial(async () => (await this.loadRounds()).map((r) => this.roundSummary(r)).reverse());
+  }
+
+  listFeedback(filter: FeedbackFilter = {}): Promise<FeedbackItem[]> {
+    return this.serial(async () =>
+      (await this.loadRounds())
+        .filter((r) => filter.roundId === undefined || r.id === filter.roundId)
+        .flatMap((r) => r.items)
+        .filter(
+          (i) =>
+            (filter.person === undefined || i.author === filter.person || i.person === filter.person) &&
+            (filter.type === undefined || (filter.type === 'comment') === (i.kind === 'comment')) &&
+            (filter.status === undefined || i.status === filter.status) &&
+            (filter.textId === undefined || i.textId === filter.textId) &&
+            (filter.unattached !== true || i.textId === null),
+        ),
+    );
+  }
+
+  mapFeedbackAuthor(roundId: string, author: string, person: string | null): Promise<FeedbackRoundSummary> {
+    return this.serial(async () => {
+      const round = (await this.loadRounds()).find((r) => r.id === roundId);
+      if (!round) throw new WyonError('not-found', `no feedback round ${String(roundId)}`);
+      if (!round.authors.some((a) => a.name === author) && !round.items.some((i) => i.author === author)) {
+        throw new WyonError('not-found', `no author ${String(author)} in this round`);
+      }
+      const label = person === null ? '' : needText(person, 'person').trim();
+      const authors = round.authors.map((a) => {
+        if (a.name !== author) return a;
+        return label === '' ? { name: a.name } : { name: a.name, person: label };
+      });
+      const items = round.items.map((i) => {
+        if (i.author !== author) return i;
+        const { person: _dropped, ...rest } = i;
+        return label === '' ? rest : { ...rest, person: label };
+      });
+      const next = { ...round, authors, items };
+      await this.saveRound(next);
+      return this.roundSummary(next);
+    });
+  }
+
+  acceptFeedback(itemId: string, options: FeedbackAcceptOptions = {}): Promise<FeedbackItem> {
+    return this.serial(async () => {
+      const { round, item } = await this.findItem(itemId);
+      if (item.kind !== 'comment') {
+        if (item.textId === null) {
+          throw invalid('place this feedback in a text before taking it');
+        }
+        const located = await this.find<WyonText>('text', item.textId);
+        const replacement = options.after === undefined ? item.after ?? '' : needText(options.after, 'after');
+        const applied = applyChange(
+          located.value.body,
+          { prefix: item.prefix ?? '', before: item.before ?? '', ...(item.paragraph === undefined ? {} : { paragraph: item.paragraph }), ...(item.joiner === undefined ? {} : { joiner: item.joiner }) },
+          replacement,
+        );
+        if ('error' in applied) {
+          throw new WyonError('conflict', applied.error);
+        }
+        // a version just before: taking a proposal is always reversible (word-exchange.md)
+        await this.recordVersion(located);
+        await this.writeBody(located.path, located.value, applied.body);
+      }
+      return this.updateItem(round, item, { status: 'accepted' });
+    });
+  }
+
+  private setStatus(itemId: string, status: FeedbackStatus): Promise<FeedbackItem> {
+    return this.serial(async () => {
+      const { round, item } = await this.findItem(itemId);
+      return this.updateItem(round, item, { status });
+    });
+  }
+
+  refuseFeedback(itemId: string): Promise<FeedbackItem> {
+    return this.setStatus(itemId, 'refused');
+  }
+
+  resolveFeedback(itemId: string): Promise<FeedbackItem> {
+    return this.setStatus(itemId, 'resolved');
+  }
+
+  reopenFeedback(itemId: string): Promise<FeedbackItem> {
+    return this.setStatus(itemId, 'open');
+  }
+
+  replyToFeedback(itemId: string, reply: FeedbackReplyInput): Promise<FeedbackItem> {
+    return this.serial(async () => {
+      const text = needText(reply?.text, 'reply').trim();
+      if (text === '') throw invalid('a reply cannot be empty');
+      const { round, item } = await this.findItem(itemId);
+      const author = this.settingsOf((await this.load()).meta).author ?? 'Author';
+      return this.updateItem(round, item, { replies: [...item.replies, { author, date: this.now().toISOString(), text, own: true }] });
+    });
+  }
+
+  attachFeedback(itemId: string, textId: string): Promise<FeedbackItem> {
+    return this.serial(async () => {
+      const { round, item } = await this.findItem(itemId);
+      await this.find<WyonText>('text', textId);
+      return this.updateItem(round, item, { textId, how: 'manual' });
+    });
+  }
+
+  deleteFeedbackRound(roundId: string): Promise<void> {
+    return this.serial(async () => {
+      const round = (await this.loadRounds()).find((r) => r.id === roundId);
+      if (!round) throw new WyonError('not-found', `no feedback round ${String(roundId)}`);
+      await this.store.remove(joinPath(FEEDBACK_DIR, `${round.id}.yaml`));
+    });
+  }
+
 }
 
 function textSummary(loaded: Loaded<WyonText>, placed: boolean): TextSummary {
@@ -1005,4 +1594,8 @@ function addMissingRelations(entries: TimelineEntry[]): TimelineEntry[] {
     for (const other of entry.sameTime ?? []) if (known.has(other) && other !== entry.id) result = setRelation(result, entry.id, 'same-time', other);
   }
   return result;
+}
+
+function versionsDirOf(located: Loaded<WyonText>): string {
+  return versionsDir(located.path, located.value.id);
 }
