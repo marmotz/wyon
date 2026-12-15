@@ -1,0 +1,61 @@
+{
+  "name": "@wyon/shell",
+  "version": "0.0.0",
+  "private": true,
+  "description": "WYON desktop shell prototype",
+  "author": "WYON <contact@wyon.invalid>",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.e2e.json --noEmit",
+    "test": "vitest run",
+    "start": "npm run build && electron .",
+    "e2e": "npm run build && playwright test",
+    "pack": "npm run build && electron-builder --dir"
+  },
+  "dependencies": {
+    "@wyon/core": "*"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12",
+    "electron": "45.7.0",
+    "electron-builder": "^26.18.0",
+    "esbuild": "*",
+    "typescript": "~6.0.2",
+    "vitest": "^5.1.2"
+  },
+  "build": {
+    "appId": "org.wyon.app",
+    "productName": "WYON",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "package.json"
+    ],
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb",
+        "rpm"
+      ],
+      "category": "Office",
+      "executableName": "wyon",
+      "maintainer": "WYON <contact@wyon.invalid>"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ]
+    },
+    "artifactName": "wyon-${version}-${arch}.${ext}"
+  },
+  "homepage": "https://wyon.invalid/"
+}

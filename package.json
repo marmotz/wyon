@@ -1,0 +1,24 @@
+{
+  "name": "wyon",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "test": "npm test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "boundaries": "depcruise --config .dependency-cruiser.cjs packages apps/shell/src apps/ui/src"
+  },
+  "devDependencies": {
+    "dependency-cruiser": "^18.9.1",
+    "typescript": "~6.0.2"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "@parcel/watcher": false,
+    "electron-winstaller": false,
+    "lmdb": false,
+    "msgpackr-extract": false
+  }
+}
