@@ -2,6 +2,8 @@
 
 WYON **ne contient pas d'IA** et n'expose **pas de serveur** (type MCP). Il se rend utilisable par l'IA que l'auteur choisit, lance et contrôle lui-même.
 
+**Implémentation :** la documentation et les skills sont dans [../ai/](../ai/README.md). Ils sont générés par `packages/core/src/ai-docs.ts` à partir des mêmes définitions que l'application (types de fiches, champs), et un test échoue si les fichiers versionnés ne correspondent plus au code. Ils sont rédigés en anglais, pour être utilisables par n'importe quelle IA.
+
 ## Principes
 
 - L'auteur décide si, quand et comment il utilise une IA. Aucune IA obligatoire.

@@ -1,6 +1,6 @@
 # Organisation du code, tests et distribution
 
-Sujet 9 du [plan technique](README.md). Prolonge T5 (logique métier séparée de l'interface et de la coque). Prototype : `prototypes/architecture/` (npm workspaces).
+Sujet 9 du [plan technique](README.md). Prolonge T5 (logique métier séparée de l'interface et de la coque). Les prototypes ont été fusionnés dans le dépôt (npm workspaces) : voir « État de l'implémentation » en fin de document.
 
 **Décisions : T34 à T38.**
 
@@ -10,11 +10,12 @@ Sujet 9 du [plan technique](README.md). Prolonge T5 (logique métier séparée d
 wyon/
   packages/
     core/        TypeScript pur : format, liens, frises, versions, règles de typographie
-    exchange/    Word, ePub, PDF (docx, jszip) : prévu, non créé dans le prototype
+    exchange/    Word, ePub, PDF, Markdown, texte : en mémoire uniquement
   apps/
     shell/       Electron : processus principal, préchargement, accès au disque
     ui/          Angular : interface
-  docs/
+  languages/     paquets de langue (chaînes d'interface et profil de typographie)
+  docs/          dont docs/ai, généré pour les IA externes
 ```
 
 - **`core` ne touche jamais au disque ni au système.** Il reçoit une interface (`ProjectStore`) que `shell` implémente avec `fs` et qu'un test implémente en mémoire. Exemple du prototype : `checkProject(store)` lit les fiches, applique la lecture tolérante (T12) et le contrôle des liens (T16) ; l'adaptateur disque est dans `apps/shell/src/fs-store.ts` et refuse de sortir du dossier du projet.
@@ -34,7 +35,7 @@ wyon/
 |---|---|---|
 | Logique (`core`, adaptateur disque) | Vitest | 52 tests dans `core` (dont 9 de frontières), 4 dans `shell` |
 | Composants Angular | Vitest via `ng test` | 3 tests (affichage du rapport, annulation, hors coque) |
-| Bout en bout | Playwright 1.66.0 (`_electron.launch`) | 4 tests sur l'application construite : ouverture d'un projet avec rapport, annulation, isolation, navigation |
+| Bout en bout | Playwright 1.66.0 (`_electron.launch`) | Voir « État de l'implémentation » |
 
 Les tests de bout en bout remplacent la boîte de dialogue native par un appel dans le processus principal (`dialog.showOpenDialog`), sans code de test dans l'application. L'isolation est vérifiée de l'intérieur de la page : pas de `require`, de `process` ni d'`ipcRenderer`, et `window.wyon` n'expose que `openProject`. **Contrôle de validité :** en retirant les gardes de navigation, le test d'isolation échoue (navigation vers une page externe constatée).
 
@@ -59,16 +60,22 @@ Essayé sur Linux (CachyOS, x64) :
 - **Le binaire d'Electron se télécharge au premier lancement** (« Downloading Electron binary »). La machine d'intégration continue aura besoin du réseau, ou d'un cache, à cette étape.
 - **electron-builder exige une version d'Electron exacte** (`45.7.0`, pas `^45.7.0`).
 - **Il faut des métadonnées** : `homepage` et mainteneur pour le deb ; `executableName` sinon l'exécutable porte le nom du paquet (`@wyonshell`) ; `artifactName` sinon le chemin du deb contient `@wyon/`.
-- L'interface se charge par `file://` dans Electron avec `--base-href ./` : les scripts de modules d'Angular fonctionnent, aucun protocole personnalisé nécessaire.
+- L'interface se charge par `file://` dans Electron avec un `<base href="">` vide (le `--base-href ./` du prototype cassait le rechargement, voir ci-dessus) : les scripts de modules d'Angular fonctionnent, aucun protocole personnalisé nécessaire.
 - Un `throw` synchrone dans l'adaptateur disque cassait les promesses attendues (`read` devait être `async`) : corrigé, le test de sortie du dossier le couvre.
+
+## État de l'implémentation
+
+- **Tests unitaires** : Vitest dans `core`, `exchange` et `shell` ; composants Angular via `ng test`. Un test du paquet `shell` compile le préchargement et vérifie qu'il ne demande que `electron` : le préchargement est exécuté dans un bac à sable qui ne charge aucun module Node, et une dépendance transitive (la bibliothèque YAML lit `process`) l'avait fait échouer en silence, sans `window.wyon`. Le préchargement importe donc ses noms d'opérations par `@wyon/core/operations`, une entrée légère de `core`.
+- **Bout en bout** (`apps/shell/e2e`, `npm run e2e`) : application Electron construite, lancée sans affichage (`--ozone-platform=headless`, fenêtre redimensionnée par le test car la plateforme en ouvre une de 1 pixel), un dossier de données par lancement, un dossier de projet temporaire. Les boîtes de dialogue natives sont remplacées depuis le test, dans le processus principal (`dialog.showOpenDialog`, `dialog.showSaveDialog`), sans code de test dans l'application. Parcours : création de projet, capture et classement, fiche et lien écrit des deux côtés, écriture avec contrôle du fichier Markdown et des caractères typographiques, plan réordonné au clavier et écrit dans `plan.yaml`, export Markdown vers un fichier (et annulation), changement de langue enregistré, isolation, rechargement. Chaque test échoue s'il reste une erreur dans la console de la page.
+- **Défauts trouvés par ces tests sur l'application réelle** (tous corrigés) : préchargement non chargé (ci-dessus) ; `inject()` appelé après un `await` dans l'initialiseur de l'application (NG0203) ; `<base href="./">` qui, avec le routage par fragment, faisait pointer l'URL vers le dossier et non vers `index.html` : un rechargement (Ctrl+R) donnait `ERR_FILE_NOT_FOUND` (la base est désormais vide) ; cartes de la carte de liens déformées par le thème de Foblex Flow.
+- **Captures d'écran** : `WYON_E2E_SHOTS=dossier npm run e2e` enregistre les écrans principaux d'un projet rempli.
 
 ## Limites et non fait
 
 - **Windows et macOS** : paquets non construits ni testés ; la construction d'un DMG demande macOS. Une intégration continue sur trois systèmes est nécessaire (non configurée).
 - **Signature de code** et notarisation : non étudiées ; il faut des certificats (coût et démarches non vérifiés). electron-builder ne signe pas les paquets Linux (documentation).
 - **Mises à jour automatiques** : non faites (voir ci-dessus).
-- **`packages/exchange`** non créé ; le code Word, de comparaison de versions et de typographie des autres prototypes n'est pas encore déplacé dans `core`. Le code de versions de `prototypes/versions` utilise `node:fs` : il devra passer par le port `ProjectStore` (écriture à ajouter au port).
-- **Écriture sur le disque** : le port ne sait que lire ; l'écriture (sauvegarde des textes, versions, liens écrits des deux côtés) est à définir, avec écriture atomique par fichier.
+- **Rechargement de la fenêtre** : le processus principal garde le projet ouvert, mais l'interface repart de l'écran des projets (rouvrir depuis les récents).
 - **Hot reload** pendant le développement (Angular en direct dans Electron) : non essayé.
 - **Intégration continue**, publication, version et journal des modifications : non traités.
 - **Taille** : 100 à 126 Mo par paquet, avant l'ajout de Tiptap et des autres dépendances.

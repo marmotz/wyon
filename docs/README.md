@@ -2,7 +2,20 @@
 
 WYON (Write Your Own Novel) est un outil clé en main pour écrire des nouvelles, des romans, etc., et pour organiser les idées qui y mènent.
 
-Phase actuelle : discussion purement fonctionnelle. Aucune contrainte technique n'est posée ; la technique découlera des besoins.
+Phase actuelle : phase fonctionnelle et phase technique closes ; la phase 1 (auteur seul), la phase 1 bis (retours Word, exports) et la phase 1 ter (ouverture aux IA externes) sont implémentées. Voir l'état ci-dessous. Installation et commandes : [../README.md](../README.md).
+
+## État de l'implémentation
+
+| Phase de la [feuille de route](roadmap.md) | État | Où |
+|---|---|---|
+| 1 : socle d'un auteur seul | Implémentée : accueil et projets, capture rapide, boîte de réception, bible et carte de liens, plan, frises et arcs, éditeur Tiptap avec typographie par langue, notes en marge, panneau de fiches, versions, progression, typographie, cohérence, réglages | `packages/core`, `apps/ui`, `apps/shell` |
+| 1 bis : retours Word, exports | Implémentée : export Word, Markdown, texte brut, ePub et PDF ; import du Word annoté ; écran Retours | `packages/exchange`, `apps/ui/src/app/feedback`, `apps/ui/src/app/exchange` |
+| 1 ter : IA externes | Implémentée : documentation du format, skills d'action et de cohérence, générées depuis le code ([ai/README.md](ai/README.md)) ; aucune IA ni serveur dans WYON | `packages/core/src/ai-docs.ts`, `docs/ai/` |
+| 2 : co-écriture, synchronisation | Non commencée dans l'application ; prototypes et études seulement ([technical/sync.md](technical/sync.md), [technical/sync-server.md](technical/sync-server.md)) | |
+
+Vérifié : tests unitaires (`npm test`), types, frontières d'architecture, et tests de bout en bout sur l'application Electron réelle, lancée sans affichage (Playwright). Parcours couverts : création de projet, capture et classement d'une note, fiche et lien, écriture d'un texte (Markdown et caractères typographiques sur le disque), réordonnancement du plan, export Markdown vers un fichier, changement de langue, isolation (ni `require`, ni `process`, ni `ipcRenderer`), rechargement.
+
+Non vérifié ou à faire : Windows et macOS (aucun paquet construit), signature de code, mises à jour automatiques, intégration continue, rpm (outil absent de la machine de construction), accessibilité au lecteur d'écran, dates de la boîte de réception affichées au format américain quelle que soit la langue, projet fermé dans l'interface après un rechargement de la fenêtre (rouvrir depuis les projets récents).
 
 ## Index
 
@@ -19,6 +32,7 @@ Phase actuelle : discussion purement fonctionnelle. Aucune contrainte technique 
 | [features/progress.md](features/progress.md) | Suivi de progression, objectifs, statuts |
 | [features/assistance.md](features/assistance.md) | Aides à l'écriture sans IA |
 | [features/ai-integration.md](features/ai-integration.md) | Intégration d'une IA externe : format lisible, skills, tolérance |
+| [ai/README.md](ai/README.md) | Documentation du format et skills pour une IA externe (générés depuis le code, en anglais) |
 | [features/annotations.md](features/annotations.md) | Notes de bas de page, notes d'auteur, commentaires |
 | [features/versions.md](features/versions.md) | Historique, différences, restauration fine |
 | [features/editor-appearance.md](features/editor-appearance.md) | Mise en page, thèmes, polices |

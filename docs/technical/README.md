@@ -4,6 +4,8 @@ Ouverte après la clôture de la phase fonctionnelle (D95). Principe : **la tech
 
 **Phase close : voir le [bilan](assessment.md).**
 
+**Implémentation : voir « État de l'implémentation » dans [../README.md](../README.md) et [architecture.md](architecture.md).**
+
 ## Sujets, dans l'ordre proposé
 
 | # | Sujet | Besoin fonctionnel à l'origine | État |
