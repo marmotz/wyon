@@ -21,6 +21,19 @@ module.exports = {
       to: { path: '^apps/' },
     },
     {
+      name: 'exchange-is-pure',
+      comment: 'The exchange package works on in-memory data: no disk, no Node builtins, no shell, no interface.',
+      severity: 'error',
+      from: { path: '^packages/exchange/src' },
+      to: { path: '^apps/|(^|/)node_modules/(electron|@angular|rxjs)(/|$)|^(electron|@angular)', dependencyTypesNot: [] },
+    },
+    {
+      name: 'exchange-no-node-builtins',
+      severity: 'error',
+      from: { path: '^packages/exchange/src' },
+      to: { dependencyTypes: ['core'] },
+    },
+    {
       name: 'ui-never-touches-shell-or-node',
       comment: 'The interface only talks to the shell through the WyonApi contract.',
       severity: 'error',
