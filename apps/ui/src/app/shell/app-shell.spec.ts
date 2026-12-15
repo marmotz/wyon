@@ -48,8 +48,7 @@ describe('AppShell', () => {
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/home');
     press({ key: '3', altKey: true });
-    await wait();
-    expect(TestBed.inject(Router).url).toBe('/inbox');
+    await waitFor(() => TestBed.inject(Router).url === '/inbox');
     await TestBed.inject(CommandRegistry).run('nav.bible');
     await waitFor(() => TestBed.inject(Router).url === '/bible');
     void fixture;

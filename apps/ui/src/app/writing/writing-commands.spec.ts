@@ -9,11 +9,12 @@ import { CommandRegistry, provideCommands } from '../core/commands/command-regis
 import { ProjectState } from '../core/project/project-state';
 import { PALETTE_SOURCES, providePaletteSource } from '../shell/palette/palette.service';
 import { SPACES } from '../spaces';
+import { Versions } from '../versions/versions';
 import { Writing } from './writing';
 import { textPaletteSource, writingCommands } from './writing-commands';
 import { WritingService } from './writing.service';
 
-const routes = [{ path: 'writing/:id', children: [] }];
+const routes = [{ path: 'writing/:id', children: [] }, { path: 'versions/:id', children: [] }];
 
 async function setup(project = true) {
   const h = await setupHarness({ project, routes, providers: [provideCommands(writingCommands), providePaletteSource(textPaletteSource)] });
@@ -80,6 +81,19 @@ describe('writing commands (D64)', () => {
     expect(service.tabs().map((t) => t.id)).toEqual([a.id]);
   });
 
+  it('opens the versions of the current text, after saving what is pending', async () => {
+    const { registry, service, api } = await setup();
+    const a = await api.createText({ title: 'A' });
+    expect(registry.available().some((c) => c.id === 'writing.versions')).toBe(false);
+    await service.open(a.id);
+    let flushed = 0;
+    service.hooks = { flush: async () => void flushed++, reload: async () => undefined };
+    expect(registry.shortcutOf('writing.versions')).toBe('Mod+Alt+H');
+    await registry.run('writing.versions');
+    expect(flushed).toBe(1);
+    expect(TestBed.inject(Router).url).toBe(`/versions/${a.id}`);
+  });
+
   it('runs a command from its shortcut', async () => {
     const { registry, service, api } = await setup();
     const a = await api.createText({ title: 'A' });
@@ -139,5 +153,21 @@ describe('writing route', () => {
     await new Promise((r) => setTimeout(r, 80));
     expect(TestBed.inject(WritingService).tabs().map((t) => t.title)).toEqual(['Kept']);
     expect(TestBed.inject(Router).url).toBe(`/writing/${text.id}`);
+  });
+});
+
+describe('versions route', () => {
+  it('is a space reached from a text, hidden from the navigation bar', () => {
+    expect(SPACES.find((s) => s.id === 'versions')).toMatchObject({ path: 'versions', requiresProject: true, hidden: true, placement: 'footer' });
+  });
+
+  it('opens the history of a text from its id', async () => {
+    const h = await setupHarness({ project: true, routes: buildRoutes(SPACES) });
+    const text = await h.api.createText({ title: 'Routed' });
+    const harness = await RouterTestingHarness.create();
+    const page = await harness.navigateByUrl(`/versions/${text.id}`, Versions);
+    expect(page.textId()).toBe(text.id);
+    const picker = await harness.navigateByUrl('/versions', Versions);
+    expect(picker.textId()).toBeUndefined();
   });
 });

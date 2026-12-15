@@ -34,6 +34,20 @@ describe('Nav', () => {
     expect(el.querySelector('[data-testid="badge-consistency"]')).toBeNull();
   });
 
+  it('lists the progress, feedback and export spaces, and leaves out the hidden versions space', async () => {
+    await setupHarness({ project: true });
+    TestBed.inject(CommandRegistry).init();
+    const fixture = TestBed.createComponent(Nav);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    for (const id of ['progress', 'feedback', 'export', 'typography']) {
+      expect(byTestId(el, `nav-${id}`), id).toBeTruthy();
+    }
+    expect(el.querySelector('[data-testid="nav-versions"]')).toBeNull();
+    // still reachable from the palette
+    expect(TestBed.inject(CommandRegistry).get('nav.versions')).toBeTruthy();
+  });
+
   it('shows the consistency problem count as a discreet badge', async () => {
     await setupHarness({ project: true });
     TestBed.inject(CommandRegistry).init();

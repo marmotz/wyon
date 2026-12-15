@@ -72,7 +72,7 @@ export class Nav {
     .sort((a, b) => a.order - b.order)
     .map((space) => ({ space, badge: space.badge ? runInInjectionContext(this.injector, space.badge) : null }));
 
-  private readonly visible = computed(() => this.items.filter((i) => !i.space.requiresProject || this.project.isOpen()));
+  private readonly visible = computed(() => this.items.filter((i) => !i.space.hidden && (!i.space.requiresProject || this.project.isOpen())));
   protected readonly main = computed(() => this.visible().filter((i) => i.space.placement === 'main'));
   protected readonly footer = computed(() => this.visible().filter((i) => i.space.placement === 'footer'));
 

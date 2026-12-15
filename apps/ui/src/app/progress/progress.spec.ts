@@ -1,0 +1,119 @@
+import { TestBed } from '@angular/core/testing';
+import { describe, expect, it } from 'vitest';
+import { ProjectState } from '../core/project/project-state';
+import { allByTestId, byTestId, fill, setupHarness, textOf } from '../../testing/harness';
+import { Progress, parseGoal } from './progress';
+
+const wait = (ms = 25): Promise<void> => new Promise((r) => setTimeout(r, ms));
+
+async function render() {
+  const h = await setupHarness({ project: true });
+  const texts = await h.api.listTexts();
+  const fixture = TestBed.createComponent(Progress);
+  await fixture.whenStable();
+  await wait();
+  await fixture.whenStable();
+  const reload = async (): Promise<void> => {
+    await wait();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  };
+  return { ...h, fixture, el: fixture.nativeElement as HTMLElement, text: texts[0]!, reload };
+}
+
+describe('parseGoal', () => {
+  it('reads positive whole numbers, empty as null and anything else as NaN', () => {
+    expect(parseGoal(' 500 ')).toBe(500);
+    expect(parseGoal('')).toBeNull();
+    expect(parseGoal('0')).toBeNaN();
+    expect(parseGoal('-3')).toBeNaN();
+    expect(parseGoal('1.5')).toBeNaN();
+    expect(parseGoal('abc')).toBeNaN();
+  });
+});
+
+describe('Progress', () => {
+  it('shows the counters and the plan with the words of each text', async () => {
+    const { el, text } = await render();
+    expect(textOf(el, '[data-testid="total-words"]')).toBe('8');
+    const row = allByTestId(el, 'progress-row').find((r) => r.dataset['id'] === text.id)!;
+    expect(row.textContent).toContain('Chapter 1');
+    expect(textOf(row, '[data-testid="row-words"]')).toBe('8');
+  });
+
+  it('counts what was written today, net of deletions, and starts a streak', async () => {
+    const { api, text, reload, el } = await render();
+    await api.saveText(text.id, 'The rain had not stopped for three days. And then it did.');
+    TestBed.inject(ProjectState).touch();
+    await reload();
+    // the 8 words of the demo text were written today too
+    expect(textOf(el, '[data-testid="today-net"]')).toBe('12');
+    expect(textOf(el, '[data-testid="streak-current"]')).toBe('1');
+    expect(el.querySelectorAll('[data-testid="calendar-cell"][data-level="4"]').length).toBe(1);
+  });
+
+  it('sets, shows and clears the goals without any penalty', async () => {
+    const { api, el, reload } = await render();
+    expect(el.querySelector('[data-testid="gauge-daily"]')).toBeNull();
+    fill(byTestId(el, 'goal-daily'), '300');
+    fill(byTestId(el, 'goal-project'), '80000');
+    fill(byTestId(el, 'goal-date'), '2027-06-01');
+    byTestId(el, 'goals-save').click();
+    await reload();
+    expect(await api.getProgressGoals()).toMatchObject({ daily: 300, project: { words: 80000, date: '2027-06-01' } });
+    expect(textOf(el, '[data-testid="gauge-daily"]')).toContain('8 / 300');
+    expect(textOf(el, '[data-testid="gauge-project"]')).toContain('2027-06-01');
+    fill(byTestId(el, 'goal-daily'), '');
+    byTestId(el, 'goals-save').click();
+    await reload();
+    expect((await api.getProgressGoals()).daily).toBeUndefined();
+    expect(el.querySelector('[data-testid="gauge-daily"]')).toBeNull();
+  });
+
+  it('refuses a goal that is not a whole number of words', async () => {
+    const { api, el, fixture } = await render();
+    fill(byTestId(el, 'goal-session'), '-4');
+    byTestId(el, 'goals-save').click();
+    await wait();
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="goals-invalid"]')).not.toBeNull();
+    expect((await api.getProgressGoals()).session).toBeUndefined();
+  });
+
+  it('hides the streak and keeps the preference when the author turns it off', async () => {
+    const { api, el, reload } = await render();
+    expect(el.querySelector('[data-testid="streak-current"]')).not.toBeNull();
+    byTestId<HTMLInputElement>(el, 'show-streak').click();
+    byTestId(el, 'goals-save').click();
+    await reload();
+    expect((await api.getProgressGoals()).display.streak).toBe(false);
+    expect(el.querySelector('[data-testid="streak-current"]')).toBeNull();
+  });
+
+  it('sets a target length on a text and on a section', async () => {
+    const { api, el, text, reload } = await render();
+    const section = await api.createSection({ title: 'Part' });
+    await api.movePlanNode(text.id, { parentId: section.id });
+    TestBed.inject(ProjectState).touch();
+    await reload();
+    const rows = allByTestId(el, 'progress-row');
+    const textRow = rows.find((r) => r.dataset['id'] === text.id)!;
+    fill(textRow.querySelector('[data-testid="node-goal"]')!, '100', 'change');
+    await reload();
+    fill(allByTestId(el, 'progress-row').find((r) => r.dataset['id'] === section.id)!.querySelector('[data-testid="node-goal"]')!, '200', 'change');
+    await reload();
+    expect(await api.getProgressGoals()).toMatchObject({ texts: { [text.id]: 100 }, sections: { [section.id]: 200 } });
+    const after = allByTestId(el, 'progress-row').find((r) => r.dataset['id'] === text.id)!;
+    expect(textOf(after, '[data-testid="row-goal"]')).toContain('8 / 100');
+  });
+
+  it('counts the texts by status, with the names the author chose', async () => {
+    const { api, el, text, reload } = await render();
+    await api.updateText(text.id, { status: 'done' });
+    TestBed.inject(ProjectState).touch();
+    await reload();
+    const chips = allByTestId(el, 'status-breakdown')[0]!.textContent!.replace(/\s+/g, ' ');
+    expect(chips).toContain('Done: 1 / 1');
+    expect(chips).toContain('To do: 0 / 1');
+  });
+});

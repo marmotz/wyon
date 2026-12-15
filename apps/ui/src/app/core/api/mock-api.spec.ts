@@ -1,5 +1,7 @@
 import { WyonError } from '@wyon/core';
 import { describe, expect, it } from 'vitest';
+import { createWordDesk } from '../../../testing/word-desk';
+import { addComment, trackReplace } from '../../../testing/word-reviewer';
 import { DEMO_FOLDER, createMockApi } from './mock-api';
 
 describe('createMockApi', () => {
@@ -55,5 +57,70 @@ describe('createMockApi', () => {
     const api = createMockApi();
     await api.updateSettings({ versionsKept: 3 });
     expect((await api.getSettings()).versionsKept).toBe(3);
+  });
+
+  describe('exports and Word import', () => {
+    it('refuses them while no project is open', async () => {
+      const api = createMockApi();
+      await expect(api.exportProject({ format: 'txt' })).rejects.toMatchObject({ code: 'not-a-project' });
+      await expect(api.importWord()).rejects.toMatchObject({ code: 'not-a-project' });
+    });
+
+    it('writes an export through the save dialog and reports what was written', async () => {
+      const desk = createWordDesk();
+      const api = createMockApi({ ...desk.options });
+      await api.openProject();
+      const result = await api.exportProject({ format: 'markdown' });
+      expect(result).toMatchObject({ format: 'markdown', path: '/exports/demo-project.md', texts: 1 });
+      expect(result!.bytes).toBeGreaterThan(0);
+      expect(desk.saved[0]!.content).toContain('The rain had not stopped');
+    });
+
+    it('writes nothing when the save dialog is cancelled', async () => {
+      const api = createMockApi({ saveFile: async () => null });
+      await api.openProject();
+      expect(await api.exportProject({ format: 'txt' })).toBeNull();
+    });
+
+    it('exports the other formats too, a PDF as a printable page', async () => {
+      const desk = createWordDesk();
+      const api = createMockApi({ ...desk.options });
+      await api.openProject();
+      for (const format of ['txt', 'epub', 'pdf', 'docx'] as const) {
+        expect((await api.exportProject({ format }))?.format).toBe(format);
+      }
+      expect(desk.saved.map((a) => a.renderPdf)).toEqual([false, false, true, false]);
+      expect(typeof desk.saved[2]!.content).toBe('string');
+    });
+
+    it('refuses a selection that holds nothing, with the core error', async () => {
+      const api = createMockApi({ ...createWordDesk().options });
+      await api.openProject();
+      await expect(api.exportProject({ format: 'txt', selection: ['nope'] })).rejects.toMatchObject({ code: 'not-found' });
+    });
+
+    it('imports an annotated Word file into a feedback round, and keeps a snapshot of the export', async () => {
+      const desk = createWordDesk();
+      const api = createMockApi({ ...desk.options });
+      await api.openProject();
+      await desk.review(api, async (zip) => {
+        await trackReplace(zip, 'rain', 'storm', 'Alice');
+        await addComment(zip, 'three days', 'How long?', 'Bob');
+      });
+      const round = await api.importWord();
+      expect(round).toMatchObject({ fileName: 'review.docx', items: 2, open: 2, unattached: 0, snapshotUsed: true });
+      expect((await api.listFeedback()).map((i) => i.kind).sort()).toEqual(['comment', 'replacement']);
+      expect(await api.listExportSnapshots()).toHaveLength(1);
+    });
+
+    it('returns null when the open dialog is cancelled, and refuses a file that is not Word', async () => {
+      const desk = createWordDesk();
+      const api = createMockApi({ ...desk.options });
+      await api.openProject();
+      expect(await api.importWord()).toBeNull();
+      const bad = createMockApi({ pickWordFile: async () => ({ buffer: new Uint8Array([1, 2, 3]), fileName: 'x.docx' }) });
+      await bad.openProject();
+      await expect(bad.importWord()).rejects.toMatchObject({ code: 'invalid' });
+    });
   });
 });

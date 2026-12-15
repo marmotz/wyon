@@ -7,18 +7,74 @@ import {
   createMemoryStore,
   type MemoryStore,
   type OpenedProject,
+  type ExchangeEngine,
+  type ExportArtifact,
+  type ExportRequest,
+  type ExportResult,
+  type FeedbackRoundSummary,
   type ProjectDeps,
   type WyonApi,
 } from '@wyon/core';
 import { bundledLanguages } from './mock-languages';
 
+/** A Word file chosen by the author. */
+export interface PickedFile {
+  readonly buffer: Uint8Array;
+  readonly fileName: string;
+}
+
 export interface MockApiOptions {
   readonly now?: () => Date;
+  /**
+   * Format writers and Word reader. Default: `@wyon/exchange`, loaded on first use so the main bundle stays small.
+   * Pass a fake in tests that do not need real files.
+   */
+  readonly exchange?: ExchangeEngine;
+  /** Where an export goes (the shell's save dialog). Null cancels. Default: a browser download. */
+  readonly saveFile?: (artifact: ExportArtifact) => Promise<string | null>;
+  /** The Word file to import (the shell's open dialog). Null cancels. Default: a browser file chooser. */
+  readonly pickWordFile?: () => Promise<PickedFile | null>;
   /** Fills the demo project with a few sheets and a note. Default true. */
   readonly seed?: boolean;
 }
 
 export const DEMO_FOLDER = '/demo';
+
+const byteLength = (content: string | Uint8Array): number => (typeof content === 'string' ? new TextEncoder().encode(content).length : content.length);
+
+/** Browser fallback of the save dialog: downloads the file. A PDF stays a printable HTML page here. */
+async function downloadFile(artifact: ExportArtifact): Promise<string | null> {
+  if (typeof document === 'undefined') {
+    return `/exports/${artifact.fileName}`;
+  }
+  const name = artifact.renderPdf ? artifact.fileName.replace(/\.pdf$/, '.html') : artifact.fileName;
+  const part = (typeof artifact.content === 'string' ? artifact.content : new Uint8Array(artifact.content)) as BlobPart;
+  const url = URL.createObjectURL(new Blob([part], { type: artifact.renderPdf ? 'text/html' : artifact.mime }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(url);
+  return name;
+}
+
+/** Browser fallback of the open dialog: a file chooser for a .docx file. */
+function chooseWordFile(): Promise<PickedFile | null> {
+  if (typeof document === 'undefined') {
+    return Promise.resolve(null);
+  }
+  return new Promise((resolve) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.docx';
+    input.addEventListener('change', async () => {
+      const file = input.files?.[0];
+      resolve(file ? { buffer: new Uint8Array(await file.arrayBuffer()), fileName: file.name } : null);
+    });
+    input.addEventListener('cancel', () => resolve(null));
+    input.click();
+  });
+}
 
 const slug = (title: string): string =>
   title
@@ -48,8 +104,23 @@ export function createMockApi(options: MockApiOptions = {}): WyonApi {
   const app = new AppService({ config: createMemoryStore(), languages: bundledLanguages, now });
   const stores = new Map<string, MemoryStore>();
   let current: { folder: string; service: ProjectService } | null = null;
+  let engine: ExchangeEngine | undefined = options.exchange;
+  const loadEngine = async (): Promise<void> => {
+    engine ??= (await import('@wyon/exchange')) as ExchangeEngine;
+  };
+  // The writers are synchronous for some formats: operations load the library first, then call through this.
+  const lazyEngine: ExchangeEngine = {
+    exportDocx: (...a) => engine!.exportDocx(...a),
+    importDocx: (...a) => engine!.importDocx(...a),
+    readDocxExportId: (...a) => engine!.readDocxExportId(...a),
+    exportMarkdown: (...a) => engine!.exportMarkdown(...a),
+    exportPlainText: (...a) => engine!.exportPlainText(...a),
+    exportEpub: (...a) => engine!.exportEpub(...a),
+    exportPdfHtml: (...a) => engine!.exportPdfHtml(...a),
+  };
   const deps: ProjectDeps = {
     now,
+    exchange: lazyEngine,
     keepVersions: async () => (await app.getSettings()).versionsKept,
     starterProfile: (language) => app.starterProfile(language),
   };
@@ -60,6 +131,13 @@ export function createMockApi(options: MockApiOptions = {}): WyonApi {
     await app.rememberProject(folder, meta.title);
     return { ...report, folder, meta };
   }
+
+  const need = (): ProjectService => {
+    if (!current) {
+      throw new WyonError('not-a-project', 'no project is open');
+    }
+    return current.service;
+  };
 
   const projectOps: Record<string, unknown> = {};
   for (const name of PROJECT_OPERATION_NAMES) {
@@ -110,11 +188,21 @@ export function createMockApi(options: MockApiOptions = {}): WyonApi {
     async closeProject() {
       current = null;
     },
-    async exportProject() {
-      return null;
+    async exportProject(request: ExportRequest): Promise<ExportResult | null> {
+      const service = need();
+      await loadEngine();
+      const artifact = await service.buildExport(request);
+      const path = await (options.saveFile ?? downloadFile)(artifact);
+      return path === null ? null : { format: artifact.format, path, bytes: byteLength(artifact.content), texts: artifact.texts };
     },
-    async importWord() {
-      return null;
+    async importWord(): Promise<FeedbackRoundSummary | null> {
+      const service = need();
+      const file = await (options.pickWordFile ?? chooseWordFile)();
+      if (file === null) {
+        return null;
+      }
+      await loadEngine();
+      return service.importWordFeedback(file.buffer, file.fileName);
     },
   };
   return api as unknown as WyonApi;

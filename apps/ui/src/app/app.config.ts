@@ -4,6 +4,7 @@ import { provideCommands } from './core/commands/command-registry';
 import { LanguageService, provideI18n } from './core/i18n/i18n';
 import { ProjectState } from './core/project/project-state';
 import { routes } from './app.routes';
+import { exchangeCommands } from './exchange/exchange-commands';
 import { providePaletteSource } from './shell/palette/palette.service';
 import { shellCommands } from './shell/shell-commands';
 import { structureCommands } from './structure/structure-commands';
@@ -18,6 +19,7 @@ export const appConfig: ApplicationConfig = {
     provideCommands(shellCommands),
     provideCommands(writingCommands),
     provideCommands(structureCommands),
+    provideCommands(exchangeCommands),
     providePaletteSource(textPaletteSource),
     provideAppInitializer(async () => {
       await inject(LanguageService).init();

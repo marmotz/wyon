@@ -2,6 +2,7 @@ import { type Route } from '@angular/router';
 import type { Signal } from '@angular/core';
 import { inject } from '@angular/core';
 import { ProjectState } from './core/project/project-state';
+import { FeedbackBadge } from './feedback/feedback-badge';
 
 /**
  * A space of the application (screens.md): a route plus its entry in the left navigation and in the
@@ -20,6 +21,8 @@ export interface SpaceDefinition {
   readonly requiresProject: boolean;
   /** `main` spaces get an `Alt+<n>` shortcut by default; `footer` ones sit at the bottom of the bar. */
   readonly placement: 'main' | 'footer';
+  /** Reachable by route and palette only: no entry in the navigation bar (e.g. a screen opened from a text). */
+  readonly hidden?: boolean;
   /** Passive counter next to the name (D9). Called once, in an injection context. */
   readonly badge?: () => Signal<number>;
   /** The route without its path: `loadComponent` or `loadChildren` (lazy), plus any guards or data. */
@@ -81,6 +84,53 @@ export const SPACES: readonly SpaceDefinition[] = [
     requiresProject: true,
     placement: 'main',
     route: { loadChildren: () => import('./writing/writing.routes').then((m) => m.WRITING_ROUTES) },
+  },
+  {
+    id: 'progress',
+    path: 'progress',
+    labelKey: 'nav.progress',
+    order: 60,
+    requiresProject: true,
+    placement: 'main',
+    route: { loadComponent: () => import('./progress/progress').then((m) => m.Progress) },
+  },
+  {
+    id: 'feedback',
+    path: 'feedback',
+    labelKey: 'nav.feedback',
+    order: 65,
+    requiresProject: true,
+    placement: 'main',
+    badge: () => inject(FeedbackBadge).open,
+    route: { loadComponent: () => import('./feedback/feedback').then((m) => m.Feedback) },
+  },
+  {
+    id: 'export',
+    path: 'export',
+    labelKey: 'nav.export',
+    order: 70,
+    requiresProject: true,
+    placement: 'main',
+    route: { loadComponent: () => import('./exchange/export').then((m) => m.Export) },
+  },
+  {
+    id: 'versions',
+    path: 'versions',
+    labelKey: 'nav.versions',
+    order: 72,
+    requiresProject: true,
+    placement: 'footer',
+    hidden: true,
+    route: { loadChildren: () => import('./versions/versions.routes').then((m) => m.VERSIONS_ROUTES) },
+  },
+  {
+    id: 'typography',
+    path: 'typography',
+    labelKey: 'nav.typography',
+    order: 75,
+    requiresProject: false,
+    placement: 'footer',
+    route: { loadComponent: () => import('./typography/typography').then((m) => m.Typography) },
   },
   {
     id: 'consistency',
