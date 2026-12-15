@@ -1,0 +1,33 @@
+# Vérification de cohérence des fichiers
+
+Vérifie que les fichiers du projet sont utilisables. Rien n'est jamais bloquant (D9, D55).
+
+## À l'ouverture du projet
+
+1. WYON vérifie la cohérence structurelle des fichiers.
+2. S'il y a des erreurs, une **fenêtre liste les problèmes** et propose des outils pour les corriger.
+3. L'auteur peut corriger, ou passer et continuer : le projet s'ouvre dans tous les cas.
+
+## Problèmes détectés
+
+Pour l'instant :
+- **ordre contradictoire** entre fiches (chronologique ou narratif) ;
+- **lien vers une fiche inexistante** ;
+- **champ inexistant** ou inconnu dans une fiche ;
+- **format de valeur incompréhensible ou non autorisé** dans un champ.
+
+La liste pourra s'allonger. Ces problèmes viennent d'éditions manuelles ou par une IA (voir [ai-integration.md](ai-integration.md)) ; l'interface de WYON ne peut pas les créer.
+
+## Sur la fiche concernée
+
+Le problème est **ré-affiché là où il se trouve** : sur la fiche A, le champ d'ordre en conflit est mis en **rouge** avec un message ("incohérent"). Même chose pour un champ au format incorrect. Les **mêmes outils de correction** qu'à l'ouverture sont disponibles ; l'auteur peut aussi ignorer l'erreur.
+
+## Si le fichier est abîmé
+
+- WYON affiche tout ce qu'il arrive à lire et permet de l'utiliser (D23).
+- Seule une fiche **entièrement illisible** ne peut être exploitée : WYON dit alors à l'auteur qu'il doit la corriger lui-même.
+
+## Principes
+
+- On signale, on propose des outils, l'auteur décide.
+- Un problème non corrigé reste visible mais ne bloque rien.
