@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { createProject, launch, noErrors } from './support';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 test('switches the interface language and saves it in the settings', async () => {
@@ -12,7 +12,11 @@ test('switches the interface language and saves it in the settings', async () =>
     await page.getByTestId('interface-language').selectOption('en-GB');
     await expect(page.getByTestId('nav')).toContainText('Projects');
     await expect(page.getByTestId('nav')).not.toContainText('Projets');
-    await expect.poll(() => readFile(join(session.userData, 'settings.yaml'), 'utf8')).toContain('en-GB');
+    await expect
+      .poll(() =>
+        readFile(join(session.userData, 'settings.yaml'), 'utf8').catch(async (error: NodeJS.ErrnoException) => `${error.code}: ${(await readdir(session.userData)).join(', ')}`),
+      )
+      .toContain('en-GB');
     noErrors(session);
   } finally {
     await session.close();

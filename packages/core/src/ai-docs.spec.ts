@@ -1,5 +1,5 @@
 import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, join, posix } from 'node:path';
+import { dirname, join, posix, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { NEW_ID_PLACEHOLDER, blankSheetFile, buildAiDocs } from './ai-docs';
@@ -18,7 +18,7 @@ const docs = buildAiDocs();
 function listFiles(dir: string, base = dir): string[] {
   return readdirSync(dir).flatMap((name) => {
     const full = join(dir, name);
-    return statSync(full).isDirectory() ? listFiles(full, base) : [full.slice(base.length + 1)];
+    return statSync(full).isDirectory() ? listFiles(full, base) : [full.slice(base.length + 1).split(sep).join('/')];
   });
 }
 

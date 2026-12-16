@@ -54,8 +54,9 @@ async function setBounds(session: Session, bounds: { x: number; y: number; width
   await session.app.evaluate(({ BrowserWindow }, b) => BrowserWindow.getAllWindows()[0]?.setBounds(b), bounds);
 }
 
-const HOME = { x: 40, y: 30, width: 900, height: 640 };
-const PROJECT = { x: 120, y: 80, width: 1000, height: 700 };
+// Inside the display of a CI runner (1024x768, a menu bar on macOS): the window is never moved back inside the screen.
+const HOME = { x: 20, y: 40, width: 700, height: 560 };
+const PROJECT = { x: 80, y: 60, width: 800, height: 600 };
 
 test('a project and the home screen each keep their own window geometry', async () => {
   const first = await launch();

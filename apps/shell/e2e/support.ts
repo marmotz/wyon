@@ -14,14 +14,18 @@ export interface Session {
 }
 
 /**
- * Starts the built application. Headless by default (no display needed); set WYON_E2E_HEADED=1 to watch.
+ * Starts the built application. Headless by default on Linux (no display needed, the `headless` ozone backend
+ * is a Linux-only switch); set WYON_E2E_HEADED=1 to watch. Other platforms always open a real window.
  * Each launch gets its own user data folder so settings and recent projects never leak between tests,
  * unless `userData` names an existing one (to relaunch with what the previous launch remembered).
  */
 export async function launch(options: { userData?: string } = {}): Promise<Session> {
   const reused = options.userData !== undefined;
   const userData = options.userData ?? (await mkdtemp(join(tmpdir(), 'wyon-e2e-data-')));
-  const headless = process.env['WYON_E2E_HEADED'] ? [] : ['--ozone-platform=headless', '--ozone-override-screen-size=1920,1080'];
+  const headless =
+    process.env['WYON_E2E_HEADED'] || process.platform !== 'linux'
+      ? []
+      : ['--ozone-platform=headless', '--ozone-override-screen-size=1920,1080'];
   const app = await electron.launch({ args: [...headless, `--user-data-dir=${userData}`, '.'], cwd: join(__dirname, '..') });
   const page = await app.firstWindow();
   const errors: string[] = [];
