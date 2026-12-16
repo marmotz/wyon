@@ -7,6 +7,7 @@ import {
   createMemoryStore,
   type MemoryStore,
   type OpenedProject,
+  type OpenOutcome,
   type ExchangeEngine,
   type ExportArtifact,
   type ExportRequest,
@@ -135,6 +136,10 @@ export function createMockApi(options: MockApiOptions = {}): WyonApi {
     ...(options.migrate ? { migrate: options.migrate } : {}),
   };
 
+  async function opened(folder: string, store: MemoryStore): Promise<OpenOutcome> {
+    return { kind: 'opened', project: await enter(folder, store) };
+  }
+
   async function enter(folder: string, store: MemoryStore): Promise<OpenedProject> {
     const { service, meta, report, migrated, adopted } = await ProjectService.open(store, deps);
     current = { folder, service };
@@ -168,7 +173,7 @@ export function createMockApi(options: MockApiOptions = {}): WyonApi {
   const api = {
     ...appOps,
     ...projectOps,
-    async openProject() {
+    async openProject(): Promise<OpenOutcome> {
       let store = stores.get(DEMO_FOLDER);
       let fresh = false;
       if (!store) {
@@ -180,11 +185,11 @@ export function createMockApi(options: MockApiOptions = {}): WyonApi {
           await seedDemo(service);
         }
       }
-      const opened = await enter(DEMO_FOLDER, store);
+      const result = await opened(DEMO_FOLDER, store);
       if (fresh && options.seed !== false) {
         await seedDemoNote(current!.service);
       }
-      return opened;
+      return result;
     },
     async createProject(input: { title: string; language?: string }) {
       const store = createMemoryStore();
@@ -194,12 +199,18 @@ export function createMockApi(options: MockApiOptions = {}): WyonApi {
       }
       await ProjectService.create(store, input, deps);
       stores.set(folder, store);
-      return enter(folder, store);
+      return opened(folder, store);
     },
     async openRecentProject(folder: string) {
       const recent = await app.listRecentProjects();
       const store = stores.get(folder);
-      return store && recent.some((r) => r.folder === folder) ? enter(folder, store) : null;
+      return store && recent.some((r) => r.folder === folder) ? opened(folder, store) : null;
+    },
+    async resolvePendingOpen() {
+      return null;
+    },
+    async getOpenedProject() {
+      return null;
     },
     async closeProject() {
       current = null;

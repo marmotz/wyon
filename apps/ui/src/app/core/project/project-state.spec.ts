@@ -73,6 +73,16 @@ describe('ProjectState', () => {
     expect(state.project()).toBeNull();
   });
 
+  it('does not enter a project when the outcome is not "opened"', async () => {
+    const { api } = await setupHarness();
+    api.openProject = async () => ({ kind: 'elsewhere' });
+    api.openRecentProject = async () => ({ kind: 'ask', title: 'Other' });
+    const state = TestBed.inject(ProjectState);
+    expect(await state.open()).toBe(false);
+    expect(await state.openRecent('/x')).toBe(false);
+    expect(state.isOpen()).toBe(false);
+  });
+
   it('reports a refused creation instead of throwing', async () => {
     await setupHarness();
     const state = TestBed.inject(ProjectState);

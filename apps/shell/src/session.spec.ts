@@ -100,7 +100,7 @@ describe('project IPC (the shell side of WyonApi)', () => {
   it('exposes exactly the contract: session calls plus every operation', () => {
     const { api } = wire({ next: null });
     expect(Object.keys(api).sort()).toEqual(
-      [...PROJECT_OPERATION_NAMES, ...APP_OPERATION_NAMES, 'openProject', 'createProject', 'openRecentProject', 'closeProject', 'exportProject', 'importWord'].sort(),
+      [...PROJECT_OPERATION_NAMES, ...APP_OPERATION_NAMES, 'openProject', 'createProject', 'openRecentProject', 'resolvePendingOpen', 'getOpenedProject', 'closeProject', 'exportProject', 'importWord'].sort(),
     );
   });
 
@@ -121,7 +121,9 @@ describe('project IPC (the shell side of WyonApi)', () => {
     const folders = memoryFolders();
     const dialogs = { next: '/books/novel' as string | null };
     const { api } = wire(dialogs, folders.storeFor);
-    const opened = (await api.createProject({ title: 'Novel', language: 'en-GB' })) as OpenedProject;
+    const outcome = await api.createProject({ title: 'Novel', language: 'en-GB' });
+    expect(outcome).toMatchObject({ kind: 'opened' });
+    const opened = (outcome as { project: OpenedProject }).project;
     expect(opened).toMatchObject({ folder: '/books/novel', meta: { title: 'Novel', language: 'en-GB' }, sheets: 0, problems: [] });
     expect(folders.stores.get('/books/novel')!.files.has('wyon.yaml')).toBe(true);
 
@@ -144,7 +146,7 @@ describe('project IPC (the shell side of WyonApi)', () => {
     await created.createSheet({ type: 'idea', title: 'A' });
     store.files.set('fiches/bad.md', 'garbage');
     const { api } = wire({ next: '/p' }, folders.storeFor);
-    const opened = (await api.openProject())!;
+    const opened = ((await api.openProject()) as { project: OpenedProject }).project;
     expect(opened).toMatchObject({ folder: '/p', sheets: 1, unreadable: [{ path: 'fiches/bad.md' }] });
     expect(opened.problems.map((p) => p.kind)).toEqual(['unreadable-file']);
   });
@@ -270,7 +272,7 @@ describe('recent projects', () => {
     dialogs.next = '/new';
     await api.createProject({ title: 'New' });
     expect((await api.listRecentProjects()).map((r) => [r.folder, r.title])).toEqual([['/new', 'New'], ['/old', 'Old']]);
-    const reopened = (await api.openRecentProject('/old'))!;
+    const reopened = ((await api.openRecentProject('/old')) as { project: OpenedProject }).project;
     expect(reopened.meta.title).toBe('Old');
     expect((await api.getMeta()).title).toBe('Old');
     expect((await api.listRecentProjects())[0].folder).toBe('/old');

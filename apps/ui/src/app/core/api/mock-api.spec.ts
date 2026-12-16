@@ -13,7 +13,9 @@ describe('createMockApi', () => {
 
   it('opens the seeded demo project with its consistency report', async () => {
     const api = createMockApi();
-    const opened = await api.openProject();
+    const outcome = await api.openProject();
+    expect(outcome?.kind).toBe('opened');
+    const opened = outcome?.kind === 'opened' ? outcome.project : undefined;
     expect(opened?.folder).toBe(DEMO_FOLDER);
     expect(opened?.sheets).toBe(4);
     expect(opened?.problems).toEqual([]);
@@ -46,8 +48,8 @@ describe('createMockApi', () => {
     const api = createMockApi();
     const a = await api.createProject({ title: 'Mon Roman' });
     const b = await api.createProject({ title: 'Mon Roman' });
-    expect(a?.folder).toBe('/projects/mon-roman');
-    expect(b?.folder).toBe('/projects/mon-roman-2');
+    expect(a?.kind === 'opened' && a.project.folder).toBe('/projects/mon-roman');
+    expect(b?.kind === 'opened' && b.project.folder).toBe('/projects/mon-roman-2');
     expect((await api.listRecentProjects()).map((r) => r.folder)).toEqual(['/projects/mon-roman-2', '/projects/mon-roman']);
   });
 

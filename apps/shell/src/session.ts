@@ -13,6 +13,7 @@ import {
   type ExportResult,
   type FeedbackRoundSummary,
   type OpenedProject,
+  type OpenOutcome,
   type ProjectDeps,
   type ProjectOps,
   type ProjectStore,
@@ -94,6 +95,8 @@ export function registerProjectIpc({ ipc, dialogs, app, exchange, pdf, storeFor 
     return { folder, meta, ...report, ...(migrated === undefined ? {} : { migrated }), ...(adopted === undefined ? {} : { adopted }) };
   };
 
+  const openedOutcome = async (folder: string, store: ProjectStore): Promise<OpenOutcome> => ({ kind: 'opened', project: await opened(folder, store) });
+
   const need = (): ProjectService => {
     if (current === null) {
       throw new WyonError('not-a-project', 'no project is open');
@@ -103,7 +106,7 @@ export function registerProjectIpc({ ipc, dialogs, app, exchange, pdf, storeFor 
 
   ipc.handle(CHANNELS.openProject, async () => {
     const folder = await dialogs.chooseFolder('open');
-    return folder === null ? null : opened(folder, storeFor(folder));
+    return folder === null ? null : openedOutcome(folder, storeFor(folder));
   });
 
   ipc.handle(CHANNELS.createProject, async (_event, input) => {
@@ -113,7 +116,7 @@ export function registerProjectIpc({ ipc, dialogs, app, exchange, pdf, storeFor 
     }
     const store = storeFor(folder);
     await ProjectService.create(store, input as CreateProjectInput, deps());
-    return opened(folder, store);
+    return openedOutcome(folder, store);
   });
 
   ipc.handle(CHANNELS.openRecentProject, async (_event, folder) => {
@@ -122,7 +125,7 @@ export function registerProjectIpc({ ipc, dialogs, app, exchange, pdf, storeFor 
       throw new WyonError('invalid', 'not a recent project');
     }
     try {
-      return await opened(folder, storeFor(folder));
+      return await openedOutcome(folder, storeFor(folder));
     } catch (error) {
       if (error instanceof WyonError && error.code === 'not-a-project') {
         return null;
@@ -130,6 +133,10 @@ export function registerProjectIpc({ ipc, dialogs, app, exchange, pdf, storeFor 
       throw error;
     }
   });
+
+  // single-window session for now: nothing is ever pending and the window restores nothing
+  ipc.handle(CHANNELS.resolvePendingOpen, async () => null);
+  ipc.handle(CHANNELS.getOpenedProject, async () => null);
 
   ipc.handle(CHANNELS.closeProject, async () => {
     current = null;

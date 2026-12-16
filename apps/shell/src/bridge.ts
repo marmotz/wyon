@@ -1,5 +1,5 @@
 import { APP_OPERATION_NAMES, PROJECT_OPERATION_NAMES } from '@wyon/core/operations';
-import type { CreateProjectInput, ExportRequest, WyonApi } from '@wyon/core';
+import type { CreateProjectInput, ExportRequest, OpenTarget, WyonApi } from '@wyon/core';
 import { CHANNELS, appChannel, operationChannel } from './channels';
 
 /** Builds the API exposed to the interface from a function that calls the main process. */
@@ -14,6 +14,8 @@ export function createApi(invoke: (channel: string, ...args: unknown[]) => Promi
     openProject: () => invoke(CHANNELS.openProject),
     createProject: (input: CreateProjectInput) => invoke(CHANNELS.createProject, input),
     openRecentProject: (folder: string) => invoke(CHANNELS.openRecentProject, folder),
+    resolvePendingOpen: (target: OpenTarget | 'cancel') => invoke(CHANNELS.resolvePendingOpen, target),
+    getOpenedProject: () => invoke(CHANNELS.getOpenedProject),
     closeProject: () => invoke(CHANNELS.closeProject),
     exportProject: (request: ExportRequest) => invoke(CHANNELS.exportProject, request),
     importWord: () => invoke(CHANNELS.importWord),

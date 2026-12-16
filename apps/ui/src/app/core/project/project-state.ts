@@ -1,5 +1,5 @@
 import { Service, computed, inject, signal } from '@angular/core';
-import type { ConsistencyReport, CreateProjectInput, OpenedProject, RecentProject } from '@wyon/core';
+import type { ConsistencyReport, CreateProjectInput, OpenedProject, OpenOutcome, RecentProject } from '@wyon/core';
 import { WYON_API } from '../api/wyon-api';
 import { AppSettingsService } from '../settings/app-settings.service';
 import { Notifier } from '../util/notifier';
@@ -109,13 +109,14 @@ export class ProjectState {
     this.revision.update((n) => n + 1);
   }
 
-  private async enter(work: () => Promise<OpenedProject | null>): Promise<boolean> {
+  private async enter(work: () => Promise<OpenOutcome | null>): Promise<boolean> {
     this.busy.set(true);
     try {
-      const opened = await this.notifier.attempt(work);
-      if (!opened) {
+      const outcome = await this.notifier.attempt(work);
+      if (outcome?.kind !== 'opened') {
         return false;
       }
+      const opened = outcome.project;
       rememberSessionFolder(opened.folder);
       this.project.set(opened);
       this.report.set(opened);
