@@ -217,6 +217,7 @@
   "home.report": "{count, plural, one {# problème de cohérence détecté à l'ouverture.} other {# problèmes de cohérence détectés à l'ouverture.}}",
   "home.report-dismiss": "Passer",
   "home.report-review": "Voir",
+  "home.settings": "Paramètres du projet",
   "home.sheets": "fiches",
   "home.shortcuts": "Accès rapides",
   "home.texts": "textes",

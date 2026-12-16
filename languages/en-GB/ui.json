@@ -217,6 +217,7 @@
   "home.report": "{count, plural, one {# consistency problem found on opening.} other {# consistency problems found on opening.}}",
   "home.report-dismiss": "Skip",
   "home.report-review": "Review",
+  "home.settings": "Project settings",
   "home.sheets": "sheets",
   "home.shortcuts": "Quick access",
   "home.texts": "texts",

@@ -2,11 +2,12 @@ import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ProjectState } from '../core/project/project-state';
+import { ProjectSettingsForm } from './project-settings-form';
 
 /** Entry page of a project (D61): overview and quick access. The opening report is shown, never blocking (D55). */
 @Component({
   selector: 'wyon-project-home',
-  imports: [RouterLink, TranslocoPipe],
+  imports: [RouterLink, TranslocoPipe, ProjectSettingsForm],
   template: `
     @if (project.project(); as p) {
       <section class="page" data-testid="project-home">
@@ -27,6 +28,9 @@ import { ProjectState } from '../core/project/project-state';
           <li><strong data-testid="stat-texts">{{ report()?.texts ?? 0 }}</strong> {{ 'home.texts' | transloco }}</li>
           <li><strong data-testid="stat-notes">{{ project.inboxCount() }}</strong> {{ 'home.notes' | transloco }}</li>
         </ul>
+
+        <h2>{{ 'home.settings' | transloco }}</h2>
+        <wyon-project-settings-form />
 
         <h2>{{ 'home.shortcuts' | transloco }}</h2>
         <div class="row wrap">
