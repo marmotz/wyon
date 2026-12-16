@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { describe, expect, it } from 'vitest';
 import { byTestId, setupHarness } from '../../testing/harness';
+import { SheetPanelService } from '../shell/panel/sheet-panel.service';
 import { BIBLE_ROUTES } from './bible.routes';
 
 async function render(url: string) {
@@ -21,6 +22,11 @@ describe('BibleLayout', () => {
     expect(byTestId(el, 'sheet-list')).toBeTruthy();
     expect(byTestId(el, 'bible-pick')).toBeTruthy();
     expect(el.querySelector('[data-testid="sheet-editor"]')).toBeNull();
+  });
+
+  it('opens the sheet panel by default', async () => {
+    await render('/bible');
+    expect(TestBed.inject(SheetPanelService).visible()).toBe(true);
   });
 
   it('keeps the list next to the open sheet', async () => {

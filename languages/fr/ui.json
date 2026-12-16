@@ -47,6 +47,8 @@
   "cmd.inbox.trash": "Mettre la note à la corbeille",
   "cmd.palette.open": "Palette d'actions",
   "cmd.panel.side": "Changer le côté du panneau de fiches",
+  "nav.panel.open": "Ouvrir le panneau de fiches",
+  "nav.panel.close": "Fermer le panneau de fiches",
   "cmd.panel.toggle": "Panneau de fiches",
   "cmd.project.close": "Fermer le projet",
   "cmd.project.open": "Ouvrir un projet",

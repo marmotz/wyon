@@ -4,6 +4,26 @@ import { WYON_API } from '../api/wyon-api';
 import { AppSettingsService } from '../settings/app-settings.service';
 import { Notifier } from '../util/notifier';
 
+/** Survives a page reload (dev live reload, Ctrl+R) but not an application restart. */
+const SESSION_KEY = 'wyon.session-project';
+
+function sessionFolder(): string | null {
+  try {
+    return sessionStorage.getItem(SESSION_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function rememberSessionFolder(folder: string | null): void {
+  try {
+    if (folder === null) sessionStorage.removeItem(SESSION_KEY);
+    else sessionStorage.setItem(SESSION_KEY, folder);
+  } catch {
+    // storage unavailable: the reload just lands on the home screen
+  }
+}
+
 /** The open project (at most one), its consistency report (D55) and the passive inbox counter (D9). */
 @Service()
 export class ProjectState {
@@ -27,6 +47,11 @@ export class ProjectState {
   /** Startup (D61): honours the "open the last project" setting. */
   async bootstrap(): Promise<void> {
     await this.refreshRecent();
+    // A reload keeps the project the author was working on.
+    const reloaded = sessionFolder();
+    if (reloaded && this.recent().some((r) => r.folder === reloaded) && (await this.openRecent(reloaded))) {
+      return;
+    }
     const settings = this.settings.settings();
     const last = this.recent()[0];
     if (settings.startup === 'last-project' && last) {
@@ -52,6 +77,7 @@ export class ProjectState {
 
   async close(): Promise<void> {
     await this.notifier.attempt(() => this.api.closeProject());
+    rememberSessionFolder(null);
     this.project.set(null);
     this.report.set(null);
     this.inboxCount.set(0);
@@ -96,6 +122,7 @@ export class ProjectState {
       if (!opened) {
         return false;
       }
+      rememberSessionFolder(opened.folder);
       this.project.set(opened);
       this.report.set(opened);
       this.reportDismissed.set(false);

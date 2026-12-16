@@ -4,7 +4,6 @@ import { ProjectState } from '../core/project/project-state';
 import { allByTestId, byTestId, setupHarness } from '../../testing/harness';
 import { CaptureService } from './capture/capture.service';
 import { PaletteService } from './palette/palette.service';
-import { SheetPanelService } from './panel/sheet-panel.service';
 import { Nav } from './nav';
 import { CommandRegistry } from '../core/commands/command-registry';
 
@@ -62,7 +61,7 @@ describe('Nav', () => {
     expect(byTestId(fixture.nativeElement, 'badge-consistency').textContent?.trim()).toBe('1');
   });
 
-  it('the always-visible buttons open capture, the palette and the sheet panel', async () => {
+  it('the always-visible buttons open capture and the palette', async () => {
     await setupHarness({ project: true });
     TestBed.inject(CommandRegistry).init();
     const fixture = TestBed.createComponent(Nav);
@@ -70,10 +69,8 @@ describe('Nav', () => {
     const el = fixture.nativeElement as HTMLElement;
     byTestId(el, 'capture-button').click();
     byTestId(el, 'palette-button').click();
-    byTestId(el, 'panel-button').click();
     expect(TestBed.inject(CaptureService).isOpen()).toBe(true);
     expect(TestBed.inject(PaletteService).isOpen()).toBe(true);
-    expect(TestBed.inject(SheetPanelService).visible()).toBe(true);
     expect(allByTestId(el, 'nav-inbox')[0]?.getAttribute('href')).toContain('/inbox');
   });
 

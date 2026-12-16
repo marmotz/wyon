@@ -24,9 +24,14 @@ import { SheetPanelService } from './panel/sheet-panel.service';
     <a class="skip" href="#main">{{ 'shell.skip' | transloco }}</a>
     <div class="shell">
       <wyon-nav />
-      <main id="main" class="main" tabindex="-1">
-        <router-outlet />
-      </main>
+      <div class="center">
+        <button type="button" class="btn ghost icon-btn panel-toggle" [disabled]="!project.isOpen()" [attr.aria-pressed]="panel.visible()" [attr.aria-label]="(panel.visible() ? 'nav.panel.close' : 'nav.panel.open') | transloco" [title]="(panel.visible() ? 'nav.panel.close' : 'nav.panel.open') | transloco" (click)="panel.toggle()" data-testid="panel-button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" /><path [attr.d]="prefs.prefs().panelSide === 'left' ? 'M9.5 4.5v15' : 'M14.5 4.5v15'" />@if (panel.visible()) {<rect class="fill" [attr.x]="prefs.prefs().panelSide === 'left' ? 3.5 : 14.5" y="4.5" width="6" height="15" rx="2.5" />}</svg>
+        </button>
+        <main id="main" class="main" tabindex="-1">
+          <router-outlet />
+        </main>
+      </div>
       @if (panel.visible() && project.isOpen()) {
         <aside class="side"><wyon-sheet-panel /></aside>
       }

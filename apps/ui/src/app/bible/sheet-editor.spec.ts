@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { CommandRegistry } from '../core/commands/command-registry';
 import { ProjectState } from '../core/project/project-state';
 import { allByTestId, byTestId, fill, setupHarness } from '../../testing/harness';
+import { SheetPanelService } from '../shell/panel/sheet-panel.service';
 import { SheetEditor } from './sheet-editor';
 
 const routes = [{ path: 'bible', children: [] }];
@@ -24,6 +25,14 @@ async function render(title = 'Alice Martin') {
 }
 
 describe('SheetEditor', () => {
+  it('fills the panel with the linked sheets and no longer offers an open-in-panel button', async () => {
+    const { el, sheet } = await render();
+    expect(el.querySelector('[data-testid="open-in-panel"]')).toBeNull();
+    const panel = TestBed.inject(SheetPanelService);
+    expect(panel.context()).toBe(sheet.id);
+    expect(panel.entries().length).toBeGreaterThan(0);
+  });
+
   it('shows the common fields and the fields of the type, all optional', async () => {
     const { el } = await render();
     expect(byTestId<HTMLInputElement>(el, 'title').value).toBe('Alice Martin');

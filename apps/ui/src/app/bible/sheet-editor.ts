@@ -38,7 +38,6 @@ const AUTOSAVE_MS = 1500;
         <input type="text" class="title-input" [attr.aria-label]="'sheet.title' | transloco" [placeholder]="'sheet.untitled' | transloco" [value]="title()" (input)="title.set(value($event))" data-testid="title" />
         <div class="row wrap detail-bar">
           <span class="kind grow">{{ knownType() ? ('sheet.type.' + type() | transloco) : type() }}</span>
-          <button type="button" class="btn" (click)="panel.open(sheet.id)" data-testid="open-in-panel">{{ 'sheet.open-in-panel' | transloco }}</button>
           <span class="muted small save-state" aria-live="polite" data-testid="save-state">
             @if (saving()) {
               {{ 'sheet.saving' | transloco }}
@@ -344,6 +343,7 @@ export class SheetEditor {
 
   private adopt(sheet: Sheet): void {
     this.original.set(sheet);
+    void this.panel.showForSheet(sheet.id);
     this.title.set(sheet.title);
     this.type.set(sheet.type);
     this.status.set(sheet.status ?? '');

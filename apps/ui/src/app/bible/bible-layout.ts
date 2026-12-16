@@ -1,6 +1,7 @@
-import { Component, input } from '@angular/core';
+import { Component, inject, input } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { SheetPanelService } from '../shell/panel/sheet-panel.service';
 import { SheetList } from './sheet-list';
 
 /** Shown on the right of the bible while no sheet is open. */
@@ -25,4 +26,9 @@ export class BibleEmpty {}
 export class BibleLayout {
   /** `?new=1` opens the creation form of the list (palette command). */
   readonly requestNew = input<string | undefined>(undefined, { alias: 'new' });
+
+  constructor() {
+    // The sheet panel is open by default in the bible; the author can still close it.
+    inject(SheetPanelService).show();
+  }
 }

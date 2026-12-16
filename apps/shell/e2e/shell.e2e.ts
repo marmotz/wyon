@@ -77,15 +77,13 @@ test('the bundled language packs are available and the app loads from file:// wi
   }
 });
 
-test('a reload (Ctrl+R) comes back to the start screen and the project can be reopened from the recent list', async () => {
+test('a reload (Ctrl+R) keeps the project and the screen the author was on', async () => {
   const session = await launch();
   const { page } = session;
   try {
     await createProject(session, 'Roman');
     // the page URL must stay a loadable file: a bare folder URL would fail here with ERR_FILE_NOT_FOUND
     await page.reload();
-    await expect(page.getByTestId('welcome')).toBeVisible();
-    await page.getByTestId('recent-item').click();
     await expect(page.getByTestId('project-home')).toBeVisible();
     noErrors(session);
   } finally {

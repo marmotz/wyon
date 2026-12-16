@@ -53,23 +53,26 @@ import { SheetPanelService, type PanelEntry } from './sheet-panel.service';
                 <dt class="muted small">{{ 'sheet.field.' + f.def.name | transloco }}</dt>
                 <dd>{{ f.text }}</dd>
               }
+              @if (s.links.length) {
+                <dt class="muted small" data-testid="card-links-title">{{ 'sheet.links' | transloco }}</dt>
+                <dd>
+                  <ul class="plain links" data-testid="card-links">
+                    @for (l of s.links; track l.to) {
+                      <li>
+                        <button type="button" class="btn link" (click)="panel.open(l.to)" data-testid="card-follow">
+                          {{ titleOf(l.to) }}
+                        </button>
+                        @if (l.label) {
+                          <span class="muted small">{{ l.label }}</span>
+                        }
+                      </li>
+                    }
+                  </ul>
+                </dd>
+              }
             </dl>
             @if (s.body) {
               <p class="excerpt">{{ s.body }}</p>
-            }
-            @if (s.links.length) {
-              <ul class="plain links" data-testid="card-links">
-                @for (l of s.links; track l.to) {
-                  <li>
-                    <button type="button" class="btn link" (click)="panel.open(l.to)" data-testid="card-follow">
-                      {{ titleOf(l.to) }}
-                    </button>
-                    @if (l.label) {
-                      <span class="muted small">{{ l.label }}</span>
-                    }
-                  </li>
-                }
-              </ul>
             }
             @if (s.appearances.length) {
               <p class="muted small">{{ 'sheet.appearances' | transloco }}: {{ appearanceTitles(s) }}</p>

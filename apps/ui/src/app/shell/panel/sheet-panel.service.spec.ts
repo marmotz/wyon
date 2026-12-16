@@ -67,6 +67,20 @@ describe('SheetPanelService', () => {
     expect(ids(panel)).toEqual(['x']);
   });
 
+  it('shows the sheets linked to a sheet, both directions, without forcing the panel open', async () => {
+    const { api } = await setupHarness({ project: true });
+    const sheets = await api.listSheets();
+    const alice = sheets.find((s) => s.title === 'Alice Martin')!;
+    const bob = sheets.find((s) => s.title === 'Robert Machin')!;
+    const panel = TestBed.inject(SheetPanelService);
+    const linkedToAlice = await panel.showForSheet(alice.id);
+    expect(linkedToAlice).toContain(bob.id);
+    expect(ids(panel)).toEqual(linkedToAlice.slice());
+    expect(panel.visible()).toBe(false);
+    // Incoming links count too: Bob is linked with Alice from either side.
+    expect(await panel.showForSheet(bob.id)).toContain(alice.id);
+  });
+
   it('shows what is linked to a text: place, characters and appearances, planned ones included (D53)', async () => {
     const { api } = await setupHarness({ project: true });
     const sheets = await api.listSheets();

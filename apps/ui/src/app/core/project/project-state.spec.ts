@@ -1,11 +1,13 @@
 import { TestBed } from '@angular/core/testing';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { setupHarness } from '../../../testing/harness';
 import { AppSettingsService } from '../settings/app-settings.service';
 import { Notifier } from '../util/notifier';
 import { ProjectState } from './project-state';
 
 describe('ProjectState', () => {
+  beforeEach(() => sessionStorage.clear());
+
   it('opens a project, keeps its report and counts the inbox', async () => {
     await setupHarness();
     const state = TestBed.inject(ProjectState);
@@ -76,5 +78,26 @@ describe('ProjectState', () => {
     await api.captureNote('new');
     await state.refreshInboxCount();
     expect(state.inboxCount()).toBe(2);
+  });
+
+  it('reopens the project the author was in after a page reload', async () => {
+    await setupHarness();
+    const before = TestBed.inject(ProjectState);
+    await before.create({ title: 'Mid-work' });
+    // a reload: the shell keeps the project, the interface restarts with an empty state
+    const after = TestBed.runInInjectionContext(() => new ProjectState());
+    expect(after.isOpen()).toBe(false);
+    await after.bootstrap();
+    expect(after.project()?.meta.title).toBe('Mid-work');
+  });
+
+  it('does not reopen a project that was closed', async () => {
+    await setupHarness();
+    const state = TestBed.inject(ProjectState);
+    await state.create({ title: 'Done' });
+    await state.close();
+    const next = TestBed.runInInjectionContext(() => new ProjectState());
+    await next.bootstrap();
+    expect(next.isOpen()).toBe(false);
   });
 });

@@ -74,6 +74,18 @@ describe('AppShell', () => {
     expect(el.getAttribute('data-panel-side')).toBe('left');
   });
 
+  it('has a panel toggle button in the central block, with the right labels', async () => {
+    const { fixture, el } = await render();
+    const panelBtn = byTestId(el, 'panel-button');
+    expect(panelBtn.getAttribute('aria-label')).toBe('Open the sheet panel');
+    panelBtn.click();
+    await fixture.whenStable();
+    expect(TestBed.inject(SheetPanelService).visible()).toBe(true);
+    expect(byTestId(el, 'panel-button').getAttribute('aria-label')).toBe('Close the sheet panel');
+    expect(el.querySelector('[data-testid="topbar"], [data-testid="nav-toggle"]')).toBeNull();
+    expect(byTestId(el, 'panel-button').closest('.center')).not.toBeNull();
+  });
+
   it('toggles the panel with Mod+J', async () => {
     await render();
     press({ key: 'j', ctrlKey: true });

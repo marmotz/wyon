@@ -9,7 +9,6 @@ import { NAV_ICONS } from './nav-icons';
 import { SPACES, type SpaceDefinition } from '../spaces';
 import { CaptureService } from './capture/capture.service';
 import { PaletteService } from './palette/palette.service';
-import { SheetPanelService } from './panel/sheet-panel.service';
 
 interface NavItem {
   readonly space: SpaceDefinition;
@@ -50,9 +49,6 @@ interface NavItem {
         <button type="button" class="btn" (click)="palette.open()" data-testid="palette-button">
           {{ 'cmd.palette.open' | transloco }} <kbd>{{ shortcut('palette.open') }}</kbd>
         </button>
-        <button type="button" class="btn" [disabled]="!project.isOpen()" [attr.aria-pressed]="panel.visible()" (click)="panel.toggle()" data-testid="panel-button">
-          {{ 'cmd.panel.toggle' | transloco }}
-        </button>
       </div>
       <ul class="plain nav-footer">
         @for (item of footer(); track item.space.id) {
@@ -77,7 +73,6 @@ export class Nav {
   protected readonly project = inject(ProjectState);
   protected readonly capture = inject(CaptureService);
   protected readonly palette = inject(PaletteService);
-  protected readonly panel = inject(SheetPanelService);
   protected readonly prefs = inject(UiPrefs);
   private readonly registry = inject(CommandRegistry);
   private readonly injector = inject(Injector);

@@ -141,6 +141,25 @@ export class SheetPanelService {
     return result;
   }
 
+  /** Shows the sheets linked to a sheet (either direction) in the panel, without forcing it open. */
+  async showForSheet(sheetId: string): Promise<readonly string[]> {
+    if (!this.bible.loaded()) {
+      await this.bible.load();
+    }
+    await this.bible.loadAllDetails();
+    const known = this.bible.byId();
+    const ids = new Set<string>();
+    for (const link of this.bible.links()) {
+      if (link.a === sheetId) ids.add(link.b);
+      if (link.b === sheetId) ids.add(link.a);
+    }
+    const result = [...ids].filter((id) => known.has(id));
+    const wasVisible = this.visible();
+    this.setAutomatic(result, sheetId);
+    this.visible.set(wasVisible);
+    return result;
+  }
+
   private patch(id: string, change: (entry: PanelEntry) => PanelEntry): void {
     this.entries.update((list) => list.map((e) => (e.id === id ? change(e) : e)));
   }

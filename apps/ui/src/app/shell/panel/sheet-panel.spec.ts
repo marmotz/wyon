@@ -32,6 +32,7 @@ describe('SheetPanel', () => {
     expect(card.textContent).toContain('Protagonist');
     const follow = allByTestId(card, 'card-follow');
     expect(follow.map((f) => f.textContent?.trim())).toEqual(expect.arrayContaining(['Robert Machin', 'Brindemer']));
+    expect(byTestId(card, 'card-links-title').textContent?.trim()).toBe('Links');
     follow.find((f) => f.textContent?.includes('Brindemer'))!.click();
     await fixture.whenStable();
     expect(panel.entries()).toHaveLength(2);

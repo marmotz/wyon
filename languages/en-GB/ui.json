@@ -47,6 +47,8 @@
   "cmd.inbox.trash": "Move note to trash",
   "cmd.palette.open": "Command palette",
   "cmd.panel.side": "Switch the sheet panel side",
+  "nav.panel.open": "Open the sheet panel",
+  "nav.panel.close": "Close the sheet panel",
   "cmd.panel.toggle": "Sheet panel",
   "cmd.project.close": "Close the project",
   "cmd.project.open": "Open a project",
