@@ -23,6 +23,8 @@ function createWindow(): WindowPort {
     y: state.y,
     width: state.width,
     height: state.height,
+    // Hidden until the saved geometry is applied, so the window never shows up at a default size or place first.
+    show: false,
     icon: join(__dirname, 'icon.png'),
     // The menu bar stays hidden (Alt shows it); its accelerators keep working.
     autoHideMenuBar: true,
@@ -33,8 +35,13 @@ function createWindow(): WindowPort {
       nodeIntegration: false,
     },
   });
-  if (state.maximized) window.maximize();
-  if (state.fullScreen) window.setFullScreen(true);
+  window.once('ready-to-show', () => {
+    // Some window managers ignore the position given at construction: set the bounds again before showing.
+    window.setBounds({ x: state.x, y: state.y, width: state.width, height: state.height });
+    if (state.maximized) window.maximize();
+    if (state.fullScreen) window.setFullScreen(true);
+    window.show();
+  });
   const tracker = new WindowStateTracker(window, store);
   // The interface never opens windows or leaves its own page.
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
