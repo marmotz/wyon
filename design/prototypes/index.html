@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>WYON - prototypes UI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* ---------- Ambiance tokens ---------- */
+:root {
+  --font-ui: Inter, "Segoe UI", system-ui, sans-serif;
+  --font-text: Georgia, "Iowan Old Style", serif;
+  --radius: 10px;
+}
+
+/* 1. Editorial: warm paper, serif, quiet */
+body[data-amb="editorial"][data-theme="light"] {
+  --bg:#f3ede2; --side:#ebe3d4; --surface:#fbf8f1; --surface2:#f1eadb; --text:#2b2620; --muted:#8a7f6e;
+  --line:#ddd2bd; --accent:#9c4a2f; --accent-ink:#fff; --accent-soft:#f0dccf; --shadow:0 1px 2px #5a452214, 0 8px 24px #5a45221a;
+  --font-ui: "Iowan Old Style", Georgia, serif; --font-text: "Iowan Old Style", Georgia, serif; --radius:6px;
+}
+body[data-amb="editorial"][data-theme="dark"] {
+  --bg:#1e1b17; --side:#181613; --surface:#262320; --surface2:#2d2925; --text:#e9e0d0; --muted:#968b78;
+  --line:#3a352e; --accent:#d98b64; --accent-ink:#1e1b17; --accent-soft:#3c2d25; --shadow:0 8px 24px #0006;
+  --font-ui: "Iowan Old Style", Georgia, serif; --font-text: "Iowan Old Style", Georgia, serif; --radius:6px;
+}
+
+/* 2. Minimal: crisp, neutral, sans */
+body[data-amb="minimal"][data-theme="light"] {
+  --bg:#ffffff; --side:#f7f7f8; --surface:#ffffff; --surface2:#f3f4f6; --text:#16181d; --muted:#6b7280;
+  --line:#e6e8ec; --accent:#5b5bd6; --accent-ink:#fff; --accent-soft:#ececfd; --shadow:0 1px 2px #0000000d, 0 6px 20px #0000000f;
+  --font-ui: Inter, "Segoe UI", system-ui, sans-serif; --font-text: Charter, Georgia, serif; --radius:8px;
+}
+body[data-amb="minimal"][data-theme="dark"] {
+  --bg:#0f1012; --side:#131417; --surface:#17181c; --surface2:#1e2024; --text:#e8e9ec; --muted:#8b8f98;
+  --line:#26282d; --accent:#8b8bf0; --accent-ink:#0f1012; --accent-soft:#25254a; --shadow:0 8px 24px #0008;
+  --font-ui: Inter, "Segoe UI", system-ui, sans-serif; --font-text: Charter, Georgia, serif; --radius:8px;
+}
+
+/* 3. Focus: deep dark, calm, soft glow (light = cool slate) */
+body[data-amb="focus"][data-theme="dark"] {
+  --bg:#0c1117; --side:#0a0e13; --surface:#121921; --surface2:#18212b; --text:#d8e1ea; --muted:#6f8091;
+  --line:#1f2a36; --accent:#4fd1c5; --accent-ink:#06201d; --accent-soft:#12302f; --shadow:0 0 0 1px #1f2a36, 0 12px 40px #0009;
+  --font-ui: "JetBrains Mono", "Fira Code", ui-monospace, monospace; --font-text: "Source Serif 4", Georgia, serif; --radius:4px;
+}
+body[data-amb="focus"][data-theme="light"] {
+  --bg:#eef2f6; --side:#e4eaf0; --surface:#f8fafc; --surface2:#e9eef3; --text:#1a2430; --muted:#5f7183;
+  --line:#d3dce5; --accent:#0f8f84; --accent-ink:#fff; --accent-soft:#d4efec; --shadow:0 8px 24px #1a243014;
+  --font-ui: "JetBrains Mono", "Fira Code", ui-monospace, monospace; --font-text: "Source Serif 4", Georgia, serif; --radius:4px;
+}
+
+/* 4. Atelier: colourful, rounded, lively */
+body[data-amb="atelier"][data-theme="light"] {
+  --bg:#fff7ef; --side:#ffe9d6; --surface:#ffffff; --surface2:#fff0e0; --text:#2a1f3d; --muted:#8a7a9b;
+  --line:#f1dcc6; --accent:#ff5d8f; --accent-ink:#fff; --accent-soft:#ffe0ea; --shadow:0 2px 0 #f1dcc6, 0 12px 28px #ff5d8f1f;
+  --font-ui: "Nunito", "Segoe UI", system-ui, sans-serif; --font-text: "Merriweather", Georgia, serif; --radius:16px;
+}
+body[data-amb="atelier"][data-theme="dark"] {
+  --bg:#1b1530; --side:#150f27; --surface:#241c3d; --surface2:#2d2450; --text:#f2ecff; --muted:#a395c9;
+  --line:#3a2f63; --accent:#ff7aa8; --accent-ink:#2a0f1c; --accent-soft:#4a2644; --shadow:0 12px 32px #0007;
+  --font-ui: "Nunito", "Segoe UI", system-ui, sans-serif; --font-text: "Merriweather", Georgia, serif; --radius:16px;
+}
+
+/* ---------- Base ---------- */
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--text); font-family: var(--font-ui); font-size: 14px; line-height: 1.5; display: flex; flex-direction: column; }
+button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; }
+
+/* Prototype control bar (not part of the app) */
+.proto { display:flex; gap:18px; align-items:center; padding:8px 14px; background:#111; color:#eee; font:12px/1 system-ui, sans-serif; flex-wrap:wrap; }
+.proto b { opacity:.6; font-weight:500; margin-right:4px; }
+.proto button { padding:5px 10px; border-radius:6px; background:#2a2a2a; color:#ddd; }
+.proto button.on { background:#fff; color:#111; }
+.proto .grp { display:flex; gap:4px; align-items:center; }
+
+/* App frame */
+.app { flex:1; display:grid; grid-template-columns: 224px 1fr; min-height:0; }
+.side { background: var(--side); border-right:1px solid var(--line); padding:16px 12px; display:flex; flex-direction:column; gap:2px; overflow:auto; }
+.brand { font-weight:700; font-size:17px; letter-spacing:.14em; padding:4px 10px 2px; }
+.project { color:var(--muted); font-size:12px; padding:0 10px 14px; }
+.nav-label { font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); padding:14px 10px 6px; }
+.nav { display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:var(--radius); color:var(--text); width:100%; text-align:left; }
+.nav:hover { background: var(--surface2); }
+.nav.active { background: var(--accent-soft); color: var(--accent); font-weight:600; }
+.nav .ic { width:18px; text-align:center; opacity:.9; }
+.nav .badge { margin-left:auto; background:var(--accent); color:var(--accent-ink); font-size:11px; padding:0 7px; border-radius:99px; }
+.spacer { flex:1; }
+.main { min-width:0; min-height:0; display:flex; flex-direction:column; }
+.screen { display:none; flex:1; min-height:0; }
+.screen.on { display:flex; }
+
+/* Shared bits */
+.chip { display:inline-flex; align-items:center; gap:6px; padding:2px 10px; border-radius:99px; background:var(--surface2); color:var(--muted); font-size:12px; border:1px solid var(--line); }
+.chip.accent { background:var(--accent-soft); color:var(--accent); border-color:transparent; }
+.btn { padding:7px 14px; border-radius:var(--radius); background:var(--accent); color:var(--accent-ink); font-weight:600; }
+.btn.ghost { background:transparent; color:var(--text); border:1px solid var(--line); font-weight:500; }
+.muted { color:var(--muted); }
+.avatar { width:34px; height:34px; border-radius:50%; display:grid; place-items:center; background:var(--accent-soft); color:var(--accent); font-weight:700; flex:none; }
+body[data-amb="focus"] .avatar { border-radius:var(--radius); }
+
+/* ---------- Bible ---------- */
+.bible { width:100%; display:grid; grid-template-columns: 300px 1fr 280px; }
+.list { border-right:1px solid var(--line); padding:18px 14px; overflow:auto; display:flex; flex-direction:column; gap:4px; }
+.search { padding:9px 12px; border-radius:var(--radius); background:var(--surface2); border:1px solid var(--line); color:var(--muted); margin-bottom:10px; }
+.group { font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); padding:12px 8px 4px; display:flex; justify-content:space-between; }
+.item { display:flex; gap:10px; align-items:center; padding:8px; border-radius:var(--radius); cursor:pointer; }
+.item:hover { background:var(--surface2); }
+.item.sel { background:var(--surface); box-shadow:var(--shadow); }
+.item .t { font-weight:600; }
+.item .s { font-size:12px; color:var(--muted); }
+.sheet { padding:34px 44px; overflow:auto; }
+.sheet .kind { color:var(--accent); font-size:12px; letter-spacing:.12em; text-transform:uppercase; font-weight:700; }
+.sheet h1 { font-family:var(--font-text); font-size:38px; line-height:1.15; margin:6px 0 10px; font-weight:700; }
+.tags { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:26px; }
+.fields { display:grid; grid-template-columns: 1fr 1fr; gap:14px; margin-bottom:26px; }
+.field { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:12px 14px; }
+.field label { display:block; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin-bottom:3px; }
+.notes { font-family:var(--font-text); font-size:16px; line-height:1.75; max-width:62ch; }
+.notes p + p { margin-top:12px; }
+.rail { border-left:1px solid var(--line); padding:20px 18px; overflow:auto; background:var(--side); }
+.rail h3 { font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin:0 0 10px; font-weight:600; }
+.link { display:flex; gap:10px; align-items:center; padding:8px 10px; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); margin-bottom:8px; }
+.link .rel { font-size:11px; color:var(--muted); }
+.mini-map { height:140px; border-radius:var(--radius); background:var(--surface); border:1px solid var(--line); position:relative; margin-bottom:22px; overflow:hidden; }
+.mini-map i { position:absolute; width:12px; height:12px; border-radius:50%; background:var(--accent); }
+.mini-map u { position:absolute; height:2px; background:var(--line); transform-origin:left; }
+
+/* ---------- Editor ---------- */
+.editor { width:100%; display:grid; grid-template-columns: 1fr 260px; min-height:0; }
+.page-wrap { display:flex; flex-direction:column; min-height:0; }
+.toolbar { display:flex; gap:4px; align-items:center; padding:10px 20px; border-bottom:1px solid var(--line); background:var(--bg); }
+.toolbar .tb { padding:5px 10px; border-radius:var(--radius); color:var(--muted); }
+.toolbar .tb:hover, .toolbar .tb.on { background:var(--surface2); color:var(--text); }
+.toolbar .sep { width:1px; height:18px; background:var(--line); margin:0 8px; }
+.scroll { flex:1; overflow:auto; padding:48px 20px; display:flex; justify-content:center; }
+.page { width:100%; max-width:700px; font-family:var(--font-text); font-size:18px; line-height:1.85; }
+.page .ch { font-family:var(--font-ui); font-size:12px; letter-spacing:.16em; text-transform:uppercase; color:var(--accent); font-weight:700; }
+.page h1 { font-size:34px; line-height:1.2; margin:6px 0 28px; }
+.page p { margin-bottom:1.1em; text-indent:1.4em; }
+.page p.first { text-indent:0; }
+.page mark { background:var(--accent-soft); color:inherit; border-radius:3px; padding:0 2px; border-bottom:2px solid var(--accent); }
+.caret { display:inline-block; width:2px; height:1.1em; background:var(--accent); vertical-align:text-bottom; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity:0; } }
+.status { display:flex; gap:18px; align-items:center; padding:8px 20px; border-top:1px solid var(--line); color:var(--muted); font-size:12px; background:var(--bg); }
+.bar { flex:1; max-width:220px; height:6px; border-radius:99px; background:var(--surface2); overflow:hidden; }
+.bar i { display:block; height:100%; width:62%; background:var(--accent); }
+.outline { border-left:1px solid var(--line); background:var(--side); padding:20px 14px; overflow:auto; }
+.outline h3 { font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin:0 0 10px 6px; font-weight:600; }
+.ol { padding:8px 10px; border-radius:var(--radius); display:flex; justify-content:space-between; gap:8px; }
+.ol.cur { background:var(--accent-soft); color:var(--accent); font-weight:600; }
+.ol small { color:var(--muted); font-weight:400; }
+.ol-group { margin:14px 6px 6px; font-size:12px; color:var(--muted); }
+
+/* ---------- Ambiance-specific layout tweaks ---------- */
+/* Editorial: no side-rail borders, softer page look */
+body[data-amb="editorial"] .page { font-size:19px; }
+body[data-amb="editorial"] .brand { font-family:Georgia, serif; font-style:italic; letter-spacing:.02em; font-size:22px; }
+/* Minimal: icon-first, thinner nav */
+body[data-amb="minimal"] .nav { padding:6px 10px; }
+body[data-amb="minimal"] .sheet h1 { font-family:var(--font-ui); letter-spacing:-.02em; }
+body[data-amb="minimal"] .page h1 { font-family:var(--font-ui); letter-spacing:-.02em; }
+/* Focus: hide side chrome in editor, monospace UI */
+body[data-amb="focus"] { font-size:13px; }
+body[data-amb="focus"] .outline, body[data-amb="focus"] .toolbar { opacity:.55; transition:opacity .2s; }
+body[data-amb="focus"] .outline:hover, body[data-amb="focus"] .toolbar:hover { opacity:1; }
+body[data-amb="focus"] .brand { letter-spacing:.3em; }
+body[data-amb="focus"] .page { max-width:640px; }
+/* Atelier: cards, colours */
+body[data-amb="atelier"] .nav.active { background:var(--accent); color:var(--accent-ink); }
+body[data-amb="atelier"] .item.sel { outline:2px solid var(--accent); }
+body[data-amb="atelier"] .field { box-shadow:var(--shadow); border:0; }
+body[data-amb="atelier"] .link { box-shadow:var(--shadow); border:0; }
+body[data-amb="atelier"] .avatar { background:var(--accent); color:var(--accent-ink); }
+body[data-amb="atelier"] .item:nth-child(3n+2) .avatar { background:#ffb347; color:#3a2200; }
+body[data-amb="atelier"] .item:nth-child(3n) .avatar { background:#5cc8ff; color:#00293d; }
+body[data-amb="atelier"] .sheet h1 { font-size:42px; }
+</style>
+</head>
+<body data-amb="editorial" data-theme="light">
+
+<div class="proto">
+  <div class="grp"><b>Ambiance</b>
+    <button data-set="amb" data-v="editorial">1 Éditorial</button>
+    <button data-set="amb" data-v="minimal">2 Minimal</button>
+    <button data-set="amb" data-v="focus">3 Concentré</button>
+    <button data-set="amb" data-v="atelier">4 Atelier</button>
+  </div>
+  <div class="grp"><b>Thème</b>
+    <button data-set="theme" data-v="light">Clair</button>
+    <button data-set="theme" data-v="dark">Sombre</button>
+  </div>
+  <div class="grp"><b>Écran</b>
+    <button data-set="screen" data-v="bible">Bible</button>
+    <button data-set="screen" data-v="editor">Éditeur</button>
+  </div>
+  <span style="opacity:.5">Raccourcis : 1-4 ambiance, T thème, B/E écran</span>
+</div>
+
+<div class="app">
+  <aside class="side">
+    <div class="brand">WYON</div>
+    <div class="project">Les Marées de Cendre</div>
+    <button class="nav"><span class="ic">⌂</span>Accueil du projet</button>
+    <button class="nav"><span class="ic">✉</span>Boîte de réception<span class="badge">3</span></button>
+    <div class="nav-label">Créer</div>
+    <button class="nav" id="nav-bible" data-go="bible"><span class="ic">❖</span>Bible</button>
+    <button class="nav"><span class="ic">☰</span>Plan</button>
+    <button class="nav" id="nav-editor" data-go="editor"><span class="ic">✎</span>Écriture</button>
+    <div class="nav-label">Suivre</div>
+    <button class="nav"><span class="ic">◔</span>Progression</button>
+    <button class="nav"><span class="ic">⎘</span>Versions</button>
+    <button class="nav"><span class="ic">✓</span>Cohérence</button>
+    <button class="nav"><span class="ic">💬</span>Retours</button>
+    <div class="spacer"></div>
+    <button class="nav"><span class="ic">⇪</span>Export</button>
+    <button class="nav"><span class="ic">⚙</span>Réglages</button>
+  </aside>
+
+  <main class="main">
+    <!-- BIBLE -->
+    <section class="screen" id="screen-bible">
+      <div class="bible">
+        <div class="list">
+          <div class="search">Rechercher une fiche…</div>
+          <div class="group"><span>Personnages</span><span>4</span></div>
+          <div class="item sel"><div class="avatar">É</div><div><div class="t">Élise Marrec</div><div class="s">Protagoniste · 34 ans</div></div></div>
+          <div class="item"><div class="avatar">T</div><div><div class="t">Tomas Keller</div><div class="s">Capitaine du port</div></div></div>
+          <div class="item"><div class="avatar">A</div><div><div class="t">Aveline</div><div class="s">Sœur disparue</div></div></div>
+          <div class="item"><div class="avatar">M</div><div><div class="t">Mère Odile</div><div class="s">Gardienne du phare</div></div></div>
+          <div class="group"><span>Lieux</span><span>3</span></div>
+          <div class="item"><div class="avatar">⚓</div><div><div class="t">Port de Kerlaz</div><div class="s">Ville côtière</div></div></div>
+          <div class="item"><div class="avatar">♜</div><div><div class="t">Phare des Cendres</div><div class="s">Île de Sein</div></div></div>
+          <div class="group"><span>Objets</span><span>2</span></div>
+          <div class="item"><div class="avatar">✦</div><div><div class="t">Le sextant brisé</div><div class="s">Héritage</div></div></div>
+        </div>
+
+        <div class="sheet">
+          <div class="kind">Personnage</div>
+          <h1>Élise Marrec</h1>
+          <div class="tags"><span class="chip accent">Protagoniste</span><span class="chip">Cartographe</span><span class="chip">Chapitres 1 à 24</span></div>
+          <div class="fields">
+            <div class="field"><label>Âge</label>34 ans</div>
+            <div class="field"><label>Origine</label>Kerlaz, Bretagne</div>
+            <div class="field"><label>Désir</label>Retrouver sa sœur Aveline</div>
+            <div class="field"><label>Peur</label>La mer, depuis l'enfance</div>
+          </div>
+          <div class="notes">
+            <p>Élise est revenue à Kerlaz après dix ans d'absence, un tube de cartes marines sous le bras et un silence qu'elle n'explique à personne. Elle connaît chaque récif de la côte, sauf celui qui a pris sa sœur.</p>
+            <p>Pragmatique en surface, elle cache une obstination presque douloureuse. Le sextant de leur père, brisé le soir de la disparition, ne la quitte jamais.</p>
+          </div>
+        </div>
+
+        <aside class="rail">
+          <h3>Carte des liens</h3>
+          <div class="mini-map">
+            <u style="left:60px;top:70px;width:90px;transform:rotate(-20deg)"></u>
+            <u style="left:60px;top:70px;width:80px;transform:rotate(30deg)"></u>
+            <u style="left:60px;top:70px;width:150px;transform:rotate(5deg)"></u>
+            <i style="left:54px;top:64px;width:18px;height:18px"></i>
+            <i style="left:144px;top:36px"></i><i style="left:134px;top:96px"></i><i style="left:210px;top:72px"></i>
+          </div>
+          <h3>Liens</h3>
+          <div class="link"><div class="avatar">A</div><div><div>Aveline</div><div class="rel">sœur de</div></div></div>
+          <div class="link"><div class="avatar">T</div><div><div>Tomas Keller</div><div class="rel">méfiance envers</div></div></div>
+          <div class="link"><div class="avatar">✦</div><div><div>Le sextant brisé</div><div class="rel">possède</div></div></div>
+          <h3 style="margin-top:22px">Apparitions</h3>
+          <div class="muted">Ch. 1, 3, 4, 7, 12 et 19 autres</div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- EDITOR -->
+    <section class="screen" id="screen-editor">
+      <div class="editor">
+        <div class="page-wrap">
+          <div class="toolbar">
+            <button class="tb on"><b>G</b></button><button class="tb"><i>I</i></button><button class="tb"><u>S</u></button>
+            <span class="sep"></span>
+            <button class="tb">Titre</button><button class="tb">Citation</button><button class="tb">Note</button>
+            <span class="sep"></span>
+            <button class="tb">Typographie FR</button>
+            <span class="spacer"></span>
+            <span class="muted" style="font-size:12px">Enregistré à l'instant</span>
+          </div>
+          <div class="scroll">
+            <article class="page">
+              <div class="ch">Chapitre 7</div>
+              <h1>Le phare des Cendres</h1>
+              <p class="first">Le vent avait tourné pendant la nuit, et Élise sut avant même d'ouvrir les yeux que la brume ne se lèverait pas. Elle resta un moment immobile, écoutant le bruit sourd de la mer contre les rochers, ce battement qu'elle avait cru oublier.</p>
+              <p>Sur la table, le <mark>sextant brisé</mark> luisait faiblement. Elle n'osait plus le toucher depuis que Tomas lui avait parlé de l'île. « On n'y va pas par hasard », avait-il dit, et son regard avait glissé vers la fenêtre comme si le phare pouvait l'entendre.</p>
+              <p>Elle enfila son manteau, glissa les cartes dans son sac et sortit sans bruit. Dehors, le quai dormait encore. Seule une lampe, au bout de la jetée, tremblait dans la brume comme un souvenir<span class="caret"></span></p>
+            </article>
+          </div>
+          <div class="status">
+            <span>1 482 mots</span><span>Chapitre 7 / 24</span>
+            <div class="bar"><i></i></div><span>Objectif du jour : 620 / 1 000</span>
+          </div>
+        </div>
+        <aside class="outline">
+          <h3>Plan</h3>
+          <div class="ol-group">Partie I · L'arrivée</div>
+          <div class="ol"><span>5 · Le quai</span><small>2,1k</small></div>
+          <div class="ol"><span>6 · La lettre</span><small>1,8k</small></div>
+          <div class="ol cur"><span>7 · Le phare des Cendres</span><small>1,5k</small></div>
+          <div class="ol"><span>8 · Mère Odile</span><small>0</small></div>
+          <div class="ol-group">Partie II · La traversée</div>
+          <div class="ol"><span>9 · Marée haute</span><small>0</small></div>
+          <div class="ol"><span>10 · Les cartes</span><small>0</small></div>
+        </aside>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+const body = document.body;
+const state = { amb:'editorial', theme:'light', screen:'bible' };
+function apply() {
+  body.dataset.amb = state.amb; body.dataset.theme = state.theme;
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === 'screen-' + state.screen));
+  document.querySelectorAll('.proto button').forEach(b => b.classList.toggle('on', state[b.dataset.set] === b.dataset.v));
+  document.getElementById('nav-bible').classList.toggle('active', state.screen === 'bible');
+  document.getElementById('nav-editor').classList.toggle('active', state.screen === 'editor');
+  location.hash = `${state.amb}-${state.theme}-${state.screen}`;
+}
+document.querySelectorAll('.proto button').forEach(b => b.onclick = () => { state[b.dataset.set] = b.dataset.v; apply(); });
+document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { state.screen = b.dataset.go; apply(); });
+const amb = ['editorial','minimal','focus','atelier'];
+addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if ('1234'.includes(e.key)) state.amb = amb[+e.key - 1];
+  else if (e.key === 't') state.theme = state.theme === 'light' ? 'dark' : 'light';
+  else if (e.key === 'b') state.screen = 'bible';
+  else if (e.key === 'e') state.screen = 'editor';
+  else return;
+  apply();
+});
+const h = location.hash.slice(1).split('-');
+if (h.length === 3 && amb.includes(h[0])) { [state.amb, state.theme, state.screen] = h; }
+apply();
+</script>
+</body>
+</html>

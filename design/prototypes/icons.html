@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>WYON - pistes d'icône</title>
+<style>
+  body { margin:0; font:15px/1.5 Inter, system-ui, sans-serif; background:#f7f2e7; color:#2e2616; padding:32px; }
+  h1 { margin:0 0 4px; font-size:26px; letter-spacing:-.02em; }
+  p.lead { margin:0 0 28px; color:#6f6140; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(330px,1fr)); gap:20px; }
+  .card { background:#fffcf4; border:1px solid #e6d9b8; border-radius:14px; padding:20px; }
+  .card h2 { margin:14px 0 4px; font-size:17px; }
+  .card p { margin:0; color:#6f6140; font-size:14px; }
+  .big { display:flex; justify-content:center; }
+  .big svg { width:200px; height:200px; filter:drop-shadow(0 8px 16px #5a3d0a33); }
+  .small { display:flex; gap:14px; align-items:center; justify-content:center; padding:12px; margin-top:14px; border-radius:10px; }
+  .small.l { background:#f7f2e7; } .small.d { background:#1d1a12; }
+  .small svg { width:64px; height:64px; } .small svg.s2 { width:32px; height:32px; } .small svg.s3 { width:20px; height:20px; }
+</style>
+</head>
+<body>
+<h1>Pistes d'icône</h1>
+<p class="lead">Même base (carré arrondi couleur miel) pour toutes, seul le symbole change. Chaque carte montre l'icône en grand puis en 64, 32 et 20 px, sur fond clair et sombre.</p>
+<div class="grid" id="grid"></div>
+
+<script>
+const BASE = (inner, id) => `
+<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+  <defs><linearGradient id="g${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0bf4a"/><stop offset="1" stop-color="#b07410"/></linearGradient></defs>
+  <rect x="64" y="64" width="896" height="896" rx="208" fill="url(#g${id})"/>
+  ${inner}
+</svg>`;
+const CREAM = '#fffaf0', DARK = '#4a2f06';
+
+const concepts = [
+  { name: 'A. La plume (bec de plume)', text: "Un bec de plume stylisé : l'outil de l'écrivain, lisible tout de suite, même en petit.",
+    svg: `<path d="M512 190 C 610 330 710 470 710 610 C 710 700 640 770 512 850 C 384 770 314 700 314 610 C 314 470 414 330 512 190 Z" fill="${CREAM}"/>
+          <line x1="512" y1="500" x2="512" y2="780" stroke="${DARK}" stroke-width="30" stroke-linecap="round"/>
+          <circle cx="512" cy="470" r="46" fill="${DARK}"/>` },
+  { name: 'B. W + curseur de texte', text: "Le W suivi du curseur clignotant d'un éditeur de texte : on écrit ici et maintenant.",
+    svg: `<path d="M150 330 L262 724 L398 440 L534 724 L646 330" fill="none" stroke="${CREAM}" stroke-width="84" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="746" y="292" width="48" height="460" rx="24" fill="${CREAM}"/>` },
+  { name: 'C. Livre ouvert', text: "Un livre ouvert avec des lignes de texte : le roman en cours, sans cliché de plume.",
+    svg: `<path d="M512 300 C 420 250 300 250 190 290 L190 740 C 300 700 420 700 512 750 Z" fill="${CREAM}"/>
+          <path d="M512 300 C 604 250 724 250 834 290 L834 740 C 724 700 604 700 512 750 Z" fill="${CREAM}" opacity=".88"/>
+          <g stroke="#b07410" stroke-width="22" stroke-linecap="round" opacity=".85">
+            <line x1="260" y1="390" x2="440" y2="404"/><line x1="260" y1="470" x2="440" y2="484"/><line x1="260" y1="550" x2="440" y2="564"/>
+            <line x1="584" y1="404" x2="764" y2="390"/><line x1="584" y1="484" x2="764" y2="470"/><line x1="584" y1="564" x2="700" y2="556"/>
+          </g>` },
+  { name: 'D. Goutte d\'encre avec W', text: "Une goutte d'encre qui porte la lettre W : le geste d'écrire et l'identité de l'app.",
+    svg: `<path d="M512 170 C 512 170 250 480 250 650 C 250 795 366 880 512 880 C 658 880 774 795 774 650 C 774 480 512 170 512 170 Z" fill="${CREAM}"/>
+          <path d="M392 570 L452 730 L512 628 L572 730 L632 570" fill="none" stroke="${DARK}" stroke-width="52" stroke-linecap="round" stroke-linejoin="round"/>` },
+  { name: 'E. Plume d\'oie', text: "Une plume d'oie : le côté classique de l'écriture, plus de caractère que le bec.",
+    svg: `<path d="M800 200 C 560 230 340 420 300 700 C 530 660 750 520 800 200 Z" fill="${CREAM}"/>
+          <line x1="300" y1="700" x2="220" y2="810" stroke="${CREAM}" stroke-width="30" stroke-linecap="round"/>
+          <path d="M800 200 C 640 360 480 520 330 690" fill="none" stroke="#b07410" stroke-width="18" stroke-linecap="round" opacity=".8"/>` },
+  { name: 'F. W en deux pages', text: "Deux pages pliées dont les plis dessinent un W : le W sans lettre dessinée, plus graphique.",
+    svg: `<path d="M170 300 L330 760 L430 480 L430 300 Z" fill="${CREAM}" opacity=".7"/>
+          <path d="M330 760 L430 480 L512 640 L594 480 L694 760 L854 300 L594 300 L512 460 L430 300 L170 300 Z" fill="${CREAM}" opacity="0"/>
+          <path d="M150 300 L330 760 L512 420 L694 760 L874 300 L760 300 L694 540 L560 300 L464 300 L330 540 L264 300 Z" fill="${CREAM}"/>` },
+];
+
+const grid = document.getElementById('grid');
+concepts.forEach((c, i) => {
+  const s = (cls) => BASE(c.svg, i + cls).replace('<svg ', `<svg class="${cls}" `);
+  grid.insertAdjacentHTML('beforeend', `
+    <div class="card">
+      <div class="big">${BASE(c.svg, i + 'big')}</div>
+      <h2>${c.name}</h2><p>${c.text}</p>
+      <div class="small l">${s('s1')}${s('s2')}${s('s3')}</div>
+      <div class="small d">${s('s1')}${s('s2')}${s('s3')}</div>
+    </div>`);
+});
+</script>
+</body>
+</html>

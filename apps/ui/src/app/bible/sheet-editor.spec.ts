@@ -7,6 +7,9 @@ import { allByTestId, byTestId, fill, setupHarness } from '../../testing/harness
 import { SheetEditor } from './sheet-editor';
 
 const routes = [{ path: 'bible', children: [] }];
+const blur = (el: HTMLElement): void => {
+  el.querySelector('[data-testid="sheet-editor"]')!.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+};
 const wait = (ms = 25): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 async function render(title = 'Alice Martin') {
@@ -27,7 +30,8 @@ describe('SheetEditor', () => {
     expect(byTestId<HTMLSelectElement>(el, 'type').value).toBe('character');
     const names = allByTestId(el, 'type-fields').flatMap((f) => [...f.querySelectorAll('[data-testid^="field-"]')].map((e) => e.getAttribute('data-testid')));
     expect(names).toEqual(expect.arrayContaining(['field-identities', 'field-role', 'field-birthDate', 'field-voice']));
-    expect((byTestId(el, 'save') as HTMLButtonElement).disabled).toBe(true);
+    expect(el.querySelector('[data-testid="save"]')).toBeNull();
+    expect(byTestId(el, 'save-state').textContent).toContain('Saved');
   });
 
   it('shows another set of fields for another type', async () => {
@@ -40,10 +44,14 @@ describe('SheetEditor', () => {
     const { api, sheet, fixture, el } = await render();
     fill(byTestId(el, 'title'), 'Alice M.');
     fill(el.querySelector('[data-testid="field-role"] textarea')!, 'Narrator');
-    fill(byTestId(el, 'tags'), 'hero, lead');
+    fill(byTestId(el, 'tags'), 'hero');
+    byTestId(el, 'tags').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await fixture.whenStable();
+    fill(byTestId(el, 'tags'), 'lead');
+    byTestId(el, 'tags').dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
     await fixture.whenStable();
     expect(byTestId(el, 'dirty')).toBeTruthy();
-    byTestId(el, 'save').click();
+    blur(el);
     await wait();
     await fixture.whenStable();
     const saved = await api.getSheet(sheet.id);
@@ -57,28 +65,48 @@ describe('SheetEditor', () => {
     const { api, sheet, fixture, el } = await render();
     fill(el.querySelector('[data-testid="field-role"] textarea')!, '');
     await fixture.whenStable();
-    byTestId(el, 'save').click();
+    blur(el);
     await wait();
     expect((await api.getSheet(sheet.id)).fields['role']).toBeUndefined();
   });
 
   it('refuses to save an invalid date and shows it in red on the field', async () => {
-    const { fixture, el } = await render();
+    const { api, sheet, fixture, el } = await render();
     fill(el.querySelector('[data-testid="field-birthDate"] input')!, 'yesterday');
     await fixture.whenStable();
     expect(byTestId(el, 'field-birthDate').classList.contains('invalid')).toBe(true);
     expect(byTestId(el, 'field-birthDate').textContent).toContain('Invalid value');
-    expect((byTestId(el, 'save') as HTMLButtonElement).disabled).toBe(true);
+    blur(el);
+    await wait();
+    expect((await api.getSheet(sheet.id)).fields['birthDate']).not.toBe('yesterday');
     fill(el.querySelector('[data-testid="field-birthDate"] input')!, '1985-03');
     await fixture.whenStable();
-    expect((byTestId(el, 'save') as HTMLButtonElement).disabled).toBe(false);
+    expect(el.querySelector('[data-testid="field-birthDate"].invalid')).toBeNull();
+  });
+
+  it('saves by itself after a pause in typing, without any action', async () => {
+    const { api, sheet, fixture, el } = await render();
+    fill(byTestId(el, 'title'), 'Auto saved');
+    await fixture.whenStable();
+    expect((await api.getSheet(sheet.id)).title).toBe('Alice Martin');
+    await wait(1800);
+    expect((await api.getSheet(sheet.id)).title).toBe('Auto saved');
+  }, 10000);
+
+  it('saves when the screen is left', async () => {
+    const { api, sheet, fixture, el } = await render();
+    fill(byTestId(el, 'title'), 'On leave');
+    await fixture.whenStable();
+    fixture.destroy();
+    await wait();
+    expect((await api.getSheet(sheet.id)).title).toBe('On leave');
   });
 
   it('changes the type, keeping the values', async () => {
     const { api, sheet, fixture, el } = await render();
     fill(byTestId(el, 'type'), 'idea', 'change');
     await fixture.whenStable();
-    byTestId(el, 'save').click();
+    blur(el);
     await wait();
     const saved = await api.getSheet(sheet.id);
     expect(saved.type).toBe('idea');
@@ -102,19 +130,19 @@ describe('SheetEditor', () => {
     const text = (await api.listTexts())[0]!;
     fill(byTestId(el, 'appearance-add'), text.id, 'change');
     await fixture.whenStable();
-    byTestId(el, 'save').click();
+    blur(el);
     await wait();
     await fixture.whenStable();
     expect((await api.getSheet(sheet.id)).appearances).toEqual([{ text: text.id, planned: true }]);
     byTestId(el, 'appearance-planned').click();
     await fixture.whenStable();
-    byTestId(el, 'save').click();
+    blur(el);
     await wait();
     expect((await api.getSheet(sheet.id)).appearances).toEqual([{ text: text.id }]);
     await fixture.whenStable();
     byTestId(el, 'appearance-remove').click();
     await fixture.whenStable();
-    byTestId(el, 'save').click();
+    blur(el);
     await wait();
     expect((await api.getSheet(sheet.id)).appearances).toEqual([]);
   });

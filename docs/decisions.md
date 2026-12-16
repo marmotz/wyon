@@ -113,6 +113,7 @@ Journal des décisions fonctionnelles validées.
 | D95 | Fin de la phase fonctionnelle : synthèse dans [synthesis.md](synthesis.md) ; la phase technique suivra, découlant des besoins | Discussion 18 |
 | D96 | La synchronisation passe par un **serveur géré par WYON** (compte, connexion simple), **optionnel** : un auteur seul ou qui préfère ses propres outils n'en a pas besoin. Un abonnement est une piste, pas une décision. Précise D21 et D27 : c'est un service de synchronisation, sans interface web | Technique 10 |
 | D97 | Le serveur est un **service payant (SaaS) opéré par WYON** : pas d'auto-hébergement, protocole non publié ni documenté publiquement. Les données y sont **chiffrées de bout en bout** : le serveur ne lit jamais les manuscrits. Précise D96 (l'abonnement paie le service, jamais l'accès aux données) | Technique 11 |
+| D98 | Interface : police **Inter** (embarquée) pour l'application et l'éditeur par défaut, 5 palettes de couleurs chaleureuses (Miel par défaut, Terracotta, Sauge, Prune, Rose poudré), chacune en clair et en sombre, au choix dans les réglages de l'application. Remplace Atkinson Hyperlegible Next comme défaut de D89 (toujours proposée) | Retour utilisateur sur l'UI |
 
 Note : dans les lignes D31, D33, D39, D41, D47, D53 et D62 ci-dessus, "scène" est le mot d'origine ; il se lit désormais "texte" (voir D67).
 

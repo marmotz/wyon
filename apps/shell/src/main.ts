@@ -2,6 +2,7 @@ import { AppService, type ExportFormat } from '@wyon/core';
 import * as exchange from '@wyon/exchange';
 import { BrowserWindow, app, dialog, ipcMain } from 'electron';
 import { join } from 'node:path';
+import { devServerUrl, isDevNavigation } from './dev-url';
 import { createFsStore } from './fs-store';
 import { createLanguagePackSource } from './language-source';
 import { registerProjectIpc, type Dialogs, type PdfRenderer } from './session';
@@ -10,6 +11,9 @@ function createWindow(): void {
   const window = new BrowserWindow({
     width: 1100,
     height: 760,
+    icon: join(__dirname, 'icon.png'),
+    // The menu bar stays hidden (Alt shows it); its accelerators keep working.
+    autoHideMenuBar: true,
     webPreferences: {
       preload: join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -19,8 +23,17 @@ function createWindow(): void {
   });
   // The interface never opens windows or leaves its own page.
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  window.webContents.on('will-navigate', (event) => event.preventDefault());
-  void window.loadFile(join(__dirname, 'ui', 'index.html'));
+  const devUrl = devServerUrl(process.env['WYON_DEV_URL'], app.isPackaged);
+  // Dev only: the dev server reloads the page by navigating to itself.
+  window.webContents.on('will-navigate', (event) => {
+    if (!isDevNavigation(event.url, devUrl)) event.preventDefault();
+  });
+  if (devUrl) {
+    // `npm run dev`: the interface comes from the Angular dev server (live reload).
+    void window.loadURL(devUrl);
+  } else {
+    void window.loadFile(join(__dirname, 'ui', 'index.html'));
+  }
 }
 
 const FILTERS: Record<ExportFormat, { name: string; extensions: string[] }[]> = {

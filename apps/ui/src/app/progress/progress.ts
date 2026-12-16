@@ -77,7 +77,7 @@ export function parseGoal(raw: string): number | null {
 
         <h2>{{ 'progress.goals' | transloco }}</h2>
         <p class="muted small">{{ 'progress.goals-hint' | transloco }}</p>
-        <form class="grid2" novalidate (submit)="$event.preventDefault(); saveGoals()" data-testid="goals-form">
+        <form class="grid2" novalidate (submit)="$event.preventDefault()" (focusout)="saveGoals()" data-testid="goals-form">
           <label class="field">
             <span>{{ 'progress.goal-daily' | transloco }}</span>
             <input type="number" min="1" [value]="draft().daily" (input)="edit('daily', $event)" data-testid="goal-daily" />
@@ -97,9 +97,6 @@ export function parseGoal(raw: string): number | null {
           <div class="field">
             <label class="row"><input type="checkbox" [checked]="draft().counter" (change)="toggle('counter', $event)" data-testid="show-counter" /> {{ 'progress.show-counter' | transloco }}</label>
             <label class="row"><input type="checkbox" [checked]="draft().streak" (change)="toggle('streak', $event)" data-testid="show-streak" /> {{ 'progress.show-streak' | transloco }}</label>
-          </div>
-          <div class="row">
-            <button type="submit" class="btn primary" data-testid="goals-save">{{ 'progress.goals-save' | transloco }}</button>
           </div>
         </form>
         @if (invalid()) {
@@ -250,6 +247,7 @@ export class Progress {
   protected toggle(key: 'counter' | 'streak', event: Event): void {
     const checked = (event.target as HTMLInputElement).checked;
     this.draft.update((d) => ({ ...d, [key]: checked }));
+    void this.saveGoals();
   }
 
   protected async saveGoals(): Promise<void> {

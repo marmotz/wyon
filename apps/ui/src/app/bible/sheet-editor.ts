@@ -20,29 +20,38 @@ import { BibleStore } from './bible-store';
 import { FieldEditor } from './field-editor';
 import { cleanFieldValue, sameValue } from './field-format';
 import { LinksEditor } from './links-editor';
+import { TagsInput } from './tags-input';
 
 /**
  * Form of one sheet: common fields, the fields suggested by its type (all optional, D10), appearances and
  * links. Problems found by the consistency check are shown on the field they concern.
  */
+const AUTOSAVE_MS = 1500;
+
 @Component({
   selector: 'wyon-sheet-editor',
-  imports: [RouterLink, TranslocoPipe, FieldEditor, LinksEditor],
+  imports: [RouterLink, TranslocoPipe, FieldEditor, LinksEditor, TagsInput],
   template: `
-    <section class="page" data-testid="sheet-editor">
+    <section class="sheet-detail" data-testid="sheet-editor" (focusout)="flush()">
       @if (original(); as sheet) {
-        <div class="row wrap">
-          <a routerLink="/bible">&larr; {{ 'nav.bible' | transloco }}</a>
-          <span class="grow"></span>
+        <header class="detail-head">
+        <input type="text" class="title-input" [attr.aria-label]="'sheet.title' | transloco" [placeholder]="'sheet.untitled' | transloco" [value]="title()" (input)="title.set(value($event))" data-testid="title" />
+        <div class="row wrap detail-bar">
+          <span class="kind grow">{{ knownType() ? ('sheet.type.' + type() | transloco) : type() }}</span>
           <button type="button" class="btn" (click)="panel.open(sheet.id)" data-testid="open-in-panel">{{ 'sheet.open-in-panel' | transloco }}</button>
-          <button type="button" class="btn primary" [disabled]="!dirty() || hasErrors()" (click)="save()" data-testid="save">
-            {{ 'sheet.save' | transloco }} <kbd>{{ shortcut() }}</kbd>
-          </button>
+          <span class="muted small save-state" aria-live="polite" data-testid="save-state">
+            @if (saving()) {
+              {{ 'sheet.saving' | transloco }}
+            } @else if (dirty()) {
+              <span data-testid="dirty">{{ 'sheet.unsaved' | transloco }}</span>
+            } @else {
+              {{ 'sheet.saved' | transloco }}
+            }
+          </span>
         </div>
 
-        @if (dirty()) {
-          <p class="muted small" data-testid="dirty">{{ 'sheet.unsaved' | transloco }}</p>
-        }
+        </header>
+        <div class="detail-body">
 
         @if (sheetProblems().length) {
           <ul class="plain banner warn column" role="alert" data-testid="sheet-problems">
@@ -52,11 +61,7 @@ import { LinksEditor } from './links-editor';
           </ul>
         }
 
-        <div class="grid2">
-          <label class="field">
-            <span>{{ 'sheet.title' | transloco }}</span>
-            <input type="text" [value]="title()" (input)="title.set(value($event))" data-testid="title" />
-          </label>
+        <div class="grid2 meta">
           <label class="field">
             <span>{{ 'sheet.type-label' | transloco }}</span>
             <select (change)="type.set(value($event))" data-testid="type">
@@ -77,10 +82,10 @@ import { LinksEditor } from './links-editor';
               }
             </select>
           </label>
-          <label class="field">
+          <div class="field">
             <span>{{ 'sheet.tags' | transloco }}</span>
-            <input type="text" [value]="tags()" [placeholder]="'sheet.tags-hint' | transloco" (input)="tags.set(value($event))" data-testid="tags" />
-          </label>
+            <wyon-tags-input [tags]="tagList()" [suggestions]="allTags()" (tagsChange)="tags.set($event.join(', '))" />
+          </div>
         </div>
 
         <div class="fields" data-testid="type-fields">
@@ -141,6 +146,7 @@ import { LinksEditor } from './links-editor';
             <button type="button" class="btn danger" (click)="confirmDelete.set(true)" data-testid="delete">{{ 'sheet.delete' | transloco }}</button>
           }
         </div>
+        </div>
       } @else if (missing()) {
         <p class="muted" data-testid="sheet-missing">{{ 'sheet.missing' | transloco }}</p>
         <a routerLink="/bible">{{ 'nav.bible' | transloco }}</a>
@@ -164,6 +170,8 @@ export class SheetEditor {
   protected readonly original = signal<Sheet | null>(null);
   protected readonly missing = signal(false);
   protected readonly confirmDelete = signal(false);
+  protected readonly saving = signal(false);
+  private timer: ReturnType<typeof setTimeout> | undefined;
 
   protected readonly title = signal('');
   protected readonly type = signal<string>('idea');
@@ -214,6 +222,25 @@ export class SheetEditor {
       const id = this.id();
       untracked(() => void this.load(id));
     });
+    // Autosave: a pause in typing saves; leaving a field (focusout) and leaving the screen save at once.
+    effect(() => {
+      const pending = this.patch() !== null && !this.hasErrors();
+      untracked(() => {
+        clearTimeout(this.timer);
+        if (pending) {
+          this.timer = setTimeout(() => void this.save(), AUTOSAVE_MS);
+        }
+      });
+    });
+    // Another editor of the same sheet (the panel, the page) saved: follow it unless this one has pending edits.
+    effect(() => {
+      const cached = this.store.details()[this.id()];
+      untracked(() => {
+        if (cached && cached !== this.original() && !this.dirty()) {
+          this.adopt(cached);
+        }
+      });
+    });
     const dispose = this.registry.register({
       id: 'sheet.save',
       labelKey: 'cmd.sheet.save',
@@ -222,11 +249,17 @@ export class SheetEditor {
       enabled: () => this.dirty() && !this.hasErrors(),
       run: () => this.save(),
     });
-    inject(DestroyRef).onDestroy(dispose);
+    inject(DestroyRef).onDestroy(() => {
+      dispose();
+      clearTimeout(this.timer);
+      void this.save();
+    });
   }
 
-  protected shortcut(): string {
-    return this.registry.shortcutOf('sheet.save') ?? '';
+  /** Saves now what is pending (field left, screen left, Mod+S). */
+  protected flush(): void {
+    clearTimeout(this.timer);
+    void this.save();
   }
 
   protected value(event: Event): string {
@@ -264,14 +297,23 @@ export class SheetEditor {
   }
 
   async save(): Promise<void> {
+    clearTimeout(this.timer);
     const patch = this.patch();
-    if (patch === null || this.hasErrors()) {
+    if (patch === null || this.hasErrors() || this.saving()) {
       return;
     }
-    const sheet = await this.store.update(this.id(), patch);
-    if (sheet) {
-      this.adopt(sheet);
-      await this.project.recheck();
+    const id = this.id();
+    this.saving.set(true);
+    try {
+      const sheet = await this.store.update(id, patch);
+      if (sheet && this.id() === id) {
+        this.adopt(sheet);
+      }
+      if (sheet) {
+        await this.project.recheck();
+      }
+    } finally {
+      this.saving.set(false);
     }
   }
 
@@ -311,7 +353,9 @@ export class SheetEditor {
     this.appearances.set(sheet.appearances);
   }
 
-  private tagList(): string[] {
+  protected readonly allTags = computed(() => [...new Set(this.store.sheets().flatMap((t) => t.tags))].sort());
+
+  protected tagList(): string[] {
     return this.tags().split(',').map((t) => t.trim()).filter((t) => t !== '');
   }
 

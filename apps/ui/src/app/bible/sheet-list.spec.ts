@@ -19,9 +19,11 @@ async function render(inputs: Record<string, unknown> = {}) {
 const titles = (el: HTMLElement): string[] => allByTestId(el, 'sheet-row').map((r) => r.querySelector('a')!.textContent!.trim());
 
 describe('SheetList', () => {
-  it('lists every sheet by title with its type chip and counts', async () => {
+  it('lists every sheet under its type, alphabetically inside each type, with the counts', async () => {
     const { el } = await render();
-    expect(titles(el)).toEqual(['A storm that never ends', 'Alice Martin', 'Brindemer', 'Robert Machin']);
+    expect(titles(el)).toEqual(['Alice Martin', 'Robert Machin', 'Brindemer', 'A storm that never ends']);
+    expect([...el.querySelectorAll('.group-title')].map((h) => h.lastElementChild!.textContent)).toEqual(['2', '1', '1']);
+    expect(allByTestId(el, 'sheet-row')[0]!.querySelector('.avatar')!.textContent!.trim()).toBe('A');
     expect(byTestId(el, 'sheet-count').textContent).toContain('4 sheets');
     expect(byTestId(el, 'filter-character').textContent).toContain('(2)');
   });

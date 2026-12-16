@@ -38,8 +38,15 @@ import { SheetPanelService, type PanelEntry } from './sheet-panel.service';
       @if (!entry().collapsed) {
         @if (sheet(); as s) {
           <div class="sheet-card-body">
-            @if (s.status) {
-              <p class="small"><span class="chip">{{ s.status }}</span></p>
+            @if (s.status || s.tags.length) {
+              <p class="small chips">
+                @if (s.status) {
+                  <span class="chip" data-testid="card-status">{{ s.status }}</span>
+                }
+                @for (t of s.tags; track t) {
+                  <span class="chip tag">{{ t }}</span>
+                }
+              </p>
             }
             <dl>
               @for (f of fields(); track f.def.name) {
@@ -63,6 +70,9 @@ import { SheetPanelService, type PanelEntry } from './sheet-panel.service';
                   </li>
                 }
               </ul>
+            }
+            @if (s.appearances.length) {
+              <p class="muted small">{{ 'sheet.appearances' | transloco }}: {{ appearanceTitles(s) }}</p>
             }
             <a class="small" [routerLink]="['/bible/sheets', s.id]">{{ 'panel.edit' | transloco }}</a>
           </div>
@@ -98,6 +108,10 @@ export class SheetCard {
         });
       }
     });
+  }
+
+  protected appearanceTitles(s: Sheet): string {
+    return s.appearances.map((a) => this.bible.texts().find((t) => t.id === a.text)?.title || a.text).join(', ');
   }
 
   protected titleOf(id: string): string {

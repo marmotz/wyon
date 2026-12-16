@@ -69,7 +69,7 @@ interface ListItem {
 
         <div>
           @if (draft(); as d) {
-            <form class="box" (submit)="$event.preventDefault(); save()" data-testid="profile-form">
+            <form class="box" (submit)="$event.preventDefault()" (focusout)="autosave()" data-testid="profile-form">
               <h2>{{ title() }}</h2>
               @if (readOnly()) {
                 <p class="banner" data-testid="readonly-note">{{ 'typo.readonly' | transloco }}</p>
@@ -121,7 +121,6 @@ interface ListItem {
               </div>
 
               <div class="row wrap">
-                <button type="submit" class="btn primary" [disabled]="readOnly()" data-testid="profile-save">{{ saveLabel() | transloco }}</button>
                 <button type="button" class="btn" (click)="duplicate()" data-testid="profile-duplicate">{{ 'typo.duplicate' | transloco }}</button>
                 @if (project.isOpen() && origin() !== 'project') {
                   <button type="button" class="btn" (click)="useInProject()" data-testid="profile-use">{{ 'typo.use-in-project' | transloco }}</button>
@@ -186,7 +185,7 @@ export class Typography {
     const key = { starter: 'typo.title-starter', global: 'typo.title-global', project: 'typo.title-project', new: 'typo.title-new' }[this.origin() ?? 'new'];
     return this.transloco.translate(key);
   });
-  protected readonly saveLabel = computed(() => (this.origin() === 'project' ? 'typo.save-project' : 'typo.save'));
+  private dirty = false;
 
   constructor() {
     effect(() => {
@@ -209,6 +208,7 @@ export class Typography {
     this.origin.set(item.origin);
     this.selectedKey.set(item.key);
     this.draft.set(structuredClone(item.profile));
+    this.dirty = false;
   }
 
   protected editProject(): void {
@@ -217,6 +217,7 @@ export class Typography {
       this.origin.set('project');
       this.selectedKey.set('project');
       this.draft.set(structuredClone(profile));
+      this.dirty = false;
     }
   }
 
@@ -242,6 +243,7 @@ export class Typography {
   }
 
   private change(next: (d: TypographyProfile) => TypographyProfile): void {
+    this.dirty = true;
     this.draft.update((d) => (d ? next(d) : d));
   }
 
@@ -286,28 +288,40 @@ export class Typography {
     this.change((d) => setDialogueDash(d, part === 'char' ? { char: v } : { spaceAfter: v as SpaceKind }));
   }
 
+  /** Saves when a field is left: edited profiles, and a new profile as soon as it exists on screen. */
+  protected async autosave(): Promise<void> {
+    if (this.dirty || this.origin() === 'new') {
+      await this.save();
+    }
+  }
+
   protected async save(): Promise<void> {
     const d = this.draft();
     const origin = this.origin();
     if (!d || origin === null || origin === 'starter') {
       return;
     }
+    this.dirty = false;
     if (origin === 'project') {
       const saved = await this.notifier.attempt(() => this.api.setProjectProfile(d));
       if (saved) {
         this.projectProfile.set(saved);
-        this.draft.set(structuredClone(saved.profile));
-        this.notifier.info('typo.saved-project');
+        if (this.draft()?.id === d.id) {
+          this.draft.set(structuredClone(saved.profile));
+        }
       }
       return;
     }
     const saved = await this.notifier.attempt(() => this.api.saveGlobalProfile(d));
     if (saved) {
       await this.load();
-      this.origin.set('global');
-      this.selectedKey.set(`global:${saved.id}`);
-      this.draft.set(structuredClone(saved));
-      this.notifier.info('typo.saved');
+      if (this.draft()?.id === d.id) {
+        this.origin.set('global');
+        this.selectedKey.set(`global:${saved.id}`);
+        this.draft.set(structuredClone(saved));
+      }
+    } else {
+      this.dirty = true;
     }
   }
 

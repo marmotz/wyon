@@ -11,7 +11,8 @@
     "boundaries": "depcruise --config .dependency-cruiser.cjs packages apps/shell/src apps/ui/src",
     "build": "npm run build -w @wyon/ui && npm run build -w @wyon/shell",
     "e2e": "npm run build && npm run e2e:run -w @wyon/shell",
-    "start": "npm run build && npm start -w @wyon/shell"
+    "start": "npm run build && npm start -w @wyon/shell",
+    "dev": "npm run dev -w @wyon/shell"
   },
   "devDependencies": {
     "dependency-cruiser": "^18.9.1",

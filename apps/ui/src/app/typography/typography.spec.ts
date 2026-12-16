@@ -37,7 +37,7 @@ describe('Typography', () => {
     expect(el.querySelector('[data-testid="readonly-note"]')).not.toBeNull();
     expect(byTestId<HTMLInputElement>(el, 'field-text.quotes.open').disabled).toBe(true);
     expect(byTestId<HTMLInputElement>(el, 'field-text.quotes.open').value).toBe('«');
-    expect(byTestId<HTMLButtonElement>(el, 'profile-save').disabled).toBe(true);
+    expect(el.querySelector('[data-testid="profile-save"]')).toBeNull();
   });
 
   it('duplicates a starting profile, edits the copy and saves it as a global profile', async () => {
@@ -55,7 +55,7 @@ describe('Typography', () => {
     expect(byTestId<HTMLInputElement>(el, 'field-layout.justified').checked).toBe(true);
     byTestId<HTMLInputElement>(el, 'field-layout.justified').click();
     await settle();
-    byTestId(el, 'profile-save').click();
+    byTestId(el, 'profile-form').dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
     await settle();
     const saved = (await api.listProfiles()).find((e) => e.source === 'global')!;
     expect(saved.profile).toMatchObject({ id: 'poeme', name: 'Poème', language: 'fr' });
@@ -75,13 +75,13 @@ describe('Typography', () => {
     await settle();
     fill(byTestId(el, 'field-text.dialogueDash.spaceAfter'), 'nbsp', 'change');
     fill(byTestId(el, 'field-text.asideDash'), '–');
-    byTestId(el, 'profile-save').click();
+    byTestId(el, 'profile-form').dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
     await settle();
     const saved = (await api.listProfiles()).find((e) => e.profile.id === 'short-story' || e.source === 'global')!;
     expect(saved.profile.text.dialogueDash).toEqual({ char: '—', spaceAfter: 'nbsp' });
     expect(saved.profile.text.asideDash).toBe('–');
     fill(byTestId(el, 'field-text.dialogueDash.char'), '');
-    byTestId(el, 'profile-save').click();
+    byTestId(el, 'profile-form').dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
     await settle();
     expect((await api.listProfiles()).find((e) => e.source === 'global')!.profile.text.dialogueDash).toBeNull();
   });
@@ -91,7 +91,7 @@ describe('Typography', () => {
     byTestId(el, 'profile-new').click();
     await settle();
     fill(byTestId(el, 'profile-id'), 'not valid / id');
-    byTestId(el, 'profile-save').click();
+    byTestId(el, 'profile-form').dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
     await settle();
     expect((await api.listProfiles()).some((e) => e.source === 'global')).toBe(false);
     expect(TestBed.inject(Notifier).notices().some((n) => n.key === 'error.invalid')).toBe(true);
@@ -101,7 +101,7 @@ describe('Typography', () => {
     const { api, el, settle } = await render();
     byTestId(el, 'profile-new').click();
     await settle();
-    byTestId(el, 'profile-save').click();
+    byTestId(el, 'profile-form').dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
     await settle();
     expect(byTestId(el, 'profile-delete')).toBeTruthy();
     byTestId(el, 'profile-delete').click();
@@ -131,7 +131,7 @@ describe('Typography', () => {
     byTestId(el, 'project-edit').click();
     await settle();
     fill(byTestId(el, 'field-text.ellipsis'), '[...]');
-    byTestId(el, 'profile-save').click();
+    byTestId(el, 'profile-form').dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
     await settle();
     expect((await api.getProjectProfile())).toMatchObject({ embedded: true, profile: { text: { ellipsis: '[...]' } } });
     expect((await api.listProfiles()).every((e) => e.profile.text.ellipsis !== '[...]')).toBe(true);

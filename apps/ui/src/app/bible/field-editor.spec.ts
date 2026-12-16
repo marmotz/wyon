@@ -50,6 +50,24 @@ describe('FieldEditor', () => {
     expect(host.emitted).toEqual(['Villain', undefined]);
   });
 
+  it('keeps free typing for dates (partial dates too) and offers a calendar for full ones', async () => {
+    const { host, fixture, el } = await render(def('character', 'birthDate'), '1987-04');
+    const text = el.querySelector<HTMLInputElement>('input[type="text"]')!;
+    const native = byTestId<HTMLInputElement>(el, 'date-native');
+    expect(text.value).toBe('1987-04');
+    expect(native.value).toBe('');
+    fill(text, '1987');
+    await fixture.whenStable();
+    expect(host.emitted).toEqual(['1987']);
+    native.value = '1987-04-12';
+    native.dispatchEvent(new Event('change', { bubbles: true }));
+    await fixture.whenStable();
+    expect(host.emitted).toEqual(['1987', '1987-04-12']);
+    expect(text.value).toBe('1987-04-12');
+    expect(native.value).toBe('1987-04-12');
+    expect(byTestId(el, 'date-pick')).toBeTruthy();
+  });
+
   it('shows a problem in red on the field', async () => {
     const { el } = await render(def('character', 'birthDate'), 'soon', 'Invalid value');
     expect(byTestId(el, 'field-birthDate').classList.contains('invalid')).toBe(true);

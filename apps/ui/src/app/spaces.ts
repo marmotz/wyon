@@ -21,6 +21,8 @@ export interface SpaceDefinition {
   readonly requiresProject: boolean;
   /** `main` spaces get an `Alt+<n>` shortcut by default; `footer` ones sit at the bottom of the bar. */
   readonly placement: 'main' | 'footer';
+  /** Section of the navigation for `main` spaces: none for the first block, `create` and `follow` for the labelled ones. */
+  readonly group?: 'create' | 'follow';
   /** Reachable by route and palette only: no entry in the navigation bar (e.g. a screen opened from a text). */
   readonly hidden?: boolean;
   /** Passive counter next to the name (D9). Called once, in an injection context. */
@@ -60,6 +62,7 @@ export const SPACES: readonly SpaceDefinition[] = [
   },
   {
     id: 'bible',
+    group: 'create',
     path: 'bible',
     labelKey: 'nav.bible',
     order: 30,
@@ -69,6 +72,7 @@ export const SPACES: readonly SpaceDefinition[] = [
   },
   {
     id: 'structure',
+    group: 'create',
     path: 'structure',
     labelKey: 'nav.structure',
     order: 40,
@@ -78,6 +82,7 @@ export const SPACES: readonly SpaceDefinition[] = [
   },
   {
     id: 'writing',
+    group: 'create',
     path: 'writing',
     labelKey: 'nav.writing',
     order: 50,
@@ -87,6 +92,7 @@ export const SPACES: readonly SpaceDefinition[] = [
   },
   {
     id: 'progress',
+    group: 'follow',
     path: 'progress',
     labelKey: 'nav.progress',
     order: 60,
@@ -96,6 +102,7 @@ export const SPACES: readonly SpaceDefinition[] = [
   },
   {
     id: 'feedback',
+    group: 'follow',
     path: 'feedback',
     labelKey: 'nav.feedback',
     order: 65,
@@ -110,7 +117,7 @@ export const SPACES: readonly SpaceDefinition[] = [
     labelKey: 'nav.export',
     order: 70,
     requiresProject: true,
-    placement: 'main',
+    placement: 'footer',
     route: { loadComponent: () => import('./exchange/export').then((m) => m.Export) },
   },
   {
@@ -134,11 +141,12 @@ export const SPACES: readonly SpaceDefinition[] = [
   },
   {
     id: 'consistency',
+    group: 'follow',
     path: 'consistency',
     labelKey: 'nav.consistency',
     order: 80,
     requiresProject: true,
-    placement: 'footer',
+    placement: 'main',
     badge: () => inject(ProjectState).problemCount,
     route: { loadComponent: () => import('./consistency/consistency').then((m) => m.Consistency) },
   },

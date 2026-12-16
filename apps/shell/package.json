@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit && tsc -p tsconfig.e2e.json --noEmit",
     "test": "vitest run",
     "start": "electron .",
+    "dev": "node scripts/dev.mjs",
     "e2e": "npm run build && playwright test",
     "pack": "npm run build && electron-builder --dir",
     "e2e:run": "playwright test"
@@ -31,13 +32,15 @@
     "appId": "org.wyon.app",
     "productName": "WYON",
     "directories": {
-      "output": "release"
+      "output": "release",
+      "buildResources": "build"
     },
     "files": [
       "dist/**/*",
       "package.json"
     ],
     "linux": {
+      "icon": "build/icon.png",
       "target": [
         "AppImage",
         "deb",

@@ -30,6 +30,7 @@ Run everything from the repository root.
 | `npm install` | Install the dependencies of every workspace. |
 | `npm run build` | Build the interface (Angular), then the shell (`apps/shell/dist`: main, preload, interface, language packs). |
 | `npm start` | Build, then start the real Electron application. |
+| `npm run dev` | Electron app with live reload of the interface (Angular dev server). Changes under `apps/shell` need a restart. |
 | `npm test` | Unit tests of every workspace (Vitest). |
 | `npm run typecheck` | Type check of every workspace, end-to-end tests included. |
 | `npm run boundaries` | Architecture rules (dependency-cruiser): core is pure, the interface never reaches the shell or Node. |

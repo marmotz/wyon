@@ -37,6 +37,20 @@ describe('SheetPanel', () => {
     expect(panel.entries()).toHaveLength(2);
   });
 
+  it('is read-only and shows only what is filled', async () => {
+    const { fixture, panel, sheets, el } = await render();
+    const alice = sheets.find((s) => s.title === 'Alice Martin')!;
+    panel.open(alice.id);
+    await fixture.whenStable();
+    await fixture.whenStable();
+    const card = byTestId(el, `panel-card-${alice.id}`);
+    expect(card.querySelector('input, textarea, select')).toBeNull();
+    const labels = [...card.querySelectorAll('dt')].map((d) => d.textContent?.trim());
+    expect(labels.length).toBeGreaterThan(0);
+    expect(card.querySelectorAll('dd').length).toBe(labels.length);
+    expect([...card.querySelectorAll('dd')].every((d) => (d.textContent ?? '').trim() !== '')).toBe(true);
+  });
+
   it('pin, collapse and close buttons drive the service', async () => {
     const { fixture, panel, sheets, el } = await render();
     panel.open(sheets[0]!.id);

@@ -7,7 +7,7 @@ import { CommandRegistry } from '../core/commands/command-registry';
 import { LanguageService } from '../core/i18n/i18n';
 import { ProjectState } from '../core/project/project-state';
 import { AppSettingsService } from '../core/settings/app-settings.service';
-import { UiPrefs, type PanelSide, type Theme } from '../core/settings/ui-prefs';
+import { PALETTES, UiPrefs, type Palette, type PanelSide, type Theme } from '../core/settings/ui-prefs';
 import { Notifier } from '../core/util/notifier';
 
 interface StatusDraft {
@@ -56,6 +56,24 @@ interface StatusDraft {
             <option value="dark" [selected]="prefs.prefs().theme === 'dark'">{{ 'settings.theme.dark' | transloco }}</option>
           </select>
         </label>
+        <div class="field" role="group" [attr.aria-label]="'settings.palette' | transloco">
+          <span>{{ 'settings.palette' | transloco }}</span>
+          <div class="palette-choices" data-testid="palette">
+            @for (p of palettes; track p) {
+              <button
+                type="button"
+                class="palette-choice"
+                [attr.data-palette-preview]="p"
+                [attr.data-theme-preview]="prefs.prefs().theme"
+                [attr.aria-pressed]="prefs.prefs().palette === p"
+                (click)="setPalette(p)"
+                [attr.data-testid]="'palette-' + p"
+              >
+                <span class="swatch" aria-hidden="true"></span>{{ 'settings.palette.' + p | transloco }}
+              </button>
+            }
+          </div>
+        </div>
         <label class="field">
           <span>{{ 'settings.panel-side' | transloco }}</span>
           <select (change)="setSide($event)" data-testid="panel-side">
@@ -66,6 +84,7 @@ interface StatusDraft {
       </div>
 
       <h3>{{ 'settings.statuses' | transloco }}</h3>
+      <div (focusout)="saveStatuses()" data-testid="status-editor">
       <ul class="plain list" data-testid="status-list">
         @for (s of statuses(); track $index; let i = $index) {
           <li class="row wrap">
@@ -77,7 +96,7 @@ interface StatusDraft {
       </ul>
       <div class="row">
         <button type="button" class="btn" (click)="addStatus()" data-testid="status-add">{{ 'settings.status-add' | transloco }}</button>
-        <button type="button" class="btn primary" (click)="saveStatuses()" data-testid="status-save">{{ 'settings.status-save' | transloco }}</button>
+      </div>
       </div>
 
       <h3>{{ 'settings.shortcuts' | transloco }}</h3>
@@ -157,6 +176,7 @@ export class Settings {
   private readonly transloco = inject(TranslocoService);
 
   protected readonly placements = FOOTNOTE_PLACEMENTS;
+  protected readonly palettes = PALETTES;
   protected readonly statuses = signal<StatusDraft[]>([]);
   protected readonly projectSettings = signal<ProjectSettings | null>(null);
   protected readonly shortcutMessage = signal<string | null>(null);
@@ -205,6 +225,10 @@ export class Settings {
     this.prefs.set({ theme: this.value(event) as Theme });
   }
 
+  protected setPalette(palette: Palette): void {
+    this.prefs.set({ palette });
+  }
+
   protected setSide(event: Event): void {
     this.prefs.set({ panelSide: this.value(event) as PanelSide });
   }
@@ -220,10 +244,14 @@ export class Settings {
 
   protected removeStatus(index: number): void {
     this.statuses.update((list) => list.filter((_, i) => i !== index));
+    void this.saveStatuses();
   }
 
   protected async saveStatuses(): Promise<void> {
-    const statuses: StatusDef[] = this.statuses().map((s) => (s.name.trim() === '' ? { id: s.id } : { id: s.id, name: s.name }));
+    const statuses: StatusDef[] = this.statuses().filter((s) => s.id.trim() !== '').map((s) => (s.name.trim() === '' ? { id: s.id } : { id: s.id, name: s.name }));
+    if (JSON.stringify(statuses) === JSON.stringify(this.app.settings().statuses)) {
+      return;
+    }
     await this.app.update({ statuses });
   }
 

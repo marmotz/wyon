@@ -36,7 +36,13 @@ const clean = <T extends object>(obj: T): T => Object.fromEntries(Object.entries
           <textarea [id]="'f-' + def().name" rows="2" [value]="asText()" (input)="emitText($event)"></textarea>
         }
         @case ('date') {
-          <input [id]="'f-' + def().name" type="text" placeholder="YYYY-MM-DD" [value]="asText()" (input)="emitText($event)" />
+          <div class="date-field">
+            <input [id]="'f-' + def().name" type="text" placeholder="YYYY-MM-DD" [value]="asText()" (input)="emitText($event)" />
+            <button type="button" class="date-pick" [attr.aria-label]="'sheet.pick-date' | transloco" (click)="openPicker(picker)" data-testid="date-pick">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></svg>
+            </button>
+            <input #picker class="date-native" type="date" tabindex="-1" aria-hidden="true" [value]="fullDate()" (change)="pickDate($event)" data-testid="date-native" />
+          </div>
         }
         @case ('enum') {
           <select [id]="'f-' + def().name" (change)="emitText($event)">
@@ -138,6 +144,24 @@ export class FieldEditor {
 
   protected asText(): string {
     return typeof this.value() === 'string' ? (this.value() as string) : '';
+  }
+
+  /** The value when it is a full date (the native picker only knows those). */
+  protected fullDate(): string {
+    return /^\d{4}-\d{2}-\d{2}$/.test(this.asText()) ? this.asText() : '';
+  }
+
+  protected openPicker(picker: HTMLInputElement): void {
+    if (typeof picker.showPicker === 'function') {
+      picker.showPicker();
+    } else {
+      picker.focus();
+    }
+  }
+
+  protected pickDate(event: Event): void {
+    const text = (event.target as HTMLInputElement).value;
+    this.valueChange.emit(text === '' ? undefined : text);
   }
 
   protected asList(): string[] {

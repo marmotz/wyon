@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>WYON - plume en W</title>
+<style>
+  body { margin:0; font:15px/1.5 Inter, system-ui, sans-serif; background:#f7f2e7; color:#2e2616; padding:32px; }
+  h1 { margin:0 0 4px; font-size:26px; letter-spacing:-.02em; }
+  p.lead { margin:0 0 28px; color:#6f6140; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(330px,1fr)); gap:20px; }
+  .card { background:#fffcf4; border:1px solid #e6d9b8; border-radius:14px; padding:20px; }
+  .card h2 { margin:14px 0 4px; font-size:17px; }
+  .card p { margin:0; color:#6f6140; font-size:14px; }
+  .big { display:flex; justify-content:center; }
+  .big svg { width:200px; height:200px; filter:drop-shadow(0 8px 16px #5a3d0a33); }
+  .small { display:flex; gap:14px; align-items:center; justify-content:center; padding:12px; margin-top:14px; border-radius:10px; }
+  .small.l { background:#f7f2e7; } .small.d { background:#1d1a12; }
+  .small svg { width:64px; height:64px; } .small svg.s2 { width:32px; height:32px; } .small svg.s3 { width:20px; height:20px; }
+</style>
+</head>
+<body>
+<h1>Plume en W</h1>
+<p class="lead">Trois lectures de « le bord bas de la plume en trait noir qui rejoint le trait central et forme un W ». Chaque carte montre l'icône en grand puis en 64, 32 et 20 px, sur fond clair et sombre.</p>
+<div class="grid" id="grid"></div>
+
+<script>
+const BASE = (inner, id) => `
+<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+  <defs><linearGradient id="g${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0bf4a"/><stop offset="1" stop-color="#b07410"/></linearGradient></defs>
+  <rect x="64" y="64" width="896" height="896" rx="208" fill="url(#g${id})"/>
+  ${inner}
+</svg>`;
+const CREAM = '#fffaf0', DARK = '#4a2f06';
+
+const NIB = `<path d="M512 170 C 640 310 744 440 744 590 C 744 700 654 800 512 880 C 370 800 280 700 280 590 C 280 440 384 310 512 170 Z" fill="${CREAM}"/>`;
+const stroke = (d, w = 48) => `<path d="${d}" fill="none" stroke="${DARK}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const W = 'M340 560 L428 790 L512 650 L596 790 L684 560';
+const concepts = [
+  { name: 'W1. Trou, fente et W', text: "Le trou et la fente de la plume descendent jusqu'au W, dont le bord bas est tracé en noir. La plus épurée.",
+    svg: NIB + `<circle cx="512" cy="400" r="44" fill="${DARK}"/>` + stroke(W) + stroke('M512 400 L512 650') },
+  { name: 'W2. Idem, avec la pointe', text: "Même chose, avec un petit trait de pointe qui dépasse sous le W : on garde l'idée de la plume qui écrit.",
+    svg: NIB + `<circle cx="512" cy="360" r="44" fill="${DARK}"/>` + stroke(W) + stroke('M512 360 L512 650') + stroke('M512 650 L512 840', 34) },
+  { name: 'W3. Sans le trou', text: "Une fente seule et le W : plus abstrait, ressemble à une feuille ou à une plume graphique.",
+    svg: NIB + stroke(W) + stroke('M512 300 L512 650') },
+];
+
+const grid = document.getElementById('grid');
+concepts.forEach((c, i) => {
+  const s = (cls) => BASE(c.svg, i + cls).replace('<svg ', `<svg class="${cls}" `);
+  grid.insertAdjacentHTML('beforeend', `
+    <div class="card">
+      <div class="big">${BASE(c.svg, i + 'big')}</div>
+      <h2>${c.name}</h2><p>${c.text}</p>
+      <div class="small l">${s('s1')}${s('s2')}${s('s3')}</div>
+      <div class="small d">${s('s1')}${s('s2')}${s('s3')}</div>
+    </div>`);
+});
+</script>
+</body>
+</html>

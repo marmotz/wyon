@@ -87,4 +87,34 @@ describe('Nav', () => {
     await fixture.whenStable();
     expect(byTestId(fixture.nativeElement, 'capture-button').textContent).toContain('Alt+C');
   });
+
+  it('groups the spaces under the Create and Follow sections and shows the project title', async () => {
+    await setupHarness({ project: true });
+    TestBed.inject(CommandRegistry).init();
+    const fixture = TestBed.createComponent(Nav);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const sections = [...el.querySelectorAll('.nav-section')];
+    const idsOf = (section: Element) => [...section.querySelectorAll('a')].map((a) => a.dataset['testid']);
+    expect(sections.map(idsOf)).toEqual([
+      ['nav-bible', 'nav-structure', 'nav-writing'],
+      ['nav-progress', 'nav-feedback', 'nav-consistency'],
+    ]);
+    expect(byTestId(el, 'nav-group-create').textContent?.trim()).toBeTruthy();
+    expect(byTestId(el, 'nav-project').textContent?.trim()).not.toBe('');
+    // export, typography and settings sit at the bottom
+    expect([...el.querySelectorAll('.nav-footer a')].map((a) => (a as HTMLElement).dataset['testid'])).toEqual(['nav-export', 'nav-typography', 'nav-settings']);
+    // every link has an icon
+    expect(el.querySelectorAll('.nav a:not(.nav-icon) svg.nav-icon').length).toBe(el.querySelectorAll('.nav li > a').length);
+  });
+
+  it('shows no project title and no section without an open project', async () => {
+    await setupHarness();
+    TestBed.inject(CommandRegistry).init();
+    const fixture = TestBed.createComponent(Nav);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="nav-project"]')).toBeNull();
+    expect(el.querySelectorAll('.nav-section').length).toBe(0);
+  });
 });

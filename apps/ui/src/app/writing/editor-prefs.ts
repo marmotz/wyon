@@ -4,11 +4,11 @@ import { Service, signal } from '@angular/core';
 export const EDITOR_THEMES = ['auto', 'paper', 'sepia', 'dusk', 'night'] as const;
 export type EditorTheme = (typeof EDITOR_THEMES)[number];
 
-/** Candidate fonts (D89): sans serif, readable first. Atkinson Hyperlegible Next is the default. */
+/** Candidate fonts (D89): sans serif, readable first. Inter is the default (D98). */
 export const EDITOR_FONTS = [
+  { id: 'inter', name: 'Inter', stack: "'Inter Variable', 'Inter'" },
   { id: 'atkinson', name: 'Atkinson Hyperlegible Next', stack: "'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible'" },
   { id: 'source-sans', name: 'Source Sans 3', stack: "'Source Sans 3', 'Source Sans Pro'" },
-  { id: 'inter', name: 'Inter', stack: "'Inter'" },
   { id: 'plex-sans', name: 'IBM Plex Sans', stack: "'IBM Plex Sans'" },
   { id: 'nunito-sans', name: 'Nunito Sans', stack: "'Nunito Sans'" },
   { id: 'open-sans', name: 'Open Sans', stack: "'Open Sans'" },
@@ -44,7 +44,7 @@ export const EDITOR_PREFS_KEY = 'wyon.editor-prefs';
 
 export const DEFAULT_EDITOR_PREFS: EditorPrefsData = {
   theme: 'auto',
-  font: 'atkinson',
+  font: 'inter',
   size: 19,
   lineHeight: 1.7,
   width: 'medium',

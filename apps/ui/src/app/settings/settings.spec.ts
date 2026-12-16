@@ -64,6 +64,19 @@ describe('Settings', () => {
     expect(prefs.prefs()).toMatchObject({ theme: 'dark', panelSide: 'left' });
   });
 
+  it('offers the five palettes, honey first, and applies the chosen one', async () => {
+    const { el, fixture } = await render();
+    const prefs = TestBed.inject(UiPrefs);
+    expect(allByTestId(el, 'palette').length).toBe(1);
+    expect(el.querySelectorAll('[data-testid^="palette-"]').length).toBe(5);
+    expect(byTestId(el, 'palette-honey').getAttribute('aria-pressed')).toBe('true');
+    byTestId(el, 'palette-plum').click();
+    await fixture.whenStable();
+    expect(prefs.prefs().palette).toBe('plum');
+    expect(byTestId(el, 'palette-plum').getAttribute('aria-pressed')).toBe('true');
+    expect(byTestId(el, 'palette-honey').getAttribute('aria-pressed')).toBe('false');
+  });
+
   it('edits the progress statuses: add, rename, remove, save', async () => {
     const { api, fixture, el } = await render();
     expect(allByTestId(el, 'status-id').map((i) => (i as HTMLInputElement).value)).toEqual(['todo', 'done']);
@@ -74,7 +87,7 @@ describe('Settings', () => {
     await fixture.whenStable();
     allByTestId(el, 'status-remove')[0]!.click();
     await fixture.whenStable();
-    byTestId(el, 'status-save').click();
+    byTestId(el, 'status-editor').dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
     await wait();
     expect((await api.getSettings()).statuses.map((s) => s.id)).toEqual(['done', 'review']);
   });

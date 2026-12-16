@@ -10,7 +10,7 @@ describe('normaliseEditorPrefs', () => {
   });
 
   it('defaults to the light, readable, justified and centred look', () => {
-    expect(DEFAULT_EDITOR_PREFS).toMatchObject({ theme: 'auto', font: 'atkinson', justify: true });
+    expect(DEFAULT_EDITOR_PREFS).toMatchObject({ theme: 'auto', font: 'inter', justify: true });
   });
 });
 
@@ -34,7 +34,7 @@ describe('EditorPrefs', () => {
     prefs.cycle('theme');
     expect(prefs.prefs().theme).toBe('paper');
     prefs.cycle('font');
-    expect(prefs.prefs().font).toBe('source-sans');
+    expect(prefs.prefs().font).toBe('atkinson');
     prefs.cycle('width');
     expect(prefs.prefs().width).toBe('wide');
     prefs.cycle('width');

@@ -309,12 +309,12 @@ describe('Writing: sheets (D70)', () => {
 });
 
 describe('Writing: appearance (editor-appearance.md)', () => {
-  it('is light, centred, justified and uses Atkinson Hyperlegible Next by default', async () => {
+  it('is light, centred, justified and uses Inter by default', async () => {
     const { el } = await render();
     const section = byTestId(el, 'writing');
     expect(section.dataset['editorTheme']).toBe('paper');
     expect(section.classList).toContain('justify');
-    expect(section.style.getPropertyValue('--editor-font')).toContain('Atkinson Hyperlegible Next');
+    expect(section.style.getPropertyValue('--editor-font')).toContain('Inter');
   });
 
   it('follows the application theme in auto mode, and a fixed theme otherwise', async () => {
@@ -358,7 +358,7 @@ describe('Writing: appearance (editor-appearance.md)', () => {
     await registry.run('writing.size.up');
     await registry.run('writing.width.next');
     await settle();
-    expect(prefs.prefs()).toMatchObject({ theme: 'paper', font: 'source-sans', size: 20, width: 'wide' });
+    expect(prefs.prefs()).toMatchObject({ theme: 'paper', font: 'atkinson', size: 20, width: 'wide' });
   });
 });
 

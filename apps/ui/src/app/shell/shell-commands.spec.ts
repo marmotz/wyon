@@ -66,6 +66,7 @@ describe('shell commands', () => {
   });
 
   it('toggles the theme and the panel side', async () => {
+    localStorage.clear(); // preferences of another test file must not leak in
     const r = await registry();
     const prefs = TestBed.inject(UiPrefs);
     await r.run('theme.toggle');

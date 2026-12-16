@@ -20,7 +20,7 @@ Critère principal : la **facilité de lecture**, avant l'esthétique. Idéaleme
 
 ### Polices proposées (D89)
 
-WYON propose **toutes les polices candidates ci-dessous**. **Atkinson Hyperlegible Next est la police par défaut.** L'auteur choisit sa police dans les **réglages de l'application**.
+WYON propose **toutes les polices candidates ci-dessous**. **Inter est la police par défaut (D98, qui remplace Atkinson Hyperlegible Next comme défaut de D89).** L'auteur choisit sa police dans les **réglages de l'application**.
 
 ### Licence OFL 1.1
 

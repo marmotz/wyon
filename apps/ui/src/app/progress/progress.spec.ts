@@ -58,13 +58,13 @@ describe('Progress', () => {
     fill(byTestId(el, 'goal-daily'), '300');
     fill(byTestId(el, 'goal-project'), '80000');
     fill(byTestId(el, 'goal-date'), '2027-06-01');
-    byTestId(el, 'goals-save').click();
+    byTestId(el, 'goals-form').dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
     await reload();
     expect(await api.getProgressGoals()).toMatchObject({ daily: 300, project: { words: 80000, date: '2027-06-01' } });
     expect(textOf(el, '[data-testid="gauge-daily"]')).toContain('8 / 300');
     expect(textOf(el, '[data-testid="gauge-project"]')).toContain('2027-06-01');
     fill(byTestId(el, 'goal-daily'), '');
-    byTestId(el, 'goals-save').click();
+    byTestId(el, 'goals-form').dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
     await reload();
     expect((await api.getProgressGoals()).daily).toBeUndefined();
     expect(el.querySelector('[data-testid="gauge-daily"]')).toBeNull();
@@ -73,7 +73,7 @@ describe('Progress', () => {
   it('refuses a goal that is not a whole number of words', async () => {
     const { api, el, fixture } = await render();
     fill(byTestId(el, 'goal-session'), '-4');
-    byTestId(el, 'goals-save').click();
+    byTestId(el, 'goals-form').dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
     await wait();
     fixture.detectChanges();
     expect(el.querySelector('[data-testid="goals-invalid"]')).not.toBeNull();
@@ -84,7 +84,7 @@ describe('Progress', () => {
     const { api, el, reload } = await render();
     expect(el.querySelector('[data-testid="streak-current"]')).not.toBeNull();
     byTestId<HTMLInputElement>(el, 'show-streak').click();
-    byTestId(el, 'goals-save').click();
+    byTestId(el, 'goals-form').dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
     await reload();
     expect((await api.getProgressGoals()).display.streak).toBe(false);
     expect(el.querySelector('[data-testid="streak-current"]')).toBeNull();
