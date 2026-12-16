@@ -117,6 +117,20 @@ describe('SheetList', () => {
     expect(titles(el2)).toHaveLength(2);
   });
 
+  it('keeps the open sheet visible when its type is collapsed', async () => {
+    const { fixture, el } = await render();
+    const router = TestBed.inject(Router);
+    const rows = allByTestId(el, 'sheet-row');
+    const link = rows[1]!.querySelector('a')!;
+    await router.navigateByUrl(link.getAttribute('href')!);
+    await fixture.whenStable();
+    byTestId(el, 'group-toggle-character').click();
+    await fixture.whenStable();
+    expect(byTestId(el, 'group-toggle-character').getAttribute('aria-expanded')).toBe('false');
+    expect(titles(el)).toEqual(['Robert Machin', 'Brindemer', 'A storm that never ends']);
+    expect(byTestId(el, 'group-toggle-character').lastElementChild!.textContent).toBe('2');
+  });
+
   it('does not change the collapsed state when filtering, searching or resetting', async () => {
     const { fixture, el } = await render();
     byTestId(el, 'group-toggle-character').click();

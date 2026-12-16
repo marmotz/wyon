@@ -1,5 +1,7 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { filter, map, startWith } from 'rxjs';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { SHEET_TYPES, type SheetSummary, type SheetType } from '@wyon/core';
 import { AppSettingsService } from '../core/settings/app-settings.service';
@@ -72,9 +74,9 @@ import { fold } from '../shell/palette/command-palette';
               <span>{{ group.sheets.length }}</span>
             </button>
           </h2>
-          @if (!isCollapsed(group.type)) {
+          @if (visibleSheets(group); as sheets) {
           <ul class="plain rows" [id]="'group-' + group.type">
-            @for (sheet of group.sheets; track sheet.id) {
+            @for (sheet of sheets; track sheet.id) {
               <li class="sheet-row" data-testid="sheet-row">
                 <span class="avatar" aria-hidden="true">{{ initial(sheet.title) }}</span>
                 <span class="row-text">
@@ -98,6 +100,16 @@ export class SheetList {
   private readonly settings = inject(AppSettingsService);
   private readonly transloco = inject(TranslocoService);
   private readonly router = inject(Router);
+
+  /** Id of the sheet open in the editor, read from the URL. */
+  private readonly currentId = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      startWith(null),
+      map(() => /\/bible\/sheets\/([^/?#]+)/.exec(this.router.url)?.[1] ?? null),
+    ),
+    { initialValue: null },
+  );
 
   /** `?new=1` opens the creation form (palette command). */
   readonly requestNew = input<string | undefined>(undefined, { alias: 'new' });
@@ -170,6 +182,15 @@ export class SheetList {
       return status;
     }
     return sheet.tags.length > 0 ? sheet.tags.map((t) => `#${t}`).join(' ') : this.transloco.translate(`sheet.type.${sheet.type}`);
+  }
+
+  /** Rows shown for a group: all of them, or only the open sheet when the group is collapsed. Null when nothing is shown. */
+  protected visibleSheets(group: { type: string; sheets: SheetSummary[] }): SheetSummary[] | null {
+    if (!this.isCollapsed(group.type)) {
+      return group.sheets;
+    }
+    const current = group.sheets.filter((s) => s.id === this.currentId());
+    return current.length > 0 ? current : null;
   }
 
   protected isCollapsed(type: string): boolean {
