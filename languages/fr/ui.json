@@ -11,6 +11,7 @@
   "bible.pick": "Choisis une fiche dans la liste, ou crée-en une.",
   "bible.reset": "Réinitialiser",
   "bible.search": "Rechercher une fiche ou une étiquette",
+  "bible.types-selected": "{count, plural, one {# type sélectionné} other {# types sélectionnés}}",
   "capture.done": "Terminé",
   "capture.hint": "Rien à choisir : écris, la note est classée plus tard.",
   "capture.needs-project": "Ouvre d'abord un projet pour capturer une note.",
