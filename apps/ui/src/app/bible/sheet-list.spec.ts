@@ -83,6 +83,10 @@ describe('SheetList', () => {
     await fixture.whenStable();
     byTestId(el, 'filter-types-character').click();
     await fixture.whenStable();
+    const panel = byTestId(el, 'filter-panel');
+    expect(panel.contains(byTestId(el, 'filter-text'))).toBe(true);
+    expect(panel.contains(byTestId(el, 'filter-chips'))).toBe(true);
+    expect(panel.contains(byTestId(el, 'sheet-count'))).toBe(false);
     const details = el.querySelector('details.list-filters')!;
     const chips = byTestId(el, 'filter-chips');
     expect(details.compareDocumentPosition(chips) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
