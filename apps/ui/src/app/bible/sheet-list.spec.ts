@@ -22,17 +22,21 @@ describe('SheetList', () => {
   beforeEach(() => localStorage.clear());
 
   it('lists every sheet under its type, alphabetically inside each type, with the counts', async () => {
-    const { el } = await render();
+    const { fixture, el } = await render();
     expect(titles(el)).toEqual(['Alice Martin', 'Robert Machin', 'Brindemer', 'A storm that never ends']);
     expect([...el.querySelectorAll('.group-toggle')].map((h) => h.lastElementChild!.textContent)).toEqual(['2', '1', '1']);
     expect(allByTestId(el, 'sheet-row')[0]!.querySelector('.avatar')!.textContent!.trim()).toBe('A');
     expect(byTestId(el, 'sheet-count').textContent).toContain('4 sheets');
-    expect(byTestId(el, 'filter-character').textContent).toContain('(2)');
+    byTestId(el, 'filter-types').click();
+    await fixture.whenStable();
+    expect(byTestId(el, 'filter-types-character').textContent).toContain('2');
   });
 
   it('filters by type, text, status and tag, and resets', async () => {
     const { fixture, el } = await render();
-    byTestId(el, 'filter-character').click();
+    byTestId(el, 'filter-types').click();
+    await fixture.whenStable();
+    byTestId(el, 'filter-types-character').click();
     await fixture.whenStable();
     expect(titles(el)).toEqual(['Alice Martin', 'Robert Machin']);
     fill(byTestId(el, 'filter-text'), 'ROB');
@@ -41,6 +45,55 @@ describe('SheetList', () => {
     byTestId(el, 'filter-reset').click();
     await fixture.whenStable();
     expect(titles(el)).toHaveLength(4);
+  });
+
+  it('accepts several statuses and several tags at once', async () => {
+    const { api } = await setupHarness({ project: true, routes });
+    const sheets = await api.listSheets();
+    const alice = sheets.find((s) => s.title === 'Alice Martin')!;
+    const robert = sheets.find((s) => s.title === 'Robert Machin')!;
+    await api.updateSheet(alice.id, { status: 'done', tags: ['hero'] });
+    await api.updateSheet(robert.id, { status: 'todo', tags: ['villain'] });
+    const fixture = TestBed.createComponent(SheetList);
+    await fixture.whenStable();
+    await new Promise((r) => setTimeout(r, 15));
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    byTestId(el, 'filter-status').click();
+    await fixture.whenStable();
+    byTestId(el, 'filter-status-done').click();
+    byTestId(el, 'filter-status-todo').click();
+    await fixture.whenStable();
+    expect(titles(el)).toEqual(['Alice Martin', 'Robert Machin']);
+    expect(allByTestId(el, 'filter-chip-status')).toHaveLength(2);
+    byTestId(el, 'filter-tags').click();
+    await fixture.whenStable();
+    byTestId(el, 'filter-tags-hero').click();
+    byTestId(el, 'filter-tags-villain').click();
+    await fixture.whenStable();
+    expect(titles(el)).toEqual(['Alice Martin', 'Robert Machin']);
+    allByTestId(el, 'filter-chip-tag')[0]!.click();
+    await fixture.whenStable();
+    expect(titles(el)).toEqual(['Robert Machin']);
+  });
+
+  it('puts the chips and the reset button below the filter block, so the selects never move', async () => {
+    const { fixture, el } = await render();
+    byTestId(el, 'filter-types').click();
+    await fixture.whenStable();
+    byTestId(el, 'filter-types-character').click();
+    await fixture.whenStable();
+    const panel = byTestId(el, 'filter-panel');
+    expect(panel.contains(byTestId(el, 'filter-text'))).toBe(true);
+    expect(panel.contains(byTestId(el, 'filter-chips'))).toBe(true);
+    expect(panel.contains(byTestId(el, 'sheet-count'))).toBe(false);
+    const details = el.querySelector('details.list-filters')!;
+    const chips = byTestId(el, 'filter-chips');
+    const chip = byTestId(el, 'filter-chip-type');
+    expect(chip.getAttribute('data-kind')).toBe('type');
+    expect(chip.querySelector('svg.nav-icon')).toBeTruthy();
+    expect(details.compareDocumentPosition(chips) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(chips.contains(byTestId(el, 'filter-reset'))).toBe(true);
   });
 
   it('filters by status and by tag', async () => {
@@ -52,16 +105,21 @@ describe('SheetList', () => {
     await new Promise((r) => setTimeout(r, 15));
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
-    fill(byTestId(el, 'filter-status'), 'done', 'change');
+    byTestId(el, 'filter-status').click();
+    await fixture.whenStable();
+    byTestId(el, 'filter-status-done').click();
     await fixture.whenStable();
     expect(titles(el)).toEqual(['Alice Martin']);
-    fill(byTestId(el, 'filter-status'), '', 'change');
-    fill(byTestId(el, 'filter-tag'), 'hero', 'change');
+    byTestId(el, 'filter-status-done').click();
+    byTestId(el, 'filter-tags').click();
+    await fixture.whenStable();
+    byTestId(el, 'filter-tags-hero').click();
     await fixture.whenStable();
     expect(titles(el)).toEqual(['Alice Martin']);
     fill(byTestId(el, 'filter-text'), 'zzz');
     await fixture.whenStable();
     expect(byTestId(el, 'sheet-empty')).toBeTruthy();
+    expect(allByTestId(el, 'sheet-count')).toHaveLength(0);
   });
 
   it('shows an icon before each type in the creation select', async () => {
@@ -135,7 +193,9 @@ describe('SheetList', () => {
     const { fixture, el } = await render();
     byTestId(el, 'group-toggle-character').click();
     await fixture.whenStable();
-    byTestId(el, 'filter-character').click();
+    byTestId(el, 'filter-types').click();
+    await fixture.whenStable();
+    byTestId(el, 'filter-types-character').click();
     fill(byTestId(el, 'filter-text'), 'alice');
     await fixture.whenStable();
     expect(byTestId(el, 'group-toggle-character').getAttribute('aria-expanded')).toBe('false');
@@ -173,5 +233,69 @@ describe('SheetList', () => {
     all.click();
     await fixture.whenStable();
     expect(el.querySelectorAll('.group-toggle[aria-expanded="true"]')).toHaveLength(3);
+  });
+
+  it('shows a removable chip per active filter, even when the filter block is closed', async () => {
+    const { fixture, el } = await render();
+    expect(el.querySelector('[data-testid="filter-reset"]')).toBeNull();
+    byTestId(el, 'filter-types').click();
+    await fixture.whenStable();
+    byTestId(el, 'filter-types-character').click();
+    await fixture.whenStable();
+    byTestId(el, 'filter-types-place').click();
+    fill(byTestId(el, 'filter-text'), 'ali');
+    await fixture.whenStable();
+    expect(el.querySelector('details')!.open).toBe(false);
+    expect(allByTestId(el, 'filter-chip-type')).toHaveLength(2);
+    expect(byTestId(el, 'filter-chip-text').textContent).toContain('ali');
+    byTestId(el, 'filter-chip-text').click();
+    await fixture.whenStable();
+    expect(el.querySelector('[data-testid="filter-chip-text"]')).toBeNull();
+    expect((byTestId(el, 'filter-text') as HTMLInputElement).value).toBe('');
+    allByTestId(el, 'filter-chip-type')[0]!.click();
+    await fixture.whenStable();
+    expect(allByTestId(el, 'filter-chip-type')).toHaveLength(1);
+    byTestId(el, 'filter-reset').click();
+    await fixture.whenStable();
+    expect(el.querySelector('[data-testid="filter-chip-type"]')).toBeNull();
+    expect(el.querySelector('[data-testid="filter-reset"]')).toBeNull();
+    expect(titles(el)).toHaveLength(4);
+  });
+
+  it('restores the filters of the project on a new render and forgets them on reset', async () => {
+    const { fixture, el } = await render();
+    fill(byTestId(el, 'filter-text'), 'robert');
+    await fixture.whenStable();
+    fixture.destroy();
+    const again = TestBed.createComponent(SheetList);
+    await again.whenStable();
+    await new Promise((r) => setTimeout(r, 15));
+    await again.whenStable();
+    const el2 = again.nativeElement as HTMLElement;
+    expect((byTestId(el2, 'filter-text') as HTMLInputElement).value).toBe('robert');
+    expect(titles(el2)).toEqual(['Robert Machin']);
+    byTestId(el2, 'filter-reset').click();
+    await again.whenStable();
+    again.destroy();
+    const third = TestBed.createComponent(SheetList);
+    await third.whenStable();
+    expect((byTestId(third.nativeElement as HTMLElement, 'filter-text') as HTMLInputElement).value).toBe('');
+  });
+
+  it('drops a remembered status or tag that no longer exists once the sheets are loaded', async () => {
+    const { fixture, el } = await render();
+    const key = Object.keys(localStorage).find((k) => k.startsWith('wyon.sheet-filters:')) ?? '';
+    fixture.destroy();
+    const stale = JSON.stringify({ types: [], statuses: ['gone'], tags: ['vanished'], query: '' });
+    localStorage.setItem(key || 'wyon.sheet-filters:unknown', stale);
+    const again = TestBed.createComponent(SheetList);
+    await again.whenStable();
+    await new Promise((r) => setTimeout(r, 15));
+    await again.whenStable();
+    const el2 = again.nativeElement as HTMLElement;
+    expect(el2.querySelector('[data-testid="filter-chip-status"]')).toBeNull();
+    expect(el2.querySelector('[data-testid="filter-chip-tag"]')).toBeNull();
+    expect(titles(el2)).toHaveLength(4);
+    expect(el).toBeTruthy();
   });
 });

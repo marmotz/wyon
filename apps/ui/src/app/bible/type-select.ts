@@ -12,7 +12,6 @@ import { SHEET_TYPE_ICONS } from './sheet-type-icons';
     <button type="button" class="btn type-select-button" aria-haspopup="listbox" [attr.aria-expanded]="open()" [attr.aria-label]="label()" (click)="open.set(!open())" data-testid="create-type" [attr.data-value]="value()">
       <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons[value()]" /></svg>
       <span class="grow">{{ 'sheet.type.' + value() | transloco }}</span>
-      <span aria-hidden="true">&#9662;</span>
     </button>
     @if (open()) {
       <ul class="plain type-select-list" role="listbox" [attr.aria-label]="label()">

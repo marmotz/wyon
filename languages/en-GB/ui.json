@@ -1,7 +1,5 @@
 {
   "app.title": "WYON",
-  "bible.any-status": "Any status",
-  "bible.any-tag": "Any tag",
   "bible.collapse-all": "Collapse all",
   "bible.count": "{count, plural, =0 {No sheets} one {# sheet} other {# sheets}}",
   "bible.empty": "No sheets.",
@@ -9,8 +7,12 @@
   "bible.filters": "Filters",
   "bible.map": "Link map",
   "bible.pick": "Pick a sheet in the list, or create one.",
+  "bible.remove-filter": "Remove the {label} filter",
   "bible.reset": "Reset",
   "bible.search": "Search a sheet or tag",
+  "bible.search-placeholder": "Search…",
+  "bible.types": "Types",
+  "bible.types-selected": "{count, plural, one {# type selected} other {# types selected}}",
   "capture.done": "Done",
   "capture.hint": "Nothing to choose: write now, sort it later.",
   "capture.needs-project": "Open a project first to capture a note.",
@@ -647,5 +649,7 @@
   "writing.width.medium": "Medium",
   "writing.width.narrow": "Narrow",
   "writing.width.wide": "Wide",
-  "writing.words": "{count, plural, =0 {No words} one {# word} other {# words}}"
+  "writing.words": "{count, plural, =0 {No words} one {# word} other {# words}}",
+  "bible.statuses-selected": "{count, plural, one {# status selected} other {# statuses selected}}",
+  "bible.tags-selected": "{count, plural, one {# tag selected} other {# tags selected}}"
 }

@@ -1,7 +1,5 @@
 {
   "app.title": "WYON",
-  "bible.any-status": "Tous les statuts",
-  "bible.any-tag": "Toutes les étiquettes",
   "bible.collapse-all": "Tout replier",
   "bible.count": "{count, plural, =0 {Aucune fiche} one {# fiche} other {# fiches}}",
   "bible.empty": "Aucune fiche.",
@@ -9,8 +7,12 @@
   "bible.filters": "Filtres",
   "bible.map": "Carte de liens",
   "bible.pick": "Choisis une fiche dans la liste, ou crée-en une.",
+  "bible.remove-filter": "Retirer le filtre {label}",
   "bible.reset": "Réinitialiser",
   "bible.search": "Rechercher une fiche ou une étiquette",
+  "bible.search-placeholder": "Rechercher…",
+  "bible.types": "Types",
+  "bible.types-selected": "{count, plural, one {# type sélectionné} other {# types sélectionnés}}",
   "capture.done": "Terminé",
   "capture.hint": "Rien à choisir : écris, la note est classée plus tard.",
   "capture.needs-project": "Ouvre d'abord un projet pour capturer une note.",
@@ -647,5 +649,7 @@
   "writing.width.medium": "Moyenne",
   "writing.width.narrow": "Étroite",
   "writing.width.wide": "Large",
-  "writing.words": "{count, plural, =0 {Aucun mot} one {# mot} other {# mots}}"
+  "writing.words": "{count, plural, =0 {Aucun mot} one {# mot} other {# mots}}",
+  "bible.statuses-selected": "{count, plural, one {# statut sélectionné} other {# statuts sélectionnés}}",
+  "bible.tags-selected": "{count, plural, one {# étiquette sélectionnée} other {# étiquettes sélectionnées}}"
 }
