@@ -126,6 +126,10 @@ export class ProjectState {
       this.project.set(opened);
       this.report.set(opened);
       this.reportDismissed.set(false);
+      if (opened.migrated) {
+        const { from, to, backupPath } = opened.migrated;
+        this.notifier.info('project.migrated', { from, to, path: backupPath });
+      }
       this.touch();
       await this.refreshInboxCount();
       await this.refreshRecent();

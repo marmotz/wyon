@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createMemoryStore } from '../src/memory-store';
 import { ProjectService } from './project-service';
 import { PROJECT_OPERATION_NAMES } from './ops';
@@ -73,6 +73,56 @@ describe('create and open', () => {
     for (const name of PROJECT_OPERATION_NAMES) {
       expect(typeof proto[name], name).toBe('function');
     }
+  });
+});
+
+describe('migration on open', () => {
+  const old = () => createMemoryStore({ 'wyon.yaml': 'format: 1\ntitle: T\nlanguage: fr\n', 'plan.yaml': 'version: 1\nitems: []\n' });
+  const bump = {
+    from: 1,
+    async run(ctx: { store: { write(p: string, c: string): Promise<void> }; app: { statuses: readonly { id: string }[] } }) {
+      await ctx.store.write('fiches/seen.md', `---\nid: s\n---\n${ctx.app.statuses.map((x) => x.id).join(',')}\n`);
+    },
+  };
+
+  it('migrates an older project, reports it and hands over the app data', async () => {
+    const store = old();
+    const migrationData = vi.fn(async () => ({ statuses: [{ id: 'todo' }, { id: 'done' }] }));
+    const { meta, migrated } = await ProjectService.open(store, { migrationData, migrate: { target: 2, migrations: [bump] } } as never);
+    expect(migrated).toEqual({ from: 1, to: 2, backupPath: '.wyon-backup' });
+    expect(meta.format).toBe(2);
+    expect(migrationData).toHaveBeenCalledTimes(1);
+    expect(store.files.get('fiches/seen.md')).toContain('todo,done');
+    expect(store.files.get('.wyon-backup/FORMAT')).toBeDefined();
+  });
+
+  it('propagates a failed migration and returns no service', async () => {
+    const store = old();
+    const failing = { from: 1, run: async () => { throw new Error('boom'); } };
+    await expect(ProjectService.open(store, { migrate: { target: 2, migrations: [failing] } } as never)).rejects.toMatchObject({ code: 'migration-failed' });
+    expect(store.files.get('wyon.yaml')).toBe('format: 1\ntitle: T\nlanguage: fr\n');
+  });
+
+  it('never reads the backup folder as project content', async () => {
+    const store = old();
+    await ProjectService.open(store, { migrate: { target: 2, migrations: [bump] } } as never);
+    expect([...store.files.keys()].some((path) => path.startsWith('.wyon-backup/'))).toBe(true);
+    const { service, report } = await ProjectService.open(store, { migrate: { target: 2, migrations: [bump] } } as never);
+    expect(report.problems.map((p) => p.kind)).toEqual(['format-newer']); // the injected target 2 is newer than the real format
+    expect(report.unreadable).toEqual([]);
+    expect(await service.listSheets()).toHaveLength(1); // only fiches/seen.md, not its backup copy
+  });
+
+  it('leaves an up-to-date or newer project untouched and reports nothing', async () => {
+    const migrationData = vi.fn(async () => ({ statuses: [] }));
+    for (const format of [1, 7]) {
+      const store = createMemoryStore({ 'wyon.yaml': `format: ${format}\ntitle: T\nlanguage: fr\n` });
+      const before = new Map(store.files);
+      const result = await ProjectService.open(store, { migrationData });
+      expect(result.migrated).toBeUndefined();
+      expect(store.files).toEqual(before);
+    }
+    expect(migrationData).not.toHaveBeenCalled();
   });
 });
 

@@ -99,6 +99,7 @@ import type {
   TextSummary,
   TimelineView,
 } from './ops';
+import { migrateProject, type MigrateOptions, type MigrationAppData } from './migrations';
 import { joinPath, slugify } from './paths';
 import {
   emptyPlan,
@@ -132,6 +133,18 @@ export interface ProjectDeps {
   readonly starterProfile?: (language: string) => Promise<TypographyProfile | null>;
   /** Format writers and the Word reader. Without it, exports and Word import are refused. */
   readonly exchange?: ExchangeEngine;
+  /** App data read (never written) by the format migrations, such as the status list. Without it, migrations see none. */
+  readonly migrationData?: () => Promise<MigrationAppData>;
+  /** Replaces the migration list and target format. Tests only. */
+  readonly migrate?: MigrateOptions;
+}
+
+/** Set on the result of `open` when the project was upgraded to the current format. */
+export interface MigrationNotice {
+  readonly from: number;
+  readonly to: number;
+  /** Folder (inside the project) holding the copy taken before the migration. */
+  readonly backupPath: string;
 }
 
 /** Writes a file only when its content changes (T40). Returns true when it wrote. */
@@ -255,9 +268,23 @@ export class ProjectService implements ProjectOps {
   static async open(
     store: ProjectStore,
     deps: ProjectDeps = {},
-  ): Promise<{ service: ProjectService; meta: ProjectMeta; report: ConsistencyReport }> {
+  ): Promise<{ service: ProjectService; meta: ProjectMeta; report: ConsistencyReport; migrated?: MigrationNotice }> {
+    let migrated: MigrationNotice | undefined;
+    const raw = (await store.exists(META_FILE)) ? parseMeta(await store.read(META_FILE)) : null;
+    if (raw !== null && raw.format < (deps.migrate?.target ?? FORMAT_VERSION)) {
+      const app = deps.migrationData === undefined ? { statuses: [] } : await deps.migrationData();
+      const result = await migrateProject(store, app, deps.migrate);
+      if (result.migrated && result.backupPath !== undefined) {
+        migrated = { from: result.from, to: result.to, backupPath: result.backupPath };
+      }
+    }
     const loaded = await loadProject(store);
-    return { service: new ProjectService(store, deps), meta: loaded.meta, report: checkLoaded(loaded) };
+    return {
+      service: new ProjectService(store, deps),
+      meta: loaded.meta,
+      report: checkLoaded(loaded),
+      ...(migrated === undefined ? {} : { migrated }),
+    };
   }
 
   // ---------- plumbing ----------

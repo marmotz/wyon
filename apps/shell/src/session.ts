@@ -81,14 +81,16 @@ export function registerProjectIpc({ ipc, dialogs, app, exchange, pdf, storeFor 
     exchange,
     keepVersions: async () => (await app.getSettings()).versionsKept,
     starterProfile: (language) => app.starterProfile(language),
+    // read only: a migration never changes the settings of the application
+    migrationData: async () => ({ statuses: (await app.getSettings()).statuses }),
   });
 
   const opened = async (folder: string, store: ProjectStore): Promise<OpenedProject> => {
-    const { service, meta, report } = await ProjectService.open(store, deps());
+    const { service, meta, report, migrated } = await ProjectService.open(store, deps());
     current = { folder, service };
     window?.projectChanged(folder);
     await app.rememberProject(folder, meta.title).catch(() => undefined); // the recent list is a convenience
-    return { folder, meta, ...report };
+    return { folder, meta, ...report, ...(migrated === undefined ? {} : { migrated }) };
   };
 
   const need = (): ProjectService => {
