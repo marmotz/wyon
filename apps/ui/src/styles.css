@@ -350,8 +350,11 @@ wyon-type-select { position: relative; display: block; }
 .list-search { background: var(--surface-2); border-color: var(--border); width: 100%; box-sizing: border-box; }
 .create-form { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.6rem; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); }
 .list-filters summary { cursor: pointer; color: var(--muted); font-size: 0.8rem; padding: 0 0.3rem; }
-.list-filters .filters { padding-top: 0.5rem; }
-.list-filters .chip-btn { padding: 0.2rem 0.6rem; font-size: 0.78rem; }
+.list-filters .filter-grid { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0.4rem 0.6rem; padding-top: 0.5rem; }
+.filter-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
+.filter-chips:empty { display: none; }
+.filter-chip { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.15rem 0.6rem; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; font-size: 0.78rem; cursor: pointer; }
+.filter-chip:hover { border-color: var(--muted); }
 .list-count { margin: 0; padding: 0 0.3rem; }
 .list-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; margin: 0 -0.3rem; padding: 0 0.3rem 1rem; }
 .group-title { margin: 1rem 0.4rem 0.3rem; font-size: 0.7rem; font-weight: 400; }

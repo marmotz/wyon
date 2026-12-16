@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter, map, startWith } from 'rxjs';
@@ -7,13 +7,21 @@ import { SHEET_TYPES, type SheetSummary, type SheetType } from '@wyon/core';
 import { AppSettingsService } from '../core/settings/app-settings.service';
 import { BibleStore } from './bible-store';
 import { CollapsedTypes } from './collapsed-types';
+import { SheetFilters } from './sheet-filters';
+import { TypeMultiSelect } from './type-multi-select';
 import { TypeSelect } from './type-select';
 import { fold } from '../shell/palette/command-palette';
+
+interface ActiveFilter {
+  kind: 'type' | 'status' | 'tag' | 'text';
+  value: string;
+  label: string;
+}
 
 /** Bible: every sheet, filtered by type, text, status and tag. Opening a row goes to its editor. */
 @Component({
   selector: 'wyon-sheet-list',
-  imports: [RouterLink, RouterLinkActive, TranslocoPipe, TypeSelect],
+  imports: [RouterLink, RouterLinkActive, TranslocoPipe, TypeMultiSelect, TypeSelect],
   template: `
     <section class="sheet-list" data-testid="sheet-list">
       <div class="list-head">
@@ -31,27 +39,37 @@ import { fold } from '../shell/palette/command-palette';
 
       <input type="search" class="list-search" [attr.aria-label]="'bible.search' | transloco" [placeholder]="'bible.search' | transloco" [value]="query()" (input)="query.set(text($event))" data-testid="filter-text" />
 
+      <div class="filter-chips" data-testid="filter-chips">
+        @for (f of activeFilters(); track f.kind + f.value) {
+          <button type="button" class="filter-chip" [attr.aria-label]="'bible.remove-filter' | transloco: { label: f.label }" (click)="removeFilter(f)" [attr.data-testid]="'filter-chip-' + f.kind">
+            <span>{{ f.label }}</span>
+            <span aria-hidden="true">&times;</span>
+          </button>
+        }
+        @if (activeFilters().length > 0) {
+          <button type="button" class="btn ghost small-btn" (click)="reset()" data-testid="filter-reset">{{ 'bible.reset' | transloco }}</button>
+        }
+      </div>
+
       <details class="list-filters">
         <summary>{{ 'bible.filters' | transloco }}</summary>
-        <div class="filters row wrap" role="group" [attr.aria-label]="'bible.filters' | transloco">
-          @for (type of types; track type) {
-            <button type="button" class="btn chip-btn" [attr.aria-pressed]="selectedTypes().has(type)" (click)="toggleType(type)" [attr.data-testid]="'filter-' + type">
-              {{ 'sheet.type.' + type | transloco }} ({{ countOf(type) }})
-            </button>
-          }
-          <select [attr.aria-label]="'sheet.status' | transloco" (change)="status.set(text($event))" data-testid="filter-status">
+        <div class="filter-grid" role="group" [attr.aria-label]="'bible.filters' | transloco">
+          <span class="muted small">{{ 'bible.types' | transloco }}</span>
+          <wyon-type-multi-select [types]="types" [label]="'bible.types' | transloco" [counts]="typeCounts()" [(value)]="selectedTypes" />
+          <label class="muted small" for="filter-status">{{ 'sheet.status' | transloco }}</label>
+          <select id="filter-status" (change)="status.set(text($event))" data-testid="filter-status">
             <option value="">{{ 'bible.any-status' | transloco }}</option>
             @for (s of statuses(); track s.id) {
               <option [value]="s.id" [selected]="status() === s.id">{{ s.label }}</option>
             }
           </select>
-          <select [attr.aria-label]="'sheet.tags' | transloco" (change)="tag.set(text($event))" data-testid="filter-tag">
+          <label class="muted small" for="filter-tag">{{ 'sheet.tags' | transloco }}</label>
+          <select id="filter-tag" (change)="tag.set(text($event))" data-testid="filter-tag">
             <option value="">{{ 'bible.any-tag' | transloco }}</option>
             @for (t of allTags(); track t) {
               <option [value]="t" [selected]="tag() === t">{{ t }}</option>
             }
           </select>
-          <button type="button" class="btn ghost" (click)="reset()" data-testid="filter-reset">{{ 'bible.reset' | transloco }}</button>
         </div>
       </details>
 
@@ -100,6 +118,7 @@ export class SheetList {
   private readonly settings = inject(AppSettingsService);
   private readonly transloco = inject(TranslocoService);
   private readonly router = inject(Router);
+  private readonly filters = inject(SheetFilters);
 
   /** Id of the sheet open in the editor, read from the URL. */
   private readonly currentId = toSignal(
@@ -118,15 +137,39 @@ export class SheetList {
   protected readonly creating = signal(false);
   protected readonly newType = signal<SheetType>('character');
   protected readonly newTitle = signal('');
-  protected readonly selectedTypes = signal<ReadonlySet<string>>(new Set());
-  protected readonly query = signal('');
-  protected readonly status = signal('');
-  protected readonly tag = signal('');
+  private readonly restored = this.filters.load();
+  protected readonly selectedTypes = signal<ReadonlySet<string>>(new Set(this.restored.types.filter((t) => (SHEET_TYPES as readonly string[]).includes(t))));
+  protected readonly query = signal(this.restored.query);
+  protected readonly status = signal(this.restored.status);
+  protected readonly tag = signal(this.restored.tag);
 
   protected readonly statuses = computed(() =>
     this.settings.settings().statuses.map((s) => ({ id: s.id, label: s.name ?? this.transloco.translate(`status.${s.id}`) })),
   );
   protected readonly allTags = computed(() => [...new Set(this.store.sheets().flatMap((s) => s.tags))].sort());
+
+  protected readonly typeCounts = computed(() => {
+    const counts: Record<string, number> = {};
+    for (const s of this.store.sheets()) {
+      counts[s.type] = (counts[s.type] ?? 0) + 1;
+    }
+    return counts;
+  });
+
+  /** One removable chip per active filter, whether or not the filter block is open. */
+  protected readonly activeFilters = computed<ActiveFilter[]>(() => {
+    const list: ActiveFilter[] = [...this.selectedTypes()].map((t) => ({ kind: 'type', value: t, label: this.transloco.translate(`sheet.type.${t}`) }));
+    if (this.status() !== '') {
+      list.push({ kind: 'status', value: this.status(), label: this.statuses().find((s) => s.id === this.status())?.label ?? this.status() });
+    }
+    if (this.tag() !== '') {
+      list.push({ kind: 'tag', value: this.tag(), label: `#${this.tag()}` });
+    }
+    if (this.query().trim() !== '') {
+      list.push({ kind: 'text', value: this.query(), label: `"${this.query().trim()}"` });
+    }
+    return list;
+  });
 
   protected readonly filtered = computed(() => {
     const types = this.selectedTypes();
@@ -156,6 +199,23 @@ export class SheetList {
 
   constructor() {
     void this.store.load();
+    effect(() => {
+      this.filters.save({ types: [...this.selectedTypes()], status: this.status(), tag: this.tag(), query: this.query() });
+    });
+    // Once the store is loaded, drop a status or tag that no longer exists.
+    effect(() => {
+      if (!this.store.loaded()) {
+        return;
+      }
+      untracked(() => {
+        if (this.status() !== '' && !this.statuses().some((s) => s.id === this.status())) {
+          this.status.set('');
+        }
+        if (this.tag() !== '' && !this.allTags().includes(this.tag())) {
+          this.tag.set('');
+        }
+      });
+    });
     queueMicrotask(() => {
       if (this.requestNew() === '1') {
         this.creating.set(true);
@@ -205,18 +265,21 @@ export class SheetList {
     );
   }
 
-  protected countOf(type: string): number {
-    return this.store.sheets().filter((s) => s.type === type).length;
-  }
-
-  protected toggleType(type: string): void {
-    this.selectedTypes.update((set) => {
-      const next = new Set(set);
-      if (!next.delete(type)) {
-        next.add(type);
-      }
-      return next;
-    });
+  protected removeFilter(filter: ActiveFilter): void {
+    switch (filter.kind) {
+      case 'type':
+        this.selectedTypes.update((set) => new Set([...set].filter((t) => t !== filter.value)));
+        break;
+      case 'status':
+        this.status.set('');
+        break;
+      case 'tag':
+        this.tag.set('');
+        break;
+      case 'text':
+        this.query.set('');
+        break;
+    }
   }
 
   protected reset(): void {
@@ -224,6 +287,7 @@ export class SheetList {
     this.query.set('');
     this.status.set('');
     this.tag.set('');
+    this.filters.clear();
   }
 
   protected async create(event: Event): Promise<void> {
