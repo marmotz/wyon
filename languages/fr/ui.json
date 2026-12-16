@@ -10,6 +10,7 @@
   "bible.remove-filter": "Retirer le filtre {label}",
   "bible.reset": "Réinitialiser",
   "bible.search": "Rechercher une fiche ou une étiquette",
+  "bible.search-placeholder": "Rechercher…",
   "bible.types": "Types",
   "bible.types-selected": "{count, plural, one {# type sélectionné} other {# types sélectionnés}}",
   "capture.done": "Terminé",

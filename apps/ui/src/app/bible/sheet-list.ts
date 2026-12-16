@@ -39,7 +39,7 @@ interface ActiveFilter {
       }
 
       <div class="filter-panel" role="search" data-testid="filter-panel">
-        <input type="search" class="list-search" [attr.aria-label]="'bible.search' | transloco" [placeholder]="'bible.search' | transloco" [value]="query()" (input)="query.set(text($event))" data-testid="filter-text" />
+        <input type="search" class="list-search" [attr.aria-label]="'bible.search' | transloco" [placeholder]="'bible.search-placeholder' | transloco" [value]="query()" (input)="query.set(text($event))" data-testid="filter-text" />
 
         <details class="list-filters">
           <summary>{{ 'bible.filters' | transloco }}</summary>
@@ -66,7 +66,9 @@ interface ActiveFilter {
         </div>
       </div>
 
-      <p class="muted small list-count" data-testid="sheet-count">{{ 'bible.count' | transloco: { count: filtered().length } }}</p>
+      @if (filtered().length > 0) {
+        <p class="muted small list-count" data-testid="sheet-count">{{ 'bible.count' | transloco: { count: filtered().length } }}</p>
+      }
 
       @if (groups().length > 0) {
         <div class="list-toggle-all">

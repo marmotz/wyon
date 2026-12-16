@@ -116,6 +116,7 @@ describe('SheetList', () => {
     fill(byTestId(el, 'filter-text'), 'zzz');
     await fixture.whenStable();
     expect(byTestId(el, 'sheet-empty')).toBeTruthy();
+    expect(allByTestId(el, 'sheet-count')).toHaveLength(0);
   });
 
   it('shows an icon before each type in the creation select', async () => {

@@ -10,6 +10,7 @@
   "bible.remove-filter": "Remove the {label} filter",
   "bible.reset": "Reset",
   "bible.search": "Search a sheet or tag",
+  "bible.search-placeholder": "Search…",
   "bible.types": "Types",
   "bible.types-selected": "{count, plural, one {# type selected} other {# types selected}}",
   "capture.done": "Done",
