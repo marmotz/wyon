@@ -1,21 +1,18 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { FOOTNOTE_PLACEMENTS, type FootnotePlacement, type ProjectSettings, type StartupMode, type StatusDef } from '@wyon/core';
-import { WYON_API } from '../core/api/wyon-api';
+import type { StartupMode, StatusDef } from '@wyon/core';
 import { comboFromEvent } from '../core/commands/combo';
 import { CommandRegistry } from '../core/commands/command-registry';
 import { LanguageService } from '../core/i18n/i18n';
-import { ProjectState } from '../core/project/project-state';
 import { AppSettingsService } from '../core/settings/app-settings.service';
 import { PALETTES, UiPrefs, type Palette, type PanelSide, type Theme } from '../core/settings/ui-prefs';
-import { Notifier } from '../core/util/notifier';
 
 interface StatusDraft {
   id: string;
   name: string;
 }
 
-/** Two levels (D51): the application (all projects) and the open project. Sensible defaults everywhere (D9). */
+/** Application-wide settings (all projects); the project settings live on the project home. Sensible defaults everywhere (D9). */
 @Component({
   selector: 'wyon-settings',
   imports: [TranslocoPipe],
@@ -23,7 +20,6 @@ interface StatusDraft {
     <section class="page" data-testid="settings">
       <h1>{{ 'nav.settings' | transloco }}</h1>
 
-      <h2>{{ 'settings.global' | transloco }}</h2>
       <div class="grid2">
         <label class="field">
           <span>{{ 'settings.language' | transloco }}</span>
@@ -47,7 +43,7 @@ interface StatusDraft {
         </label>
       </div>
 
-      <h3>{{ 'settings.display' | transloco }}</h3>
+      <h2>{{ 'settings.display' | transloco }}</h2>
       <div class="grid2">
         <label class="field">
           <span>{{ 'settings.theme' | transloco }}</span>
@@ -83,7 +79,7 @@ interface StatusDraft {
         </label>
       </div>
 
-      <h3>{{ 'settings.statuses' | transloco }}</h3>
+      <h2>{{ 'settings.statuses' | transloco }}</h2>
       <div (focusout)="saveStatuses()" data-testid="status-editor">
       <ul class="plain list" data-testid="status-list">
         @for (s of statuses(); track $index; let i = $index) {
@@ -99,7 +95,7 @@ interface StatusDraft {
       </div>
       </div>
 
-      <h3>{{ 'settings.shortcuts' | transloco }}</h3>
+      <h2>{{ 'settings.shortcuts' | transloco }}</h2>
       <p class="muted small">{{ 'settings.shortcuts-hint' | transloco }}</p>
       @if (shortcutMessage(); as message) {
         <p class="error small" role="alert" data-testid="shortcut-conflict">{{ message }}</p>
@@ -129,39 +125,6 @@ interface StatusDraft {
           }
         </tbody>
       </table>
-
-      @if (project.project(); as p) {
-        <h2>{{ 'settings.project' | transloco }}</h2>
-        @if (projectSettings(); as ps) {
-          <div class="grid2" data-testid="project-settings">
-            <label class="field">
-              <span>{{ 'settings.project-title' | transloco }}</span>
-              <input type="text" [value]="ps.title" (change)="setProjectTitle($event)" data-testid="project-title" />
-            </label>
-            <label class="field">
-              <span>{{ 'settings.work-language' | transloco }}</span>
-              <select (change)="setWorkLanguage($event)" data-testid="work-language">
-                @for (pack of languages.workPacks(); track pack.code) {
-                  <option [value]="pack.code" [selected]="pack.code === ps.language">{{ pack.name }}</option>
-                }
-              </select>
-            </label>
-            <label class="field">
-              <span>{{ 'settings.footnotes' | transloco }}</span>
-              <select (change)="setFootnotes($event)" data-testid="footnotes">
-                @for (f of placements; track f) {
-                  <option [value]="f" [selected]="f === ps.footnotes">{{ 'settings.footnotes.' + f | transloco }}</option>
-                }
-              </select>
-            </label>
-            <label class="field">
-              <span>{{ 'settings.author' | transloco }}</span>
-              <input type="text" [value]="ps.author ?? ''" (change)="setAuthor($event)" data-testid="author" />
-            </label>
-          </div>
-          <p class="muted small">{{ p.folder }}</p>
-        }
-      }
     </section>
   `,
 })
@@ -170,15 +133,10 @@ export class Settings {
   protected readonly languages = inject(LanguageService);
   protected readonly prefs = inject(UiPrefs);
   protected readonly registry = inject(CommandRegistry);
-  protected readonly project = inject(ProjectState);
-  private readonly api = inject(WYON_API);
-  private readonly notifier = inject(Notifier);
   private readonly transloco = inject(TranslocoService);
 
-  protected readonly placements = FOOTNOTE_PLACEMENTS;
   protected readonly palettes = PALETTES;
   protected readonly statuses = signal<StatusDraft[]>([]);
-  protected readonly projectSettings = signal<ProjectSettings | null>(null);
   protected readonly shortcutMessage = signal<string | null>(null);
 
   protected readonly commands = computed(() => this.registry.all());
@@ -188,17 +146,6 @@ export class Settings {
       const statuses = this.app.settings().statuses;
       untracked(() => this.statuses.set(statuses.map((s) => ({ id: s.id, name: s.name ?? '' }))));
     });
-    effect(() => {
-      if (this.project.project()) {
-        untracked(() => void this.loadProjectSettings());
-      } else {
-        untracked(() => this.projectSettings.set(null));
-      }
-    });
-  }
-
-  private async loadProjectSettings(): Promise<void> {
-    this.projectSettings.set((await this.notifier.attempt(() => this.api.getProjectSettings())) ?? null);
   }
 
   private value(event: Event): string {
@@ -280,37 +227,5 @@ export class Settings {
   protected async resetShortcut(id: string): Promise<void> {
     const { [id]: _removed, ...rest } = this.app.settings().shortcuts;
     await this.app.update({ shortcuts: rest });
-  }
-
-  private async patchProject(patch: Parameters<typeof this.api.updateProjectSettings>[0]): Promise<void> {
-    const next = await this.notifier.attempt(() => this.api.updateProjectSettings(patch));
-    if (next) {
-      this.projectSettings.set(next);
-    }
-  }
-
-  protected async setProjectTitle(event: Event): Promise<void> {
-    const title = this.value(event).trim();
-    if (title === '') {
-      await this.loadProjectSettings();
-      return;
-    }
-    if (await this.notifier.attempt(() => this.api.updateMeta({ title }))) {
-      await this.loadProjectSettings();
-      await this.project.refreshRecent();
-    }
-  }
-
-  protected setWorkLanguage(event: Event): Promise<void> {
-    return this.patchProject({ language: this.value(event) });
-  }
-
-  protected setFootnotes(event: Event): Promise<void> {
-    return this.patchProject({ footnotes: this.value(event) as FootnotePlacement });
-  }
-
-  protected setAuthor(event: Event): Promise<void> {
-    const author = this.value(event).trim();
-    return this.patchProject({ author: author === '' ? null : author });
   }
 }

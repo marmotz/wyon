@@ -24,11 +24,6 @@ const key = (el: HTMLElement, init: KeyboardEventInit): void => {
 };
 
 describe('Settings', () => {
-  it('hides the project level when no project is open', async () => {
-    const { el } = await render();
-    expect(el.querySelector('[data-testid="project-settings"]')).toBeNull();
-  });
-
   it('switches the interface language live and remembers it', async () => {
     const { fixture, el, app } = await render();
     expect(el.querySelector('h1')?.textContent).toBe('Settings');
@@ -118,18 +113,9 @@ describe('Settings', () => {
     expect(TestBed.inject(CommandRegistry).shortcutOf('capture.open')).toBe('Alt+N');
   });
 
-  it('edits the project settings when a project is open', async () => {
-    const { api, fixture, el } = await render(true);
-    expect(byTestId<HTMLInputElement>(el, 'project-title').value).toBe('Demo project');
-    fill(byTestId(el, 'project-title'), 'Renamed', 'change');
-    fill(byTestId(el, 'work-language'), 'en-US', 'change');
-    fill(byTestId(el, 'footnotes'), 'book-end', 'change');
-    fill(byTestId(el, 'author'), 'A. Writer', 'change');
-    await wait(60);
-    await fixture.whenStable();
-    expect(await api.getProjectSettings()).toMatchObject({ title: 'Renamed', language: 'en-US', footnotes: 'book-end', author: 'A. Writer' });
-    fill(byTestId(el, 'author'), '', 'change');
-    await wait();
-    expect((await api.getProjectSettings()).author).toBeUndefined();
+  it('leaves the project settings to the project home', async () => {
+    const { el } = await render(true);
+    expect(el.querySelector('[data-testid="project-settings"]')).toBeNull();
+    expect(el.querySelector('[data-testid="project-title"]')).toBeNull();
   });
 });

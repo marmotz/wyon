@@ -495,8 +495,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); box-sha
 @supports (appearance: base-select) {
   select,
   ::picker(select) { appearance: base-select; }
-  select::picker-icon { color: var(--muted, currentColor); transition: rotate 0.15s; }
-  select:open::picker-icon { rotate: 180deg; }
+  /* The chevron is the background image above: hide the native icon so a select never shows two arrows. */
+  select::picker-icon { display: none; }
   ::picker(select) {
     padding: 0.25rem;
     margin-top: 0.2rem;
