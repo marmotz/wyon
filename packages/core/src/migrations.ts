@@ -1,6 +1,7 @@
 import type { StatusDef } from './app-settings';
 import { WyonError } from './errors';
-import { META_FILE } from './loader';
+import { INBOX_DIR, TRASH_DIR } from './inbox';
+import { META_FILE, PLAN_FILE, SHEETS_DIR, TEXTS_DIR } from './loader';
 import { FORMAT_VERSION, parseMeta, serializeMeta } from './meta';
 import type { ProjectStore } from './ports';
 
@@ -37,7 +38,69 @@ export interface MigrationResult {
   readonly migrated: boolean;
   readonly from: number;
   readonly to: number;
+  /** Folder holding the copy of the project taken before the migration. Only when `migrated`. */
+  readonly backupPath?: string;
 }
+
+/** Folder (inside the project) holding the pre-migration copy. Only the last one is kept. */
+export const BACKUP_DIR = '.wyon-backup';
+/** File of the backup holding the format the project had before the migration. */
+export const BACKUP_FORMAT_FILE = `${BACKUP_DIR}/FORMAT`;
+
+/** Project-root files that are backed up. */
+const BACKUP_ROOT_FILES: readonly string[] = [META_FILE, PLAN_FILE];
+/** Folders that are backed up (`versions` is left out: it already is a history). `list` is not recursive. */
+const BACKUP_DIRS: readonly string[] = [SHEETS_DIR, TEXTS_DIR, INBOX_DIR, TRASH_DIR];
+
+const join = (dir: string, name: string): string => (name === '' ? dir : dir === '' ? name : `${dir}/${name}`);
+
+/** Files of the project, by folder, as `list` sees them (root and every backed up folder). */
+async function snapshot(store: ProjectStore): Promise<Map<string, string[]>> {
+  const result = new Map<string, string[]>();
+  for (const dir of ['', ...BACKUP_DIRS]) {
+    result.set(dir, await store.list(dir));
+  }
+  return result;
+}
+
+/** Replaces `.wyon-backup/` by a copy of the project as it is now. */
+async function backUp(store: ProjectStore, before: Map<string, string[]>, format: number): Promise<void> {
+  for (const dir of ['', ...BACKUP_DIRS]) {
+    const backupDir = join(BACKUP_DIR, dir);
+    for (const name of await store.list(backupDir)) {
+      await store.remove(join(backupDir, name));
+    }
+  }
+  for (const dir of ['', ...BACKUP_DIRS]) {
+    for (const name of before.get(dir) ?? []) {
+      if (dir === '' && !BACKUP_ROOT_FILES.includes(name)) {
+        continue;
+      }
+      await store.write(join(BACKUP_DIR, join(dir, name)), await store.read(join(dir, name)));
+    }
+  }
+  await store.write(BACKUP_FORMAT_FILE, String(format));
+}
+
+/** Puts the project back as {@link backUp} saw it: rewrites the saved files, removes the ones created since. */
+async function restore(store: ProjectStore, before: Map<string, string[]>): Promise<void> {
+  for (const dir of ['', ...BACKUP_DIRS]) {
+    const known = new Set(before.get(dir) ?? []);
+    for (const name of await store.list(dir)) {
+      if (!known.has(name)) {
+        await store.remove(join(dir, name));
+      }
+    }
+    for (const name of known) {
+      if (dir === '' && !BACKUP_ROOT_FILES.includes(name)) {
+        continue;
+      }
+      await store.write(join(dir, name), await store.read(join(BACKUP_DIR, join(dir, name))));
+    }
+  }
+}
+
+const reason = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 /**
  * Upgrades the project to the current format, one step at a time. `wyon.yaml` is rewritten last:
@@ -69,10 +132,29 @@ export async function migrateProject(
     }
     steps.push(step);
   }
-  const ctx: MigrationContext = { store, app };
-  for (const step of steps) {
-    await step.run(ctx);
+  const before = await snapshot(store);
+  try {
+    await backUp(store, before, from);
+  } catch (error) {
+    throw new WyonError('migration-failed', `backup before the migration failed: ${reason(error)}`);
   }
-  await store.write(META_FILE, serializeMeta({ ...meta, format: target }));
-  return { migrated: true, from, to: target };
+  const ctx: MigrationContext = { store, app };
+  try {
+    for (const step of steps) {
+      await step.run(ctx);
+    }
+    await store.write(META_FILE, serializeMeta({ ...meta, format: target }));
+  } catch (error) {
+    try {
+      await restore(store, before);
+    } catch (restoreError) {
+      throw new WyonError(
+        'migration-failed',
+        `migration failed (${reason(error)}) and the restore failed (${reason(restoreError)}): ` +
+          `restore the project by hand from ${BACKUP_DIR}/`,
+      );
+    }
+    throw new WyonError('migration-failed', `migration failed, project restored: ${reason(error)}`);
+  }
+  return { migrated: true, from, to: target, backupPath: BACKUP_DIR };
 }

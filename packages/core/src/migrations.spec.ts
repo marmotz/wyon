@@ -24,7 +24,7 @@ describe('migrateProject', () => {
     }));
     const result = await migrateProject(store, app, { migrations, target: 3 });
     expect(calls).toEqual([1, 2]);
-    expect(result).toEqual({ migrated: true, from: 1, to: 3 });
+    expect(result).toEqual({ migrated: true, from: 1, to: 3, backupPath: '.wyon-backup' });
     expect(store.files.get('wyon.yaml')).toBe(meta(3));
   });
 
@@ -32,7 +32,7 @@ describe('migrateProject', () => {
     const store = createMemoryStore({ 'wyon.yaml': meta(1) });
     const migrations: Migration[] = [{ from: 1, run: async (c) => c.store.write('a.txt', 'a') }];
     await migrateProject(store, app, { migrations, target: 2 });
-    expect(store.writes).toEqual(['a.txt', 'wyon.yaml']);
+    expect(store.writes.filter((path) => !path.startsWith('.wyon-backup/'))).toEqual(['a.txt', 'wyon.yaml']);
   });
 
   it('leaves wyon.yaml at the old format when a step fails', async () => {
@@ -75,5 +75,109 @@ describe('migrateProject', () => {
   it('rejects a folder without wyon.yaml', async () => {
     const error = await migrateProject(createMemoryStore(), app).catch((e: unknown) => e);
     expect((error as WyonError).code).toBe('not-a-project');
+  });
+
+  describe('backup and rollback', () => {
+    const project = (): Record<string, string> => ({
+      'wyon.yaml': meta(1),
+      'plan.yaml': 'plan',
+      'fiches/a.md': 'sheet',
+      'textes/t.md': 'text',
+      'inbox/n.md': 'note',
+      'inbox/.trash/d.md': 'deleted',
+      'versions/v1.json': 'history',
+      'README.md': 'unrelated',
+    });
+    const rewrite: Migration = {
+      from: 1,
+      run: async ({ store }) => {
+        await store.write('fiches/a.md', 'changed');
+        await store.write('fiches/new.md', 'created');
+        await store.write('plan.yaml', 'changed');
+        await store.write('created.txt', 'created');
+        await store.remove('textes/t.md');
+      },
+    };
+
+    it('copies the project into .wyon-backup, versions excluded, with the original format', async () => {
+      const store = createMemoryStore(project());
+      const result = await migrateProject(store, app, { migrations: [rewrite], target: 2 });
+      expect(result.backupPath).toBe('.wyon-backup');
+      const backup = [...store.files.keys()].filter((path) => path.startsWith('.wyon-backup/')).sort();
+      expect(backup).toEqual([
+        '.wyon-backup/FORMAT',
+        '.wyon-backup/fiches/a.md',
+        '.wyon-backup/inbox/.trash/d.md',
+        '.wyon-backup/inbox/n.md',
+        '.wyon-backup/plan.yaml',
+        '.wyon-backup/textes/t.md',
+        '.wyon-backup/wyon.yaml',
+      ]);
+      expect(store.files.get('.wyon-backup/FORMAT')).toBe('1');
+      expect(store.files.get('.wyon-backup/fiches/a.md')).toBe('sheet');
+      expect(store.files.get('.wyon-backup/wyon.yaml')).toBe(meta(1));
+    });
+
+    it('keeps the backup after a successful migration', async () => {
+      const store = createMemoryStore(project());
+      await migrateProject(store, app, { migrations: [rewrite], target: 2 });
+      expect(store.files.get('fiches/a.md')).toBe('changed');
+      expect(store.files.get('.wyon-backup/fiches/a.md')).toBe('sheet');
+    });
+
+    it('keeps a single backup: the previous one is replaced', async () => {
+      const store = createMemoryStore({ ...project(), '.wyon-backup/fiches/old.md': 'old', '.wyon-backup/FORMAT': '0' });
+      await migrateProject(store, app, { migrations: [rewrite], target: 2 });
+      expect(store.files.has('.wyon-backup/fiches/old.md')).toBe(false);
+      expect(store.files.get('.wyon-backup/FORMAT')).toBe('1');
+    });
+
+    it('does not back up an up-to-date project', async () => {
+      const store = createMemoryStore({ ...project(), 'wyon.yaml': meta(2) });
+      await migrateProject(store, app, { migrations: [rewrite], target: 2 });
+      expect([...store.files.keys()].some((path) => path.startsWith('.wyon-backup/'))).toBe(false);
+    });
+
+    it('restores the project exactly when a step fails', async () => {
+      const store = createMemoryStore(project());
+      const before = new Map(store.files);
+      const failing: Migration = {
+        from: 2,
+        run: async ({ store: s }) => {
+          await s.write('inbox/extra.md', 'created');
+          throw new Error('boom');
+        },
+      };
+      const error = await migrateProject(store, app, { migrations: [rewrite, failing], target: 3 }).catch(
+        (e: unknown) => e,
+      );
+      expect(error).toBeInstanceOf(WyonError);
+      expect((error as WyonError).code).toBe('migration-failed');
+      const restored = new Map([...store.files].filter(([path]) => !path.startsWith('.wyon-backup/')));
+      expect(restored).toEqual(before);
+    });
+
+    it('reports the backup path when the restore fails too', async () => {
+      const store = createMemoryStore(project());
+      const failing: Migration = {
+        from: 1,
+        run: async () => {
+          store.failWritesWhen((path) => !path.startsWith('.wyon-backup/'));
+          throw new Error('boom');
+        },
+      };
+      const error = await migrateProject(store, app, { migrations: [failing], target: 2 }).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(WyonError);
+      expect((error as WyonError).code).toBe('migration-failed');
+      expect((error as WyonError).message).toContain('.wyon-backup');
+    });
+
+    it('fails with migration-failed when the backup cannot be written', async () => {
+      const store = createMemoryStore(project());
+      store.failWritesWhen((path) => path.startsWith('.wyon-backup/'));
+      const error = await migrateProject(store, app, { migrations: [rewrite], target: 2 }).catch((e: unknown) => e);
+      expect((error as WyonError).code).toBe('migration-failed');
+      expect(store.files.get('fiches/a.md')).toBe('sheet');
+    });
   });
 });
