@@ -101,6 +101,9 @@ export class ProjectState {
     try {
       const outcome = await this.notifier.attempt(work);
       this.pendingOpen.set(outcome?.kind === 'ask' ? outcome.title : null);
+      if (outcome?.kind === 'elsewhere') {
+        await this.refreshRecent(); // the project now open in another window joined the recent list
+      }
       if (outcome?.kind !== 'opened') {
         return false;
       }

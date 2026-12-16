@@ -18,6 +18,14 @@ describe('Welcome', () => {
     expect((byTestId(el, 'create-project') as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it('reloads the recent list when it is shown', async () => {
+    const { api } = await setupHarness({ routes });
+    await api.openProject(); // opened elsewhere (another window): the state does not know yet
+    const fixture = TestBed.createComponent(Welcome);
+    await fixture.whenStable();
+    expect(TestBed.inject(ProjectState).recent().length).toBe(1);
+  });
+
   it('opens a project and goes to the project home', async () => {
     await setupHarness({ routes });
     const fixture = TestBed.createComponent(Welcome);

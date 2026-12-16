@@ -1,4 +1,5 @@
 import { Component, effect, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import type { OpenTarget } from '@wyon/core';
 import { ProjectState } from '../../core/project/project-state';
@@ -40,6 +41,7 @@ import { Dialog } from '../../shared/ui/dialog';
 export class OpenInWindow {
   protected readonly project = inject(ProjectState);
   private readonly app = inject(AppSettingsService);
+  private readonly router = inject(Router);
   protected readonly remember = signal(false);
 
   constructor() {
@@ -54,6 +56,8 @@ export class OpenInWindow {
     if (target !== 'cancel' && this.remember()) {
       await this.app.update({ openTarget: target });
     }
-    await this.project.resolvePending(target);
+    if (await this.project.resolvePending(target)) {
+      await this.router.navigateByUrl('/home');
+    }
   }
 }

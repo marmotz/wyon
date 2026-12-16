@@ -81,6 +81,18 @@ describe('ProjectState', () => {
     expect(state.pendingOpen()).toBeNull();
   });
 
+  it('refreshes the recent list when the project was opened in another window', async () => {
+    const { api } = await setupHarness();
+    const state = TestBed.inject(ProjectState);
+    await state.refreshRecent();
+    expect(state.recent()).toEqual([]);
+    const opened = await api.openProject(); // the mock remembers it, as the shell does for the other window
+    expect(opened?.kind).toBe('opened');
+    api.openRecentProject = async () => ({ kind: 'elsewhere' });
+    expect(await state.openRecent((await api.listRecentProjects())[0]!.folder)).toBe(false);
+    expect(state.recent().length).toBe(1);
+  });
+
   it('keeps the title of a project waiting for the author to choose where it opens', async () => {
     const { api } = await setupHarness();
     api.openRecentProject = async () => ({ kind: 'ask', title: 'Other' });

@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import type { OpenTarget } from '@wyon/core';
 import { describe, expect, it, vi } from 'vitest';
 import { ProjectState } from '../../core/project/project-state';
@@ -7,7 +8,7 @@ import { byTestId, setupHarness } from '../../../testing/harness';
 import { OpenInWindow } from './open-in-window';
 
 async function render() {
-  const { api } = await setupHarness();
+  const { api } = await setupHarness({ routes: [{ path: 'home', children: [] }] });
   const resolved: (OpenTarget | 'cancel')[] = [];
   api.resolvePendingOpen = vi.fn(async (target: OpenTarget | 'cancel') => {
     resolved.push(target);
@@ -99,5 +100,27 @@ describe('OpenInWindow', () => {
     await fixture.whenStable();
     await ask();
     expect(byTestId<HTMLInputElement>(el, 'open-in-window-remember').checked).toBe(false);
+  });
+
+  it('goes to the project home once the project is opened in this window', async () => {
+    const { api, el, ask, fixture, resolved } = await render();
+    const opened = await api.openProject();
+    api.resolvePendingOpen = vi.fn(async (target: OpenTarget | 'cancel') => {
+      resolved.push(target);
+      return opened;
+    });
+    await ask();
+    byTestId(el, 'open-in-window-same').click();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(TestBed.inject(ProjectState).isOpen()).toBe(true);
+    expect(TestBed.inject(Router).url).toBe('/home');
+  });
+
+  it('stays where it is when the project goes to a new window', async () => {
+    const { el, ask, fixture } = await render();
+    await ask();
+    byTestId(el, 'open-in-window-new').click();
+    await fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe('/');
   });
 });
