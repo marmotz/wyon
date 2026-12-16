@@ -4,4 +4,3 @@ dist
 *.tsbuildinfo
 release
 test-results
-/backlog
