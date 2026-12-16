@@ -15,6 +15,7 @@ test('writes a text with French typography and finds it on disk as Markdown', as
     await page.getByTestId('new-text').first().click();
     await page.getByTestId('text-title').fill('Chapitre un');
     await page.getByTestId('text-title').press('Enter');
+    await expect(page.getByTestId('editor')).toHaveAttribute('data-loaded', 'true');
     const editor = page.getByTestId('editor').locator('.ProseMirror');
     await editor.click();
     await page.keyboard.type('Il dit "Viens" et sourit...');
@@ -92,6 +93,7 @@ test('exports the selected texts as Markdown to the file the author chose', asyn
     await page.getByTestId('new-text').first().click();
     await page.getByTestId('text-title').fill('Prologue');
     await page.getByTestId('text-title').press('Enter');
+    await expect(page.getByTestId('editor')).toHaveAttribute('data-loaded', 'true');
     await page.getByTestId('editor').locator('.ProseMirror').click();
     await page.keyboard.type('Il était une fois.');
     await expect(page.getByTestId('save-state')).toHaveText('Enregistré');

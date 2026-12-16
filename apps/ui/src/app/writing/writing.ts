@@ -133,6 +133,7 @@ const CARD_GAP = 76;
               [attr.aria-label]="'writing.editor-label' | transloco"
               (contextmenu)="openMenu($event)"
               (click)="onEditorClick($event)"
+              [attr.data-loaded]="loaded()"
               data-testid="editor"
             />
             <aside class="margin" [attr.aria-label]="'writing.margin' | transloco" data-testid="margin">
@@ -336,6 +337,8 @@ export class Writing implements OnDestroy {
   ] as const;
 
   protected readonly title = signal('');
+  /** True once the body of the open text is in the editor: what was typed before would be replaced by it. */
+  protected readonly loaded = signal(false);
   protected readonly texts = signal<readonly TextSummary[]>([]);
   protected readonly appearanceOpen = signal(false);
   protected readonly menu = signal<{ x: number; y: number } | null>(null);
@@ -482,6 +485,7 @@ export class Writing implements OnDestroy {
 
   private async show(id: string | null): Promise<void> {
     const token = ++this.loadToken;
+    this.loaded.set(false);
     const previous = this.current;
     if (previous && previous !== id) {
       await this.leaveCurrent(previous);
@@ -505,6 +509,7 @@ export class Writing implements OnDestroy {
     if (token !== this.loadToken) return;
     this.controller.setProfile(profile);
     this.controller.load(text.body);
+    this.loaded.set(true);
     this.dirty = false;
     this.title.set(text.title);
     this.writing.rename(id, text.title);
