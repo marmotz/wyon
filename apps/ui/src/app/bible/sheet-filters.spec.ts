@@ -6,7 +6,7 @@ import { ProjectState } from '../core/project/project-state';
 import { SheetFilters } from './sheet-filters';
 
 const KEY = 'wyon.sheet-filters:';
-const EMPTY = { types: [], status: '', tag: '', query: '' };
+const EMPTY = { types: [], statuses: [], tags: [], query: '' };
 
 function openFolder(folder: string): void {
   const state = TestBed.inject(ProjectState);
@@ -24,7 +24,7 @@ describe('SheetFilters', () => {
   it('round-trips a saved state', async () => {
     await setupHarness({ project: true });
     const service = TestBed.inject(SheetFilters);
-    const state = { types: ['character', 'place'], status: 'draft', tag: 'hero', query: 'ann' };
+    const state = { types: ['character', 'place'], statuses: ['draft', 'done'], tags: ['hero'], query: 'ann' };
     service.save(state);
     expect(service.load()).toEqual(state);
     const folder = TestBed.inject(ProjectState).project()!.folder;
@@ -51,10 +51,10 @@ describe('SheetFilters', () => {
     expect(service.load()).toEqual(EMPTY);
     localStorage.setItem(KEY + folder, '[1,2]');
     expect(service.load()).toEqual(EMPTY);
-    localStorage.setItem(KEY + folder, '{"types":"x","status":3,"tag":null,"query":{}}');
+    localStorage.setItem(KEY + folder, '{"types":"x","statuses":3,"tags":null,"query":{}}');
     expect(service.load()).toEqual(EMPTY);
-    localStorage.setItem(KEY + folder, '{"types":["a",1],"status":"s"}');
-    expect(service.load()).toEqual({ ...EMPTY, types: ['a'], status: 's' });
+    localStorage.setItem(KEY + folder, '{"types":["a",1],"statuses":["s",2]}');
+    expect(service.load()).toEqual({ ...EMPTY, types: ['a'], statuses: ['s'] });
   });
 
   it('clears the saved state', async () => {

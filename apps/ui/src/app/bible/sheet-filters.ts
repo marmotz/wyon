@@ -5,13 +5,13 @@ const KEY_PREFIX = 'wyon.sheet-filters:';
 
 export interface FilterState {
   types: string[];
-  status: string;
-  tag: string;
+  statuses: string[];
+  tags: string[];
   query: string;
 }
 
 function emptyState(): FilterState {
-  return { types: [], status: '', tag: '', query: '' };
+  return { types: [], statuses: [], tags: [], query: '' };
 }
 
 /** Remembers, per project, the filters of the bible sidebar so they survive a reload. */
@@ -48,11 +48,15 @@ export class SheetFilters {
 
 function sanitize(value: unknown): FilterState {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return emptyState();
-  const { types, status, tag, query } = value as Record<string, unknown>;
+  const { types, statuses, tags, query } = value as Record<string, unknown>;
   return {
-    types: Array.isArray(types) ? types.filter((t): t is string => typeof t === 'string') : [],
-    status: typeof status === 'string' ? status : '',
-    tag: typeof tag === 'string' ? tag : '',
+    types: strings(types),
+    statuses: strings(statuses),
+    tags: strings(tags),
     query: typeof query === 'string' ? query : '',
   };
+}
+
+function strings(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
 }

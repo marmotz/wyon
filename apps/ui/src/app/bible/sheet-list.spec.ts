@@ -29,14 +29,14 @@ describe('SheetList', () => {
     expect(byTestId(el, 'sheet-count').textContent).toContain('4 sheets');
     byTestId(el, 'filter-types').click();
     await fixture.whenStable();
-    expect(byTestId(el, 'filter-type-character').textContent).toContain('2');
+    expect(byTestId(el, 'filter-types-character').textContent).toContain('2');
   });
 
   it('filters by type, text, status and tag, and resets', async () => {
     const { fixture, el } = await render();
     byTestId(el, 'filter-types').click();
     await fixture.whenStable();
-    byTestId(el, 'filter-type-character').click();
+    byTestId(el, 'filter-types-character').click();
     await fixture.whenStable();
     expect(titles(el)).toEqual(['Alice Martin', 'Robert Machin']);
     fill(byTestId(el, 'filter-text'), 'ROB');
@@ -45,6 +45,36 @@ describe('SheetList', () => {
     byTestId(el, 'filter-reset').click();
     await fixture.whenStable();
     expect(titles(el)).toHaveLength(4);
+  });
+
+  it('accepts several statuses and several tags at once', async () => {
+    const { api } = await setupHarness({ project: true, routes });
+    const sheets = await api.listSheets();
+    const alice = sheets.find((s) => s.title === 'Alice Martin')!;
+    const robert = sheets.find((s) => s.title === 'Robert Machin')!;
+    await api.updateSheet(alice.id, { status: 'done', tags: ['hero'] });
+    await api.updateSheet(robert.id, { status: 'todo', tags: ['villain'] });
+    const fixture = TestBed.createComponent(SheetList);
+    await fixture.whenStable();
+    await new Promise((r) => setTimeout(r, 15));
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    byTestId(el, 'filter-status').click();
+    await fixture.whenStable();
+    byTestId(el, 'filter-status-done').click();
+    byTestId(el, 'filter-status-todo').click();
+    await fixture.whenStable();
+    expect(titles(el)).toEqual(['Alice Martin', 'Robert Machin']);
+    expect(allByTestId(el, 'filter-chip-status')).toHaveLength(2);
+    byTestId(el, 'filter-tags').click();
+    await fixture.whenStable();
+    byTestId(el, 'filter-tags-hero').click();
+    byTestId(el, 'filter-tags-villain').click();
+    await fixture.whenStable();
+    expect(titles(el)).toEqual(['Alice Martin', 'Robert Machin']);
+    allByTestId(el, 'filter-chip-tag')[0]!.click();
+    await fixture.whenStable();
+    expect(titles(el)).toEqual(['Robert Machin']);
   });
 
   it('filters by status and by tag', async () => {
@@ -56,11 +86,15 @@ describe('SheetList', () => {
     await new Promise((r) => setTimeout(r, 15));
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
-    fill(byTestId(el, 'filter-status'), 'done', 'change');
+    byTestId(el, 'filter-status').click();
+    await fixture.whenStable();
+    byTestId(el, 'filter-status-done').click();
     await fixture.whenStable();
     expect(titles(el)).toEqual(['Alice Martin']);
-    fill(byTestId(el, 'filter-status'), '', 'change');
-    fill(byTestId(el, 'filter-tag'), 'hero', 'change');
+    byTestId(el, 'filter-status-done').click();
+    byTestId(el, 'filter-tags').click();
+    await fixture.whenStable();
+    byTestId(el, 'filter-tags-hero').click();
     await fixture.whenStable();
     expect(titles(el)).toEqual(['Alice Martin']);
     fill(byTestId(el, 'filter-text'), 'zzz');
@@ -141,7 +175,7 @@ describe('SheetList', () => {
     await fixture.whenStable();
     byTestId(el, 'filter-types').click();
     await fixture.whenStable();
-    byTestId(el, 'filter-type-character').click();
+    byTestId(el, 'filter-types-character').click();
     fill(byTestId(el, 'filter-text'), 'alice');
     await fixture.whenStable();
     expect(byTestId(el, 'group-toggle-character').getAttribute('aria-expanded')).toBe('false');
@@ -186,9 +220,9 @@ describe('SheetList', () => {
     expect(el.querySelector('[data-testid="filter-reset"]')).toBeNull();
     byTestId(el, 'filter-types').click();
     await fixture.whenStable();
-    byTestId(el, 'filter-type-character').click();
+    byTestId(el, 'filter-types-character').click();
     await fixture.whenStable();
-    byTestId(el, 'filter-type-place').click();
+    byTestId(el, 'filter-types-place').click();
     fill(byTestId(el, 'filter-text'), 'ali');
     await fixture.whenStable();
     expect(el.querySelector('details')!.open).toBe(false);
@@ -232,7 +266,7 @@ describe('SheetList', () => {
     const { fixture, el } = await render();
     const key = Object.keys(localStorage).find((k) => k.startsWith('wyon.sheet-filters:')) ?? '';
     fixture.destroy();
-    const stale = JSON.stringify({ types: [], status: 'gone', tag: 'vanished', query: '' });
+    const stale = JSON.stringify({ types: [], statuses: ['gone'], tags: ['vanished'], query: '' });
     localStorage.setItem(key || 'wyon.sheet-filters:unknown', stale);
     const again = TestBed.createComponent(SheetList);
     await again.whenStable();

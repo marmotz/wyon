@@ -8,8 +8,9 @@ import { AppSettingsService } from '../core/settings/app-settings.service';
 import { BibleStore } from './bible-store';
 import { CollapsedTypes } from './collapsed-types';
 import { SheetFilters } from './sheet-filters';
-import { TypeMultiSelect } from './type-multi-select';
+import { MultiSelect, type MultiSelectOption } from './multi-select';
 import { TypeSelect } from './type-select';
+import { SHEET_TYPE_ICONS } from './sheet-type-icons';
 import { fold } from '../shell/palette/command-palette';
 
 interface ActiveFilter {
@@ -21,7 +22,7 @@ interface ActiveFilter {
 /** Bible: every sheet, filtered by type, text, status and tag. Opening a row goes to its editor. */
 @Component({
   selector: 'wyon-sheet-list',
-  imports: [RouterLink, RouterLinkActive, TranslocoPipe, TypeMultiSelect, TypeSelect],
+  imports: [RouterLink, RouterLinkActive, TranslocoPipe, MultiSelect, TypeSelect],
   template: `
     <section class="sheet-list" data-testid="sheet-list">
       <div class="list-head">
@@ -55,21 +56,11 @@ interface ActiveFilter {
         <summary>{{ 'bible.filters' | transloco }}</summary>
         <div class="filter-grid" role="group" [attr.aria-label]="'bible.filters' | transloco">
           <span class="muted small">{{ 'bible.types' | transloco }}</span>
-          <wyon-type-multi-select [types]="types" [label]="'bible.types' | transloco" [counts]="typeCounts()" [(value)]="selectedTypes" />
-          <label class="muted small" for="filter-status">{{ 'sheet.status' | transloco }}</label>
-          <select id="filter-status" (change)="status.set(text($event))" data-testid="filter-status">
-            <option value="">{{ 'bible.any-status' | transloco }}</option>
-            @for (s of statuses(); track s.id) {
-              <option [value]="s.id" [selected]="status() === s.id">{{ s.label }}</option>
-            }
-          </select>
-          <label class="muted small" for="filter-tag">{{ 'sheet.tags' | transloco }}</label>
-          <select id="filter-tag" (change)="tag.set(text($event))" data-testid="filter-tag">
-            <option value="">{{ 'bible.any-tag' | transloco }}</option>
-            @for (t of allTags(); track t) {
-              <option [value]="t" [selected]="tag() === t">{{ t }}</option>
-            }
-          </select>
+          <wyon-multi-select name="types" [options]="typeOptions()" [label]="'bible.types' | transloco" [summary]="'bible.types-selected' | transloco: { count: selectedTypes().size }" [(value)]="selectedTypes" />
+          <span class="muted small">{{ 'sheet.status' | transloco }}</span>
+          <wyon-multi-select name="status" [options]="statusOptions()" [label]="'sheet.status' | transloco" [summary]="'bible.statuses-selected' | transloco: { count: selectedStatuses().size }" [(value)]="selectedStatuses" />
+          <span class="muted small">{{ 'sheet.tags' | transloco }}</span>
+          <wyon-multi-select name="tags" [options]="tagOptions()" [label]="'sheet.tags' | transloco" [summary]="'bible.tags-selected' | transloco: { count: selectedTags().size }" [(value)]="selectedTags" />
         </div>
       </details>
 
@@ -140,30 +131,37 @@ export class SheetList {
   private readonly restored = this.filters.load();
   protected readonly selectedTypes = signal<ReadonlySet<string>>(new Set(this.restored.types.filter((t) => (SHEET_TYPES as readonly string[]).includes(t))));
   protected readonly query = signal(this.restored.query);
-  protected readonly status = signal(this.restored.status);
-  protected readonly tag = signal(this.restored.tag);
+  protected readonly selectedStatuses = signal<ReadonlySet<string>>(new Set(this.restored.statuses));
+  protected readonly selectedTags = signal<ReadonlySet<string>>(new Set(this.restored.tags));
 
   protected readonly statuses = computed(() =>
     this.settings.settings().statuses.map((s) => ({ id: s.id, label: s.name ?? this.transloco.translate(`status.${s.id}`) })),
   );
   protected readonly allTags = computed(() => [...new Set(this.store.sheets().flatMap((s) => s.tags))].sort());
 
-  protected readonly typeCounts = computed(() => {
-    const counts: Record<string, number> = {};
-    for (const s of this.store.sheets()) {
-      counts[s.type] = (counts[s.type] ?? 0) + 1;
-    }
-    return counts;
+  protected readonly typeOptions = computed<MultiSelectOption[]>(() => {
+    const counts = this.countBy((s) => [s.type]);
+    return this.types.map((type) => ({ id: type, label: this.transloco.translate(`sheet.type.${type}`), icon: SHEET_TYPE_ICONS[type], count: counts[type] ?? 0 }));
+  });
+
+  protected readonly statusOptions = computed<MultiSelectOption[]>(() => {
+    const counts = this.countBy((s) => (s.status ? [s.status] : []));
+    return this.statuses().map((s) => ({ id: s.id, label: s.label ?? s.id, count: counts[s.id] ?? 0 }));
+  });
+
+  protected readonly tagOptions = computed<MultiSelectOption[]>(() => {
+    const counts = this.countBy((s) => s.tags);
+    return this.allTags().map((t) => ({ id: t, label: `#${t}`, count: counts[t] ?? 0 }));
   });
 
   /** One removable chip per active filter, whether or not the filter block is open. */
   protected readonly activeFilters = computed<ActiveFilter[]>(() => {
     const list: ActiveFilter[] = [...this.selectedTypes()].map((t) => ({ kind: 'type', value: t, label: this.transloco.translate(`sheet.type.${t}`) }));
-    if (this.status() !== '') {
-      list.push({ kind: 'status', value: this.status(), label: this.statuses().find((s) => s.id === this.status())?.label ?? this.status() });
+    for (const id of this.selectedStatuses()) {
+      list.push({ kind: 'status', value: id, label: this.statuses().find((s) => s.id === id)?.label ?? id });
     }
-    if (this.tag() !== '') {
-      list.push({ kind: 'tag', value: this.tag(), label: `#${this.tag()}` });
+    for (const t of this.selectedTags()) {
+      list.push({ kind: 'tag', value: t, label: `#${t}` });
     }
     if (this.query().trim() !== '') {
       list.push({ kind: 'text', value: this.query(), label: `"${this.query().trim()}"` });
@@ -173,6 +171,8 @@ export class SheetList {
 
   protected readonly filtered = computed(() => {
     const types = this.selectedTypes();
+    const statuses = this.selectedStatuses();
+    const tags = this.selectedTags();
     const needle = fold(this.query()).trim();
     return this.store
       .sheets()
@@ -180,8 +180,8 @@ export class SheetList {
         (s) =>
           (types.size === 0 || types.has(s.type)) &&
           (needle === '' || fold(s.title).includes(needle) || s.tags.some((t) => fold(t).includes(needle))) &&
-          (this.status() === '' || s.status === this.status()) &&
-          (this.tag() === '' || s.tags.includes(this.tag())),
+          (statuses.size === 0 || (s.status !== undefined && statuses.has(s.status))) &&
+          (tags.size === 0 || s.tags.some((t) => tags.has(t))),
       )
       .sort((a, b) => a.title.localeCompare(b.title));
   });
@@ -200,7 +200,7 @@ export class SheetList {
   constructor() {
     void this.store.load();
     effect(() => {
-      this.filters.save({ types: [...this.selectedTypes()], status: this.status(), tag: this.tag(), query: this.query() });
+      this.filters.save({ types: [...this.selectedTypes()], statuses: [...this.selectedStatuses()], tags: [...this.selectedTags()], query: this.query() });
     });
     // Once the store is loaded, drop a status or tag that no longer exists.
     effect(() => {
@@ -208,11 +208,13 @@ export class SheetList {
         return;
       }
       untracked(() => {
-        if (this.status() !== '' && !this.statuses().some((s) => s.id === this.status())) {
-          this.status.set('');
+        const statusIds = this.statuses().map((s) => s.id);
+        if ([...this.selectedStatuses()].some((id) => !statusIds.includes(id))) {
+          this.selectedStatuses.update((set) => new Set([...set].filter((id) => statusIds.includes(id))));
         }
-        if (this.tag() !== '' && !this.allTags().includes(this.tag())) {
-          this.tag.set('');
+        const tags = this.allTags();
+        if ([...this.selectedTags()].some((t) => !tags.includes(t))) {
+          this.selectedTags.update((set) => new Set([...set].filter((t) => tags.includes(t))));
         }
       });
     });
@@ -221,6 +223,16 @@ export class SheetList {
         this.creating.set(true);
       }
     });
+  }
+
+  private countBy(keys: (sheet: SheetSummary) => readonly string[]): Record<string, number> {
+    const counts: Record<string, number> = {};
+    for (const s of this.store.sheets()) {
+      for (const key of keys(s)) {
+        counts[key] = (counts[key] ?? 0) + 1;
+      }
+    }
+    return counts;
   }
 
   protected text(event: Event): string {
@@ -271,10 +283,10 @@ export class SheetList {
         this.selectedTypes.update((set) => new Set([...set].filter((t) => t !== filter.value)));
         break;
       case 'status':
-        this.status.set('');
+        this.selectedStatuses.update((set) => new Set([...set].filter((id) => id !== filter.value)));
         break;
       case 'tag':
-        this.tag.set('');
+        this.selectedTags.update((set) => new Set([...set].filter((t) => t !== filter.value)));
         break;
       case 'text':
         this.query.set('');
@@ -285,8 +297,8 @@ export class SheetList {
   protected reset(): void {
     this.selectedTypes.set(new Set());
     this.query.set('');
-    this.status.set('');
-    this.tag.set('');
+    this.selectedStatuses.set(new Set());
+    this.selectedTags.set(new Set());
     this.filters.clear();
   }
 

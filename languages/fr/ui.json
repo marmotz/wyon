@@ -1,7 +1,5 @@
 {
   "app.title": "WYON",
-  "bible.any-status": "Tous les statuts",
-  "bible.any-tag": "Toutes les étiquettes",
   "bible.collapse-all": "Tout replier",
   "bible.count": "{count, plural, =0 {Aucune fiche} one {# fiche} other {# fiches}}",
   "bible.empty": "Aucune fiche.",
@@ -650,5 +648,7 @@
   "writing.width.medium": "Moyenne",
   "writing.width.narrow": "Étroite",
   "writing.width.wide": "Large",
-  "writing.words": "{count, plural, =0 {Aucun mot} one {# mot} other {# mots}}"
+  "writing.words": "{count, plural, =0 {Aucun mot} one {# mot} other {# mots}}",
+  "bible.statuses-selected": "{count, plural, one {# statut sélectionné} other {# statuts sélectionnés}}",
+  "bible.tags-selected": "{count, plural, one {# étiquette sélectionnée} other {# étiquettes sélectionnées}}"
 }
