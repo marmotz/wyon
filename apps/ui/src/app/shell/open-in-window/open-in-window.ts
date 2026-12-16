@@ -1,0 +1,59 @@
+import { Component, effect, inject, signal } from '@angular/core';
+import { TranslocoPipe } from '@jsverse/transloco';
+import type { OpenTarget } from '@wyon/core';
+import { ProjectState } from '../../core/project/project-state';
+import { AppSettingsService } from '../../core/settings/app-settings.service';
+import { Button } from '../../shared/ui/button';
+import { Checkbox } from '../../shared/ui/checkbox';
+import { Dialog } from '../../shared/ui/dialog';
+
+/**
+ * Asked when a project is opened from a window that already shows another one: a new window or this one?
+ * The "do not ask again" box remembers the chosen target in the application settings.
+ */
+@Component({
+  selector: 'wyon-open-in-window',
+  imports: [Button, Checkbox, Dialog, TranslocoPipe],
+  template: `
+    @if (project.pendingOpen(); as title) {
+      <wyon-dialog [label]="'open-in-window.title' | transloco" testId="open-in-window" (closed)="choose('cancel')">
+        <h2>{{ 'open-in-window.title' | transloco }}</h2>
+        <p data-testid="open-in-window-project">{{ 'open-in-window.question' | transloco: { title: title } }}</p>
+        <wyon-checkbox row [checked]="remember()" (checkedChange)="remember.set($event)" testId="open-in-window-remember">
+          {{ 'open-in-window.remember' | transloco }}
+        </wyon-checkbox>
+        <div class="row wrap">
+          <button type="button" wyon-button variant="primary" data-autofocus (click)="choose('new-window')" data-testid="open-in-window-new">
+            {{ 'open-in-window.new-window' | transloco }}
+          </button>
+          <button type="button" wyon-button (click)="choose('same-window')" data-testid="open-in-window-same">
+            {{ 'open-in-window.same-window' | transloco }}
+          </button>
+          <button type="button" wyon-button variant="ghost" (click)="choose('cancel')" data-testid="open-in-window-cancel">
+            {{ 'common.cancel' | transloco }}
+          </button>
+        </div>
+      </wyon-dialog>
+    }
+  `,
+})
+export class OpenInWindow {
+  protected readonly project = inject(ProjectState);
+  private readonly app = inject(AppSettingsService);
+  protected readonly remember = signal(false);
+
+  constructor() {
+    effect(() => {
+      if (this.project.pendingOpen() !== null) {
+        this.remember.set(false);
+      }
+    });
+  }
+
+  protected async choose(target: OpenTarget | 'cancel'): Promise<void> {
+    if (target !== 'cancel' && this.remember()) {
+      await this.app.update({ openTarget: target });
+    }
+    await this.project.resolvePending(target);
+  }
+}
