@@ -89,6 +89,9 @@ describe('SheetList', () => {
     expect(panel.contains(byTestId(el, 'sheet-count'))).toBe(false);
     const details = el.querySelector('details.list-filters')!;
     const chips = byTestId(el, 'filter-chips');
+    const chip = byTestId(el, 'filter-chip-type');
+    expect(chip.getAttribute('data-kind')).toBe('type');
+    expect(chip.querySelector('svg.nav-icon')).toBeTruthy();
     expect(details.compareDocumentPosition(chips) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(chips.contains(byTestId(el, 'filter-reset'))).toBe(true);
   });

@@ -17,7 +17,13 @@ interface ActiveFilter {
   kind: 'type' | 'status' | 'tag' | 'text';
   value: string;
   label: string;
+  /** SVG path drawn before the label. */
+  icon: string;
 }
+
+const STATUS_ICON = 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12.5l3 3 5-6';
+const TAG_ICON = 'M9 4L7 20M17 4l-2 16M4 9h16M3 15h16';
+const TEXT_ICON = 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4';
 
 /** Bible: every sheet, filtered by type, text, status and tag. Opening a row goes to its editor. */
 @Component({
@@ -55,7 +61,8 @@ interface ActiveFilter {
 
         <div class="filter-chips" data-testid="filter-chips">
           @for (f of activeFilters(); track f.kind + f.value) {
-            <button type="button" class="filter-chip" [attr.aria-label]="'bible.remove-filter' | transloco: { label: f.label }" (click)="removeFilter(f)" [attr.data-testid]="'filter-chip-' + f.kind">
+            <button type="button" class="filter-chip" [attr.data-kind]="f.kind" [attr.aria-label]="'bible.remove-filter' | transloco: { label: f.label }" (click)="removeFilter(f)" [attr.data-testid]="'filter-chip-' + f.kind">
+              <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="f.icon" /></svg>
               <span>{{ f.label }}</span>
               <span aria-hidden="true">&times;</span>
             </button>
@@ -160,15 +167,15 @@ export class SheetList {
 
   /** One removable chip per active filter, whether or not the filter block is open. */
   protected readonly activeFilters = computed<ActiveFilter[]>(() => {
-    const list: ActiveFilter[] = [...this.selectedTypes()].map((t) => ({ kind: 'type', value: t, label: this.transloco.translate(`sheet.type.${t}`) }));
+    const list: ActiveFilter[] = [...this.selectedTypes()].map((t) => ({ kind: 'type', value: t, label: this.transloco.translate(`sheet.type.${t}`), icon: SHEET_TYPE_ICONS[t as SheetType] }));
     for (const id of this.selectedStatuses()) {
-      list.push({ kind: 'status', value: id, label: this.statuses().find((s) => s.id === id)?.label ?? id });
+      list.push({ kind: 'status', value: id, label: this.statuses().find((s) => s.id === id)?.label ?? id, icon: STATUS_ICON });
     }
     for (const t of this.selectedTags()) {
-      list.push({ kind: 'tag', value: t, label: `#${t}` });
+      list.push({ kind: 'tag', value: t, label: `#${t}`, icon: TAG_ICON });
     }
     if (this.query().trim() !== '') {
-      list.push({ kind: 'text', value: this.query(), label: `"${this.query().trim()}"` });
+      list.push({ kind: 'text', value: this.query(), label: `"${this.query().trim()}"`, icon: TEXT_ICON });
     }
     return list;
   });

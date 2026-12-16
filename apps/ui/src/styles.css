@@ -364,6 +364,11 @@ wyon-multi-select .type-select-list { left: auto; min-width: 100%; width: max-co
 .filter-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
 .filter-chips:empty { display: none; }
 .filter-chip { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.15rem 0.6rem; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; font-size: 0.78rem; cursor: pointer; }
+.filter-chip { --kind: var(--muted); border-color: color-mix(in srgb, var(--kind) 55%, var(--border)); background: color-mix(in srgb, var(--kind) 14%, var(--surface-2)); }
+.filter-chip[data-kind='type'] { --kind: #b0702a; }
+.filter-chip[data-kind='status'] { --kind: #3f8a5a; }
+.filter-chip[data-kind='tag'] { --kind: #3f6fb0; }
+.filter-chip .nav-icon { width: 0.8rem; height: 0.8rem; color: var(--kind); opacity: 1; }
 .filter-chip:hover { border-color: var(--muted); }
 .list-count { margin: 0; padding: 0 0.3rem; }
 .list-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; margin: 0 -0.3rem; padding: 0 0.3rem 1rem; }
