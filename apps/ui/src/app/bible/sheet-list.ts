@@ -40,18 +40,6 @@ interface ActiveFilter {
 
       <input type="search" class="list-search" [attr.aria-label]="'bible.search' | transloco" [placeholder]="'bible.search' | transloco" [value]="query()" (input)="query.set(text($event))" data-testid="filter-text" />
 
-      <div class="filter-chips" data-testid="filter-chips">
-        @for (f of activeFilters(); track f.kind + f.value) {
-          <button type="button" class="filter-chip" [attr.aria-label]="'bible.remove-filter' | transloco: { label: f.label }" (click)="removeFilter(f)" [attr.data-testid]="'filter-chip-' + f.kind">
-            <span>{{ f.label }}</span>
-            <span aria-hidden="true">&times;</span>
-          </button>
-        }
-        @if (activeFilters().length > 0) {
-          <button type="button" class="btn ghost small-btn" (click)="reset()" data-testid="filter-reset">{{ 'bible.reset' | transloco }}</button>
-        }
-      </div>
-
       <details class="list-filters">
         <summary>{{ 'bible.filters' | transloco }}</summary>
         <div class="filter-grid" role="group" [attr.aria-label]="'bible.filters' | transloco">
@@ -63,6 +51,18 @@ interface ActiveFilter {
           <wyon-multi-select name="tags" [options]="tagOptions()" [label]="'sheet.tags' | transloco" [summary]="'bible.tags-selected' | transloco: { count: selectedTags().size }" [(value)]="selectedTags" />
         </div>
       </details>
+
+      <div class="filter-chips" data-testid="filter-chips">
+        @for (f of activeFilters(); track f.kind + f.value) {
+          <button type="button" class="filter-chip" [attr.aria-label]="'bible.remove-filter' | transloco: { label: f.label }" (click)="removeFilter(f)" [attr.data-testid]="'filter-chip-' + f.kind">
+            <span>{{ f.label }}</span>
+            <span aria-hidden="true">&times;</span>
+          </button>
+        }
+        @if (activeFilters().length > 0) {
+          <button type="button" class="btn ghost small-btn" (click)="reset()" data-testid="filter-reset">{{ 'bible.reset' | transloco }}</button>
+        }
+      </div>
 
       <p class="muted small list-count" data-testid="sheet-count">{{ 'bible.count' | transloco: { count: filtered().length } }}</p>
 

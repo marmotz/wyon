@@ -77,6 +77,18 @@ describe('SheetList', () => {
     expect(titles(el)).toEqual(['Robert Machin']);
   });
 
+  it('puts the chips and the reset button below the filter block, so the selects never move', async () => {
+    const { fixture, el } = await render();
+    byTestId(el, 'filter-types').click();
+    await fixture.whenStable();
+    byTestId(el, 'filter-types-character').click();
+    await fixture.whenStable();
+    const details = el.querySelector('details.list-filters')!;
+    const chips = byTestId(el, 'filter-chips');
+    expect(details.compareDocumentPosition(chips) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(chips.contains(byTestId(el, 'filter-reset'))).toBe(true);
+  });
+
   it('filters by status and by tag', async () => {
     const { api } = await setupHarness({ project: true, routes });
     const alice = (await api.listSheets()).find((s) => s.title === 'Alice Martin')!;
