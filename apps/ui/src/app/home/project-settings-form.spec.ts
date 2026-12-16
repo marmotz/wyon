@@ -55,4 +55,12 @@ describe('ProjectSettingsForm', () => {
     expect(folder).toBeTruthy();
     expect(el.querySelector('p.muted.small')?.textContent).toContain(folder);
   });
+
+  it('lays the fields out on rows: title, author and language, footnotes with the folder on the right', async () => {
+    const { el } = await render();
+    const rows = Array.from(el.querySelectorAll('.settings-row'));
+    const ids = (row: Element) => Array.from(row.querySelectorAll('[data-testid]')).map((n) => n.getAttribute('data-testid'));
+    expect(rows.map(ids)).toEqual([['project-title'], ['author', 'work-language'], ['footnotes', 'project-folder']]);
+    expect(rows[2].lastElementChild?.getAttribute('data-testid')).toBe('project-folder');
+  });
 });

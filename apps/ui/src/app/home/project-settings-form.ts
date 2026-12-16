@@ -13,35 +13,49 @@ import { Notifier } from '../core/util/notifier';
   template: `
     @if (project.project(); as p) {
       @if (settings(); as ps) {
-        <div class="grid2" data-testid="project-settings">
-          <label class="field">
-            <span>{{ 'settings.project-title' | transloco }}</span>
-            <input type="text" [value]="ps.title" (change)="setTitle($event)" data-testid="project-title" />
-          </label>
-          <label class="field">
-            <span>{{ 'settings.work-language' | transloco }}</span>
-            <select (change)="setWorkLanguage($event)" data-testid="work-language">
-              @for (pack of languages.workPacks(); track pack.code) {
-                <option [value]="pack.code" [selected]="pack.code === ps.language">{{ pack.name }}</option>
-              }
-            </select>
-          </label>
-          <label class="field">
-            <span>{{ 'settings.footnotes' | transloco }}</span>
-            <select (change)="setFootnotes($event)" data-testid="footnotes">
-              @for (f of placements; track f) {
-                <option [value]="f" [selected]="f === ps.footnotes">{{ 'settings.footnotes.' + f | transloco }}</option>
-              }
-            </select>
-          </label>
-          <label class="field">
-            <span>{{ 'settings.author' | transloco }}</span>
-            <input type="text" [value]="ps.author ?? ''" (change)="setAuthor($event)" data-testid="author" />
-          </label>
+        <div class="settings-rows" data-testid="project-settings">
+          <div class="settings-row">
+            <label class="field wide">
+              <span>{{ 'settings.project-title' | transloco }}</span>
+              <input type="text" [value]="ps.title" (change)="setTitle($event)" data-testid="project-title" />
+            </label>
+          </div>
+          <div class="settings-row">
+            <label class="field two-thirds">
+              <span>{{ 'settings.author' | transloco }}</span>
+              <input type="text" [value]="ps.author ?? ''" (change)="setAuthor($event)" data-testid="author" />
+            </label>
+            <label class="field third">
+              <span>{{ 'settings.work-language' | transloco }}</span>
+              <select (change)="setWorkLanguage($event)" data-testid="work-language">
+                @for (pack of languages.workPacks(); track pack.code) {
+                  <option [value]="pack.code" [selected]="pack.code === ps.language">{{ pack.name }}</option>
+                }
+              </select>
+            </label>
+          </div>
+          <div class="settings-row">
+            <label class="field">
+              <span>{{ 'settings.footnotes' | transloco }}</span>
+              <select (change)="setFootnotes($event)" data-testid="footnotes">
+                @for (f of placements; track f) {
+                  <option [value]="f" [selected]="f === ps.footnotes">{{ 'settings.footnotes.' + f | transloco }}</option>
+                }
+              </select>
+            </label>
+            <p class="muted small folder" data-testid="project-folder">{{ p.folder }}</p>
+          </div>
         </div>
-        <p class="muted small">{{ p.folder }}</p>
       }
     }
+  `,
+  styles: `
+    .settings-row { display: flex; flex-wrap: wrap; gap: 1rem; }
+    .settings-row .field { flex: 0 1 16.25rem; }
+    .settings-row .field.wide { flex: 1 1 100%; }
+    .settings-row .field.two-thirds { flex: 2 1 0; }
+    .settings-row .field.third { flex: 1 1 0; }
+    .settings-row .folder { margin: 0 0 0.5rem auto; align-self: flex-end; text-align: right; overflow-wrap: anywhere; }
   `,
 })
 export class ProjectSettingsForm {

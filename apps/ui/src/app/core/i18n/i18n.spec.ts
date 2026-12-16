@@ -22,7 +22,9 @@ describe('language packs', () => {
   });
 
   it('use the same ICU placeholders in every language', () => {
-    const names = (text: string): string[] => [...text.matchAll(/\{(\w+)(?:,|\})/g)].map((m) => m[1]!).sort();
+    // A plural branch (`one {sheet}`) is translated text, not a placeholder.
+    const names = (text: string): string[] =>
+      [...text.matchAll(/(?<!\b(?:zero|one|two|few|many|other|=\d+)\s*)\{(\w+)(?:,|\})/g)].map((m) => m[1]!).sort();
     for (const key of Object.keys(fr)) {
       const base = names((fr as Record<string, string>)[key]!);
       expect(names((enGB as Record<string, string>)[key]!), key).toEqual(base);
@@ -49,6 +51,10 @@ describe('LanguageService', () => {
     expect(transloco.translate('nav.inbox')).toBe('Boîte de réception');
     expect(transloco.translate('bible.count', { count: 1 })).toBe('1 fiche');
     expect(transloco.translate('bible.count', { count: 3 })).toBe('3 fiches');
+    expect(transloco.translate('home.texts', { count: 1 })).toBe('texte');
+    expect(transloco.translate('home.texts', { count: 2 })).toBe('textes');
+    expect(transloco.translate('home.notes', { count: 0 })).toBe('note à classer');
+    expect(transloco.translate('home.notes', { count: 2 })).toBe('notes à classer');
     expect(TestBed.inject(AppSettingsService).settings().language).toBe('fr');
     await service.switch('en-US');
     expect(transloco.translate('sheet.type.organization')).toBe('Organization');
