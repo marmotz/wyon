@@ -6,13 +6,15 @@ import { describe, expect, it } from 'vitest';
 
 const ROOT = join(import.meta.dirname, '..', '..', '..');
 const CORE = join(ROOT, 'packages', 'core');
-const bin = (name: string): string => join(ROOT, 'node_modules', '.bin', name);
+/** The JavaScript entry points of the tools, run with the current Node: no `.bin` shim, which is a `.cmd` file on Windows. */
+const TSC = join(ROOT, 'node_modules', 'typescript', 'bin', 'tsc');
+const DEPCRUISE = join(ROOT, 'node_modules', 'dependency-cruiser', 'bin', 'dependency-cruiser.mjs');
 
 function tscOn(source: string): { status: number | null; output: string } {
   const dir = mkdtempSync(join(tmpdir(), 'wyon-purity-'));
   writeFileSync(join(dir, 'probe.ts'), source);
   writeFileSync(join(dir, 'tsconfig.json'), JSON.stringify({ extends: join(CORE, 'tsconfig.json'), include: ['probe.ts'] }));
-  const run = spawnSync(bin('tsc'), ['--noEmit', '-p', dir], { encoding: 'utf8' });
+  const run = spawnSync(process.execPath, [TSC, '--noEmit', '-p', dir], { encoding: 'utf8' });
   return { status: run.status, output: run.stdout + run.stderr };
 }
 
@@ -47,7 +49,7 @@ describe('dependency rules (dependency-cruiser)', () => {
       mkdirSync(join(dir, path, '..'), { recursive: true });
       writeFileSync(join(dir, path), content);
     }
-    const run = spawnSync(bin('depcruise'), ['--config', join(ROOT, '.dependency-cruiser.cjs'), 'packages', 'apps'], { cwd: dir, encoding: 'utf8' });
+    const run = spawnSync(process.execPath, [DEPCRUISE, '--config', join(ROOT, '.dependency-cruiser.cjs'), 'packages', 'apps'], { cwd: dir, encoding: 'utf8' });
     return { status: run.status, output: run.stdout + run.stderr };
   }
 

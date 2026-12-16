@@ -9,7 +9,10 @@ const wait = (ms = 25): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 async function render(extra: string[] = []) {
   const h = await setupHarness({ project: true });
-  for (const body of extra) await h.api.captureNote(body);
+  for (const body of extra) {
+    await wait(5); // notes created in the same millisecond have no defined order
+    await h.api.captureNote(body);
+  }
   const fixture = TestBed.createComponent(Inbox);
   await fixture.whenStable();
   await wait();
