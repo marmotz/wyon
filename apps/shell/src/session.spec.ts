@@ -46,7 +46,7 @@ export function fakeFiles(): FileAccess & { written: Map<string, string | Uint8A
 const PDF_BYTES = new Uint8Array([37, 80, 68, 70]);
 
 /** A fake ipcMain wired straight to a fake ipcRenderer: calls go through the registered handlers. */
-function wire(answers: Partial<Answers> | { next: string | null }, storeFor?: (folder: string) => ProjectStore, extras: { files?: FileAccess; config?: ReturnType<typeof createMemoryStore>; window?: WindowPort } = {}) {
+function wire(answers: Partial<Answers> | { next: string | null }, storeFor?: (folder: string) => ProjectStore, extras: { files?: FileAccess; config?: ReturnType<typeof createMemoryStore>; window?: WindowPort; folderExists?: (folder: string) => Promise<boolean> } = {}) {
   // the caller keeps the object and changes the answers between calls
   const dialogs = answers as Answers;
   dialogs.next ??= null;
@@ -55,7 +55,7 @@ function wire(answers: Partial<Answers> | { next: string | null }, storeFor?: (f
   const handlers = new Map<string, (event: unknown, ...args: unknown[]) => unknown>();
   const ipc: IpcRegistry = { handle: (channel, listener) => void handlers.set(channel, listener) };
   const config = (extras.config ?? createMemoryStore()) as ReturnType<typeof createMemoryStore>;
-  const app = new AppService({ config, languages: { folders: async () => ['fr'], readFile: async (_f, file) => (file === 'language.yaml' ? 'code: fr\nname: Français\ninterface: true\nwork: true\n' : file === 'ui.json' ? '{"menu.file":"Fichier"}' : null) } });
+  const app = new AppService({ ...(extras.folderExists ? { folderExists: extras.folderExists } : {}), config, languages: { folders: async () => ['fr'], readFile: async (_f, file) => (file === 'language.yaml' ? 'code: fr\nname: Français\ninterface: true\nwork: true\n' : file === 'ui.json' ? '{"menu.file":"Fichier"}' : null) } });
   const printed: string[] = [];
   const seen: { chooseSaveFile: { defaultName: string; format: ExportFormat }[] } = { chooseSaveFile: [] };
   const fakeDialogs: Dialogs = {
@@ -270,6 +270,18 @@ describe('recent projects', () => {
     await expect(api.openRecentProject('/secret')).rejects.toMatchObject({ code: 'invalid' });
     await expect(api.openRecentProject(42 as never)).rejects.toMatchObject({ code: 'invalid' });
     await expect(api.getMeta()).rejects.toThrow(/no project is open/);
+  });
+
+  it('refuses to reopen a recent project whose folder was pruned', async () => {
+    const folders = memoryFolders();
+    const existing = new Set(['/p']);
+    const dialogs = { next: '/p' as string | null };
+    const { api } = wire(dialogs, folders.storeFor, { folderExists: async (folder) => existing.has(folder) });
+    await api.createProject({ title: 'Book' });
+    expect((await api.listRecentProjects()).map((r) => r.folder)).toEqual(['/p']);
+    existing.delete('/p');
+    expect(await api.listRecentProjects()).toEqual([]);
+    await expect(api.openRecentProject('/p')).rejects.toMatchObject({ code: 'invalid' });
   });
 
   it('answers null when a remembered folder is no longer a project', async () => {

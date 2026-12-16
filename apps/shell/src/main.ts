@@ -3,6 +3,7 @@ import * as exchange from '@wyon/exchange';
 import { BrowserWindow, app, dialog, ipcMain, screen } from 'electron';
 import { join } from 'node:path';
 import { devServerUrl, isDevNavigation } from './dev-url';
+import { directoryExists } from './files';
 import { createFsStore } from './fs-store';
 import { createLanguagePackSource } from './language-source';
 import { registerProjectIpc, type Dialogs, type PdfRenderer, type WindowPort } from './session';
@@ -125,6 +126,8 @@ app.whenReady().then(() => {
       config: createFsStore(app.getPath('userData')),
       // the build copies `languages/` next to this script
       languages: createLanguagePackSource(join(__dirname, 'languages')),
+      // a project whose folder is gone is dropped from the recent list
+      folderExists: directoryExists,
     }),
   });
   activeWindow = createWindow();
