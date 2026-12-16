@@ -25,6 +25,13 @@ async function render(title = 'Alice Martin') {
 }
 
 describe('SheetEditor', () => {
+  it('has the link map button on the same line as the sheet title', async () => {
+    const { el } = await render();
+    const row = byTestId(el, 'title').parentElement!;
+    expect(row.className).toContain('title-row');
+    expect(row.contains(byTestId(el, 'to-map'))).toBe(true);
+  });
+
   it('fills the panel with the linked sheets and no longer offers an open-in-panel button', async () => {
     const { el, sheet } = await render();
     expect(el.querySelector('[data-testid="open-in-panel"]')).toBeNull();

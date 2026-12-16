@@ -4,29 +4,23 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { SHEET_TYPES, type SheetSummary, type SheetType } from '@wyon/core';
 import { AppSettingsService } from '../core/settings/app-settings.service';
 import { BibleStore } from './bible-store';
+import { TypeSelect } from './type-select';
 import { fold } from '../shell/palette/command-palette';
 
 /** Bible: every sheet, filtered by type, text, status and tag. Opening a row goes to its editor. */
 @Component({
   selector: 'wyon-sheet-list',
-  imports: [RouterLink, RouterLinkActive, TranslocoPipe],
+  imports: [RouterLink, RouterLinkActive, TranslocoPipe, TypeSelect],
   template: `
     <section class="sheet-list" data-testid="sheet-list">
       <div class="list-head">
         <h1 class="grow">{{ 'nav.bible' | transloco }}</h1>
-        <a class="icon-btn" routerLink="/bible/map" [title]="'bible.map' | transloco" [attr.aria-label]="'bible.map' | transloco" data-testid="to-map">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="7" r="2.5" /><circle cx="18" cy="6" r="2.5" /><circle cx="12" cy="18" r="2.5" /><path d="M8 8l3 8M16.5 8l-3.5 8M8.5 7h7" /></svg>
-        </a>
         <button type="button" class="btn primary small-btn" (click)="creating.set(!creating())" data-testid="new-sheet">+ {{ 'cmd.sheet.new' | transloco }}</button>
       </div>
 
       @if (creating()) {
         <form class="create-form" (submit)="create($event)" data-testid="create-form">
-          <select [attr.aria-label]="'sheet.type-label' | transloco" [value]="newType()" (change)="newType.set(typeOf($event))" data-testid="create-type">
-            @for (type of types; track type) {
-              <option [value]="type" [selected]="type === newType()">{{ 'sheet.type.' + type | transloco }}</option>
-            }
-          </select>
+          <wyon-type-select [types]="types" [label]="'sheet.type-label' | transloco" [(value)]="newType" />
           <input type="text" [attr.aria-label]="'sheet.title' | transloco" [placeholder]="'sheet.title' | transloco" [value]="newTitle()" (input)="newTitle.set(text($event))" data-testid="create-title" />
           <button type="submit" class="btn primary" data-testid="create-submit">{{ 'sheet.create' | transloco }}</button>
         </form>

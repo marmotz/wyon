@@ -15,6 +15,7 @@ import {
 import { CommandRegistry } from '../core/commands/command-registry';
 import { ProjectState } from '../core/project/project-state';
 import { AppSettingsService } from '../core/settings/app-settings.service';
+import { LastSheet } from './last-sheet';
 import { SheetPanelService } from '../shell/panel/sheet-panel.service';
 import { BibleStore } from './bible-store';
 import { FieldEditor } from './field-editor';
@@ -35,7 +36,12 @@ const AUTOSAVE_MS = 1500;
     <section class="sheet-detail" data-testid="sheet-editor" (focusout)="flush()">
       @if (original(); as sheet) {
         <header class="detail-head">
-        <input type="text" class="title-input" [attr.aria-label]="'sheet.title' | transloco" [placeholder]="'sheet.untitled' | transloco" [value]="title()" (input)="title.set(value($event))" data-testid="title" />
+        <div class="title-row">
+          <input type="text" class="title-input" [attr.aria-label]="'sheet.title' | transloco" [placeholder]="'sheet.untitled' | transloco" [value]="title()" (input)="title.set(value($event))" data-testid="title" />
+          <a class="icon-btn" routerLink="/bible/map" [title]="'bible.map' | transloco" [attr.aria-label]="'bible.map' | transloco" data-testid="to-map">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="7" r="2.5" /><circle cx="18" cy="6" r="2.5" /><circle cx="12" cy="18" r="2.5" /><path d="M8 8l3 8M16.5 8l-3.5 8M8.5 7h7" /></svg>
+          </a>
+        </div>
         <div class="row wrap detail-bar">
           <span class="kind grow">{{ knownType() ? ('sheet.type.' + type() | transloco) : type() }}</span>
           <span class="muted small save-state" aria-live="polite" data-testid="save-state">
@@ -159,6 +165,7 @@ export class SheetEditor {
 
   protected readonly store = inject(BibleStore);
   protected readonly panel = inject(SheetPanelService);
+  private readonly lastSheet = inject(LastSheet);
   private readonly project = inject(ProjectState);
   private readonly settings = inject(AppSettingsService);
   private readonly registry = inject(CommandRegistry);
@@ -343,6 +350,7 @@ export class SheetEditor {
 
   private adopt(sheet: Sheet): void {
     this.original.set(sheet);
+    this.lastSheet.set(sheet.id);
     void this.panel.showForSheet(sheet.id);
     this.title.set(sheet.title);
     this.type.set(sheet.type);

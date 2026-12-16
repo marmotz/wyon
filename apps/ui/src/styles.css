@@ -311,6 +311,11 @@ f-flow .map-card .map-card-body.f-connector { position: static; width: auto; hei
 .nav-project { color: var(--muted); font-size: 0.8rem; padding: 0 0.3rem 0 2.45rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: -0.15rem; }
 .nav-section { display: flex; flex-direction: column; gap: 0.2rem; }
 .nav-label { font-size: 0.73rem; font-weight: 400; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding: 0.5rem 0.7rem 0.25rem; }
+wyon-type-select { position: relative; display: block; }
+.type-select-button { width: 100%; display: flex; align-items: center; gap: 0.5rem; text-align: left; }
+.type-select-list { position: absolute; z-index: 20; left: 0; right: 0; margin-top: 0.2rem; padding: 0.25rem; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12); }
+.type-select-list .btn { width: 100%; display: flex; align-items: center; gap: 0.5rem; text-align: left; }
+.type-select-list [aria-selected='true'] .btn { background: var(--surface); }
 .nav-icon { width: 0.95rem; height: 0.95rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: 0.85; }
 .nav a.active .nav-icon { opacity: 1; }
 .nav-footer { margin-top: auto; }
@@ -441,6 +446,8 @@ wyon-field-editor > .field-editor { flex: 1 1 auto; min-width: 0; }
 wyon-bible-layout { display: block; height: 100%; }
 .bible-detail > wyon-sheet-editor { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
 .save-state { white-space: nowrap; }
+.title-row { display: flex; align-items: center; gap: 0.5rem; }
+.title-row .title-input { flex: 1 1 auto; min-width: 0; }
 
 /* One focus ring for every control: the control itself, never two. */
 *:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -460,3 +467,23 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); box-sha
 
 .detail-head .title-input { margin-bottom: 0.3rem; }
 .detail-head .detail-bar { margin: 0 0 0.2rem; }
+
+/* Opened native selects get the look of the sheet type menu (customizable select, Chromium 135+). */
+@supports (appearance: base-select) {
+  select,
+  ::picker(select) { appearance: base-select; }
+  select::picker-icon { color: var(--muted, currentColor); transition: rotate 0.15s; }
+  select:open::picker-icon { rotate: 180deg; }
+  ::picker(select) {
+    padding: 0.25rem;
+    margin-top: 0.2rem;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+  }
+  select option { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.6rem; border-radius: calc(var(--radius) - 2px); cursor: pointer; }
+  select option:hover, select option:focus-visible { background: var(--surface); outline: none; }
+  select option:checked { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  select option::checkmark { display: none; }
+}

@@ -36,7 +36,8 @@ test('creates a project, captures a note and classifies it as a sheet, then link
     // create a second sheet in the bible, then link it
     await page.getByTestId('nav-bible').click();
     await page.getByTestId('new-sheet').click();
-    await page.getByTestId('create-type').selectOption('place');
+    await page.getByTestId('create-type').click();
+    await page.getByTestId('create-type-place').click();
     await page.getByTestId('create-title').fill('Le phare');
     await page.getByTestId('create-submit').click();
     await expect(page.getByTestId('sheet-editor')).toBeVisible();
