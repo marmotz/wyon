@@ -14,12 +14,13 @@ import {
   type FeedbackRoundSummary,
   type OpenedProject,
   type OpenOutcome,
+  type OpenTarget,
   type ProjectDeps,
   type ProjectOps,
   type ProjectStore,
   legacyStatuses,
 } from '@wyon/core';
-import { basename } from 'node:path';
+import { basename, resolve } from 'node:path';
 import { CHANNELS, appChannel, operationChannel } from './channels';
 import { createFsStore } from './fs-store';
 import { diskFiles, type FileAccess } from './files';
@@ -44,10 +45,24 @@ export interface PdfRenderer {
   print(html: string): Promise<Uint8Array>;
 }
 
-/** What the session tells the window about: the project it shows changed (the window keeps one state per project). */
+/** What the session tells a window about: the project it shows changed (the window keeps one state per project). */
 export interface WindowPort {
-  /** The folder of the project now open, or null for the home screen. */
-  projectChanged(folder: string | null): void;
+  /** The folder of the project now open in the window `windowId`, or null for the home screen. */
+  projectChanged(windowId: number, folder: string | null): void;
+}
+
+/** The windows the session can open and raise (replaced by a fake in tests). Ids are the ids of the web contents. */
+export interface WindowHost {
+  /** Opens a new window and returns its id. */
+  open(): number;
+  /** Brings a window to the front. */
+  focus(id: number): void;
+}
+
+/** What `registerProjectIpc` hands back to its caller. */
+export interface SessionHandle {
+  /** Forgets the project and the pending open of a window that was closed. */
+  release(windowId: number): void;
 }
 
 export interface SessionOptions {
@@ -62,7 +77,9 @@ export interface SessionOptions {
   readonly storeFor?: (folder: string) => ProjectStore;
   /** Files outside the project (export target, Word file to read). Defaults to the real disk. */
   readonly files?: FileAccess;
-  /** The window that shows the project, told when the open project changes. */
+  /** Opens and raises windows. */
+  readonly host: WindowHost;
+  /** The windows that show the projects, told when the project of one of them changes. */
   readonly window?: WindowPort;
 }
 
@@ -71,13 +88,36 @@ export const MAX_WORD_BYTES = 200 * 1024 * 1024;
 
 const encoder = new TextEncoder();
 
+/** A project read from its folder, not yet shown by any window. */
+interface Loaded {
+  readonly folder: string;
+  readonly service: ProjectService;
+  readonly meta: OpenedProject['meta'];
+  readonly report: Omit<OpenedProject, 'folder' | 'meta'>;
+}
+
+/** The id of the window that made an IPC call. */
+function senderId(event: unknown): number {
+  const id = (event as { sender?: { id?: unknown } } | null)?.sender?.id;
+  if (typeof id !== 'number') {
+    throw new WyonError('invalid', 'unknown window');
+  }
+  return id;
+}
+
+const OPEN_CHOICES: readonly (OpenTarget | 'cancel')[] = ['same-window', 'new-window', 'cancel'];
+
 /**
- * Registers what the interface can ask. The shell holds the open project: the interface never names a folder,
- * it asks the shell to open or create one (the shell shows the dialog), then calls operations that apply to
- * the open project. Application-level operations (settings, language packs) are always available.
+ * Registers what the interface can ask. The shell holds one open project per window: the interface never names
+ * a folder, it asks the shell to open or create one (the shell shows the dialog), then calls operations that
+ * apply to the project of the calling window. A project is open in one window at most. Application-level
+ * operations (settings, language packs) are always available.
  */
-export function registerProjectIpc({ ipc, dialogs, app, exchange, pdf, storeFor = createFsStore, files = diskFiles, window }: SessionOptions): void {
-  let current: { folder: string; service: ProjectService } | null = null;
+export function registerProjectIpc({ ipc, dialogs, app, exchange, pdf, storeFor = createFsStore, files = diskFiles, host, window }: SessionOptions): SessionHandle {
+  /** The project of each window, by window id. */
+  const sessions = new Map<number, Loaded>();
+  /** The project each window waits to place (this window or a new one), by window id. */
+  const pending = new Map<number, Loaded>();
 
   const deps = (): ProjectDeps => ({
     exchange,
@@ -87,45 +127,95 @@ export function registerProjectIpc({ ipc, dialogs, app, exchange, pdf, storeFor 
     migrationData: async () => ({ statuses: legacyStatuses(await app.getSettings()) }),
   });
 
-  const opened = async (folder: string, store: ProjectStore): Promise<OpenedProject> => {
-    const { service, meta, report, migrated, adopted } = await ProjectService.open(store, deps());
-    current = { folder, service };
-    window?.projectChanged(folder);
-    await app.rememberProject(folder, meta.title).catch(() => undefined); // the recent list is a convenience
-    return { folder, meta, ...report, ...(migrated === undefined ? {} : { migrated }), ...(adopted === undefined ? {} : { adopted }) };
+  const load = async (folder: string): Promise<Loaded> => {
+    const { service, meta, report, migrated, adopted } = await ProjectService.open(storeFor(folder), deps());
+    return { folder, service, meta, report: { ...report, ...(migrated === undefined ? {} : { migrated }), ...(adopted === undefined ? {} : { adopted }) } };
   };
 
-  const openedOutcome = async (folder: string, store: ProjectStore): Promise<OpenOutcome> => ({ kind: 'opened', project: await opened(folder, store) });
+  const toOpened = (loaded: Loaded): OpenedProject => ({ folder: loaded.folder, meta: loaded.meta, ...loaded.report });
 
-  const need = (): ProjectService => {
-    if (current === null) {
+  /** Shows a project in a window: it becomes the project of that window. */
+  const show = async (windowId: number, loaded: Loaded): Promise<OpenedProject> => {
+    sessions.set(windowId, loaded);
+    window?.projectChanged(windowId, loaded.folder);
+    await app.rememberProject(loaded.folder, loaded.meta.title).catch(() => undefined); // the recent list is a convenience
+    return toOpened(loaded);
+  };
+
+  const need = (event: unknown): ProjectService => {
+    const session = sessions.get(senderId(event));
+    if (session === undefined) {
       throw new WyonError('not-a-project', 'no project is open');
     }
-    return current.service;
+    return session.service;
   };
 
-  ipc.handle(CHANNELS.openProject, async () => {
+  /** The window that has this folder open, if any. */
+  const windowOf = (folder: string): number | undefined => {
+    const wanted = resolve(folder);
+    for (const [id, session] of sessions) {
+      if (resolve(session.folder) === wanted) {
+        return id;
+      }
+    }
+    return undefined;
+  };
+
+  /** Opens a project in a brand new window, which finds it with `getOpenedProject`. */
+  const showInNewWindow = async (loaded: Loaded): Promise<OpenOutcome> => {
+    const id = host.open();
+    await show(id, loaded);
+    return { kind: 'elsewhere' };
+  };
+
+  /** Where a folder the author just chose goes: raise its window, open it here, or ask. */
+  const dispatchOpen = async (event: unknown, folder: string): Promise<OpenOutcome> => {
+    const id = senderId(event);
+    pending.delete(id);
+    const owner = windowOf(folder);
+    if (owner !== undefined && owner !== id) {
+      host.focus(owner);
+      return { kind: 'elsewhere' };
+    }
+    const loaded = await load(folder);
+    if (!sessions.has(id) || owner === id) {
+      return { kind: 'opened', project: await show(id, loaded) }; // nothing to choose: this window is empty or already shows it
+    }
+    const target = (await app.getSettings()).openTarget;
+    if (target === 'same-window') {
+      return { kind: 'opened', project: await show(id, loaded) };
+    }
+    if (target === 'new-window') {
+      return showInNewWindow(loaded);
+    }
+    pending.set(id, loaded);
+    return { kind: 'ask', title: loaded.meta.title };
+  };
+
+  ipc.handle(CHANNELS.openProject, async (event) => {
+    senderId(event);
     const folder = await dialogs.chooseFolder('open');
-    return folder === null ? null : openedOutcome(folder, storeFor(folder));
+    return folder === null ? null : dispatchOpen(event, folder);
   });
 
-  ipc.handle(CHANNELS.createProject, async (_event, input) => {
+  ipc.handle(CHANNELS.createProject, async (event, input) => {
+    senderId(event);
     const folder = await dialogs.chooseFolder('create');
     if (folder === null) {
       return null;
     }
-    const store = storeFor(folder);
-    await ProjectService.create(store, input as CreateProjectInput, deps());
-    return openedOutcome(folder, store);
+    await ProjectService.create(storeFor(folder), input as CreateProjectInput, deps());
+    return dispatchOpen(event, folder);
   });
 
-  ipc.handle(CHANNELS.openRecentProject, async (_event, folder) => {
+  ipc.handle(CHANNELS.openRecentProject, async (event, folder) => {
+    senderId(event);
     // only a folder the shell itself remembered: the interface cannot make it open an arbitrary path
     if (typeof folder !== 'string' || !(await app.listRecentProjects()).some((r) => r.folder === folder)) {
       throw new WyonError('invalid', 'not a recent project');
     }
     try {
-      return await openedOutcome(folder, storeFor(folder));
+      return await dispatchOpen(event, folder);
     } catch (error) {
       if (error instanceof WyonError && error.code === 'not-a-project') {
         return null;
@@ -134,17 +224,41 @@ export function registerProjectIpc({ ipc, dialogs, app, exchange, pdf, storeFor 
     }
   });
 
-  // single-window session for now: nothing is ever pending and the window restores nothing
-  ipc.handle(CHANNELS.resolvePendingOpen, async () => null);
-  ipc.handle(CHANNELS.getOpenedProject, async () => null);
-
-  ipc.handle(CHANNELS.closeProject, async () => {
-    current = null;
-    window?.projectChanged(null);
+  ipc.handle(CHANNELS.resolvePendingOpen, async (event, target): Promise<OpenOutcome | null> => {
+    const id = senderId(event);
+    if (!OPEN_CHOICES.includes(target as OpenTarget | 'cancel')) {
+      throw new WyonError('invalid', `target must be one of: ${OPEN_CHOICES.join(', ')}`);
+    }
+    const loaded = pending.get(id);
+    if (loaded === undefined) {
+      throw new WyonError('invalid', 'no open is pending');
+    }
+    pending.delete(id);
+    if (target === 'cancel') {
+      return null;
+    }
+    const owner = windowOf(loaded.folder); // another window may have opened it while the author was choosing
+    if (owner !== undefined && owner !== id) {
+      host.focus(owner);
+      return { kind: 'elsewhere' };
+    }
+    return target === 'new-window' ? showInNewWindow(loaded) : { kind: 'opened', project: await show(id, loaded) };
   });
 
-  ipc.handle(CHANNELS.exportProject, async (_event, request): Promise<ExportResult | null> => {
-    const service = need();
+  ipc.handle(CHANNELS.getOpenedProject, async (event): Promise<OpenedProject | null> => {
+    const session = sessions.get(senderId(event));
+    return session === undefined ? null : { ...toOpened(session), meta: await session.service.getMeta() };
+  });
+
+  ipc.handle(CHANNELS.closeProject, async (event) => {
+    const id = senderId(event);
+    sessions.delete(id);
+    pending.delete(id);
+    window?.projectChanged(id, null);
+  });
+
+  ipc.handle(CHANNELS.exportProject, async (event, request): Promise<ExportResult | null> => {
+    const service = need(event);
     const format = (request as ExportRequest | null)?.format;
     if (!EXPORT_FORMATS.includes(format as ExportFormat)) {
       throw new WyonError('invalid', `format must be one of: ${EXPORT_FORMATS.join(', ')}`);
@@ -166,8 +280,8 @@ export function registerProjectIpc({ ipc, dialogs, app, exchange, pdf, storeFor 
     };
   });
 
-  ipc.handle(CHANNELS.importWord, async (): Promise<FeedbackRoundSummary | null> => {
-    const service = need();
+  ipc.handle(CHANNELS.importWord, async (event): Promise<FeedbackRoundSummary | null> => {
+    const service = need(event);
     const path = await dialogs.chooseOpenFile({ kind: 'word' });
     if (path === null) {
       return null;
@@ -176,8 +290,8 @@ export function registerProjectIpc({ ipc, dialogs, app, exchange, pdf, storeFor 
   });
 
   for (const name of PROJECT_OPERATION_NAMES) {
-    ipc.handle(operationChannel(name), (_event, ...args) => {
-      const service = need();
+    ipc.handle(operationChannel(name), (event, ...args) => {
+      const service = need(event);
       const operation = service[name] as (...a: unknown[]) => Promise<unknown>;
       return operation.apply(service, args);
     });
@@ -189,6 +303,13 @@ export function registerProjectIpc({ ipc, dialogs, app, exchange, pdf, storeFor 
       return operation.apply(app, args);
     });
   }
+
+  return {
+    release(windowId) {
+      sessions.delete(windowId);
+      pending.delete(windowId);
+    },
+  };
 }
 
 export type { ProjectOps };
