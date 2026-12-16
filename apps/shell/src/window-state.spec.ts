@@ -203,8 +203,26 @@ class FakeWindow implements TrackedWindow {
   fullScreen = false;
   private readonly listeners = new Map<TrackedEvent, (() => void)[]>();
 
+  calls: string[] = [];
+
   getNormalBounds(): Rect {
     return { ...this.normal };
+  }
+  setBounds(bounds: Rect): void {
+    this.calls.push(`setBounds ${bounds.x},${bounds.y},${bounds.width},${bounds.height}`);
+    this.normal = { ...bounds };
+  }
+  maximize(): void {
+    this.calls.push('maximize');
+    this.maximized = true;
+  }
+  unmaximize(): void {
+    this.calls.push('unmaximize');
+    this.maximized = false;
+  }
+  setFullScreen(flag: boolean): void {
+    this.calls.push(`setFullScreen ${flag}`);
+    this.fullScreen = flag;
   }
   isMaximized(): boolean {
     return this.maximized;
@@ -310,5 +328,44 @@ describe('WindowStateTracker', () => {
     new WindowStateTracker(b, store, 'b');
     a.emit('close');
     expect(store.syncs.map(([key]) => key)).toEqual(['a']);
+  });
+
+  it('saves at once with save() and drops a pending save', () => {
+    const window = new FakeWindow();
+    const store = fakeStore();
+    const tracker = new WindowStateTracker(window, store);
+    window.emit('resize');
+    tracker.save();
+    expect(store.sets).toEqual([['home', readWindowState(window)]]);
+    vi.advanceTimersByTime(SAVE_DELAY_MS * 2);
+    expect(store.sets).toHaveLength(1);
+  });
+
+  it('saves under the new key after setKey, and a pending save is dropped', () => {
+    const window = new FakeWindow();
+    const store = fakeStore();
+    const tracker = new WindowStateTracker(window, store);
+    window.emit('move');
+    tracker.setKey('/books/novel');
+    vi.advanceTimersByTime(SAVE_DELAY_MS * 2);
+    expect(store.sets).toEqual([]);
+    window.emit('close');
+    expect(store.syncs.map(([key]) => key)).toEqual(['/books/novel']);
+  });
+
+  it('applies a state: leaves full screen and maximized, sets the bounds, then re-enters them', () => {
+    const window = new FakeWindow();
+    window.maximized = true;
+    const tracker = new WindowStateTracker(window, fakeStore());
+    tracker.apply({ x: 1, y: 2, width: 800, height: 600, maximized: true, fullScreen: true });
+    expect(window.calls).toEqual(['setFullScreen false', 'unmaximize', 'setBounds 1,2,800,600', 'maximize', 'setFullScreen true']);
+  });
+
+  it('applies a plain state without maximizing or full screen', () => {
+    const window = new FakeWindow();
+    const tracker = new WindowStateTracker(window, fakeStore());
+    tracker.apply({ x: 1, y: 2, width: 800, height: 600, maximized: false, fullScreen: false });
+    expect(window.calls).toEqual(['setFullScreen false', 'unmaximize', 'setBounds 1,2,800,600']);
+    expect(readWindowState(window)).toEqual({ x: 1, y: 2, width: 800, height: 600, maximized: false, fullScreen: false });
   });
 });

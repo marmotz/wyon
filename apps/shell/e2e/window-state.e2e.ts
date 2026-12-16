@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { launch, type Session } from './support';
+import { chooseFolder, createProject, launch, type Session } from './support';
 
 interface Geometry {
   x: number;
@@ -47,5 +47,41 @@ test('a maximized window is maximized again, and keeps its normal size', async (
   const after = await geometry(second);
   expect(after.width).toBe(before.width);
   expect(after.height).toBe(before.height);
+  await second.close();
+});
+
+async function setBounds(session: Session, bounds: { x: number; y: number; width: number; height: number }): Promise<void> {
+  await session.app.evaluate(({ BrowserWindow }, b) => BrowserWindow.getAllWindows()[0]?.setBounds(b), bounds);
+}
+
+const HOME = { x: 40, y: 30, width: 900, height: 640 };
+const PROJECT = { x: 120, y: 80, width: 1000, height: 700 };
+
+test('a project and the home screen each keep their own window geometry', async () => {
+  const first = await launch();
+  const folder = await createProject(first, 'Phare');
+  await setBounds(first, PROJECT);
+  expect(await geometry(first)).toMatchObject(PROJECT);
+
+  // back to the home screen: it gets its own geometry (none saved yet, so the window keeps the project one)
+  await first.page.getByTestId('palette-button').click();
+  await first.page.getByTestId('palette-row').filter({ hasText: /Fermer le projet|Close the project/ }).click();
+  await expect(first.page.getByTestId('welcome')).toBeVisible();
+  await setBounds(first, HOME);
+  expect(await geometry(first)).toMatchObject(HOME);
+
+  // opening the project again restores the geometry it had
+  await chooseFolder(first.app, folder);
+  await first.page.getByTestId('open-project').click();
+  await expect(first.page.getByTestId('project-home')).toBeVisible();
+  await expect.poll(() => geometry(first)).toMatchObject(PROJECT);
+  await first.close();
+
+  // after a restart, the application starts on the home screen geometry, and the project still has its own
+  const second = await launch({ userData: first.userData });
+  await expect.poll(() => geometry(second)).toMatchObject(HOME);
+  await second.page.getByTestId('recent-item').click();
+  await expect(second.page.getByTestId('project-home')).toBeVisible();
+  await expect.poll(() => geometry(second)).toMatchObject(PROJECT);
   await second.close();
 });

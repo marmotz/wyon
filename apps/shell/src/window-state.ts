@@ -229,6 +229,10 @@ export interface TrackedWindow {
   getNormalBounds(): Rect;
   isMaximized(): boolean;
   isFullScreen(): boolean;
+  setBounds(bounds: Rect): void;
+  maximize(): void;
+  unmaximize(): void;
+  setFullScreen(flag: boolean): void;
   on(event: TrackedEvent, listener: () => void): unknown;
 }
 
@@ -263,7 +267,7 @@ export class WindowStateTracker {
       window.on(event, () => this.saveSoon());
     }
     for (const event of ['maximize', 'unmaximize', 'enter-full-screen', 'leave-full-screen'] as const) {
-      window.on(event, () => this.saveNow());
+      window.on(event, () => this.save());
     }
     window.on('close', () => this.saveOnClose());
   }
@@ -277,9 +281,25 @@ export class WindowStateTracker {
     }, SAVE_DELAY_MS);
   }
 
-  private saveNow(): void {
+  /** Saves at once under the current key and drops a pending save. */
+  save(): void {
     this.cancel();
     void this.store.set(this.key, readWindowState(this.window));
+  }
+
+  /** Changes the key the next saves go under (a project was opened or closed). Save first to keep the old one. */
+  setKey(key: string): void {
+    this.cancel();
+    this.key = key;
+  }
+
+  /** Puts the window in a state: leaves full screen and maximized, sets the bounds, then re-enters them. */
+  apply(state: WindowState): void {
+    this.window.setFullScreen(false);
+    this.window.unmaximize();
+    this.window.setBounds({ x: state.x, y: state.y, width: state.width, height: state.height });
+    if (state.maximized) this.window.maximize();
+    if (state.fullScreen) this.window.setFullScreen(true);
   }
 
   /** The last write must be on the disk before the application quits. */
