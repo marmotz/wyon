@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import type { StartupMode } from '@wyon/core';
+import type { OpenTargetSetting, StartupMode } from '@wyon/core';
 import { comboFromEvent } from '../core/commands/combo';
 import { CommandRegistry } from '../core/commands/command-registry';
 import { LanguageService } from '../core/i18n/i18n';
@@ -28,6 +28,9 @@ import { PageHeader } from '../shared/ui/page-header';
         </div>
         <div wyon-field [label]="'settings.startup' | transloco">
           <wyon-select [label]="'settings.startup' | transloco" [options]="startupOptions()" [value]="app.settings().startup" [block]="true" (picked)="setStartup($event)" testId="startup" />
+        </div>
+        <div wyon-field [label]="'settings.open-target' | transloco">
+          <wyon-select [label]="'settings.open-target' | transloco" [options]="openTargetOptions()" [value]="app.settings().openTarget" [block]="true" (picked)="setOpenTarget($event)" testId="open-target" />
         </div>
         <label wyon-field [label]="'settings.versions-kept' | transloco" [hint]="'settings.versions-kept-hint' | transloco">
           <input type="number" min="0" [value]="app.settings().versionsKept" (change)="setVersions($event)" data-testid="versions-kept" />
@@ -97,6 +100,10 @@ export class Settings {
       { id: 'last-project', label: this.transloco.translate('settings.startup.last') },
     ];
   });
+  protected readonly openTargetOptions = computed<SelectOption[]>(() => {
+    this.lang();
+    return ['ask', 'new-window', 'same-window'].map((id) => ({ id, label: this.transloco.translate(`settings.open-target.${id}`) }));
+  });
   protected readonly themeOptions = computed<SelectOption[]>(() => {
     this.lang();
     return [
@@ -118,6 +125,10 @@ export class Settings {
 
   protected setStartup(mode: string): void {
     void this.app.update({ startup: mode as StartupMode });
+  }
+
+  protected setOpenTarget(target: string): void {
+    void this.app.update({ openTarget: target as OpenTargetSetting });
   }
 
   protected setVersions(event: Event): void {
