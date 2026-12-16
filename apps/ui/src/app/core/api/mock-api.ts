@@ -12,6 +12,7 @@ import {
   type ExportRequest,
   type ExportResult,
   type FeedbackRoundSummary,
+  type MigrateOptions,
   type ProjectDeps,
   type WyonApi,
 } from '@wyon/core';
@@ -36,6 +37,8 @@ export interface MockApiOptions {
   readonly pickWordFile?: () => Promise<PickedFile | null>;
   /** Fills the demo project with a few sheets and a note. Default true. */
   readonly seed?: boolean;
+  /** Replaces the format migrations and target format of the projects it opens. Tests only. */
+  readonly migrate?: MigrateOptions;
 }
 
 export const DEMO_FOLDER = '/demo';
@@ -123,13 +126,15 @@ export function createMockApi(options: MockApiOptions = {}): WyonApi {
     exchange: lazyEngine,
     keepVersions: async () => (await app.getSettings()).versionsKept,
     starterProfile: (language) => app.starterProfile(language),
+    migrationData: async () => ({ statuses: (await app.getSettings()).statuses }),
+    ...(options.migrate ? { migrate: options.migrate } : {}),
   };
 
   async function enter(folder: string, store: MemoryStore): Promise<OpenedProject> {
-    const { service, meta, report } = await ProjectService.open(store, deps);
+    const { service, meta, report, migrated } = await ProjectService.open(store, deps);
     current = { folder, service };
     await app.rememberProject(folder, meta.title);
-    return { ...report, folder, meta };
+    return { ...report, folder, meta, ...(migrated === undefined ? {} : { migrated }) };
   }
 
   const need = (): ProjectService => {

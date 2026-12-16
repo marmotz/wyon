@@ -4,11 +4,14 @@ import type { ExportFormat, ExportRequest } from './export/export';
 import type { FeedbackRoundSummary } from './feedback/model';
 import type { ProjectMeta } from './meta';
 import type { CreateProjectInput, ProjectOps } from './ops';
+import type { MigrationNotice } from './project-service';
 
 /** A project the shell has open: the consistency report (D55) comes with it, it never blocks. */
 export type OpenedProject = ConsistencyReport & {
   readonly folder: string;
   readonly meta: ProjectMeta;
+  /** Set when the project was upgraded to the current file format while opening. */
+  readonly migrated?: MigrationNotice;
 };
 
 /** A file written by an export, in the place the author chose. */

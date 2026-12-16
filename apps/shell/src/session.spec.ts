@@ -160,6 +160,21 @@ describe('project IPC (the shell side of WyonApi)', () => {
     expect((await api.getMeta()).title).toBe('Good');
   });
 
+  it('refuses to open a project whose migration fails, and keeps the previously open project', async () => {
+    const folders = memoryFolders();
+    await ProjectService.create(folders.storeFor('/good'), { title: 'Good' });
+    // format 0 has no migration step: the upgrade fails and the project is left as it was
+    const old = folders.storeFor('/old');
+    old.files.set('wyon.yaml', 'format: 0\ntitle: Old\nlanguage: fr\n');
+    const dialogs = { next: '/good' as string | null };
+    const { api } = wire(dialogs, folders.storeFor);
+    await api.openProject();
+    dialogs.next = '/old';
+    await expect(api.openProject()).rejects.toMatchObject({ code: 'migration-failed' });
+    expect(old.files.get('wyon.yaml')).toBe('format: 0\ntitle: Old\nlanguage: fr\n');
+    expect((await api.getMeta()).title).toBe('Good');
+  });
+
   it('refuses to create a project over an existing one', async () => {
     const folders = memoryFolders();
     await ProjectService.create(folders.storeFor('/p'), { title: 'Existing' });
