@@ -319,6 +319,7 @@ f-flow .map-card .map-card-body.f-connector { position: static; width: auto; hei
 wyon-type-select, wyon-multi-select { position: relative; display: block; }
 .type-select-button { width: 100%; display: flex; align-items: center; gap: 0.5rem; text-align: left; box-sizing: border-box; padding: 0.5rem 2rem 0.5rem 0.7rem; font-weight: 400; background-color: var(--surface); }
 .type-select-list { position: absolute; z-index: 20; left: 0; right: 0; margin-top: 0.2rem; padding: 0.25rem; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12); }
+wyon-multi-select .type-select-list { left: auto; min-width: 100%; width: max-content; max-width: calc(100vw - 2rem); }
 .type-select-list .btn { width: 100%; display: flex; align-items: center; gap: 0.5rem; text-align: left; }
 .type-select-list [aria-selected='true'] .btn { background: var(--surface); }
 .multi-check { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 1rem; height: 1rem; border: 1px solid var(--muted); border-radius: 3px; background: var(--bg); }
