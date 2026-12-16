@@ -110,6 +110,11 @@ export class ProjectState {
     this.inboxCount.set(count ?? 0);
   }
 
+  /** Refreshes the open project's title after a rename, without reopening it. */
+  applyTitle(title: string): void {
+    this.project.update((p) => (p ? { ...p, meta: { ...p.meta, title } } : p));
+  }
+
   /** Signals that sheets, texts or notes changed. */
   touch(): void {
     this.revision.update((n) => n + 1);

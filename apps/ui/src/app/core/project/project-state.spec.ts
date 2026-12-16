@@ -56,6 +56,24 @@ describe('ProjectState', () => {
     expect(state.recent()[0]?.title).toBe('Novel');
   });
 
+  it('applyTitle changes only the title of the open project', async () => {
+    await setupHarness();
+    const state = TestBed.inject(ProjectState);
+    await state.open();
+    const before = state.project()!;
+    state.applyTitle('Renamed');
+    expect(state.project()?.meta.title).toBe('Renamed');
+    expect(state.project()?.meta).toEqual({ ...before.meta, title: 'Renamed' });
+    expect(state.project()?.folder).toBe(before.folder);
+  });
+
+  it('applyTitle is a no-op when no project is open', async () => {
+    await setupHarness();
+    const state = TestBed.inject(ProjectState);
+    state.applyTitle('Renamed');
+    expect(state.project()).toBeNull();
+  });
+
   it('reports a refused creation instead of throwing', async () => {
     await setupHarness();
     const state = TestBed.inject(ProjectState);
