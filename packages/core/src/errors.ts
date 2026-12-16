@@ -3,7 +3,8 @@ export type WyonErrorCode =
   | 'project-exists'
   | 'not-found'
   | 'invalid'
-  | 'conflict';
+  | 'conflict'
+  | 'migration-failed';
 
 /** Error raised by the project service. The code lets the interface react without parsing the message. */
 export class WyonError extends Error {

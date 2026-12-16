@@ -18,6 +18,7 @@ export * from './inbox';
 export * from './links';
 export * from './loader';
 export * from './memory-store';
+export * from './migrations';
 export * from './meta';
 export * from './ops';
 export * from './paths';
