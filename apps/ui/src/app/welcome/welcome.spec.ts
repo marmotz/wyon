@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ProjectState } from '../core/project/project-state';
 import { allByTestId, byTestId, fill, setupHarness } from '../../testing/harness';
 import { Welcome } from './welcome';
@@ -57,5 +57,24 @@ describe('Welcome', () => {
     items[1]!.click();
     await new Promise((r) => setTimeout(r, 20));
     expect(state.project()?.meta.title).toBe('First');
+  });
+
+  it('asks for the recent projects when displayed and drops an entry the API no longer returns', async () => {
+    const { api } = await setupHarness({ routes });
+    await api.createProject({ title: 'First' });
+    await api.createProject({ title: 'Second' });
+    await api.closeProject();
+    const state = TestBed.inject(ProjectState);
+    await state.refreshRecent();
+    expect(state.recent().map((r) => r.title)).toEqual(['Second', 'First']);
+
+    const all = await api.listRecentProjects();
+    const list = vi.spyOn(api, 'listRecentProjects').mockResolvedValue(all.filter((r) => r.title !== 'Second'));
+    const fixture = TestBed.createComponent(Welcome);
+    await fixture.whenStable();
+
+    expect(list).toHaveBeenCalledTimes(1);
+    const items = allByTestId(fixture.nativeElement, 'recent-item');
+    expect(items.map((i) => i.textContent?.trim())).toEqual(['First']);
   });
 });
