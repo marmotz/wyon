@@ -38,6 +38,16 @@ describe('createMockApi', () => {
     expect((await api.getSheet(sheet!.id)).avatar).toBeUndefined();
   });
 
+  it('reports the opened project of the window, and nothing once it is closed', async () => {
+    const api = createMockApi();
+    expect(await api.getOpenedProject()).toBeNull();
+    await api.openProject();
+    expect((await api.getOpenedProject())?.folder).toBe(DEMO_FOLDER);
+    await api.closeProject();
+    expect(await api.getOpenedProject()).toBeNull();
+    expect(await api.resolvePendingOpen('cancel')).toBeNull();
+  });
+
   it('can start without demo data', async () => {
     const api = createMockApi({ seed: false });
     await api.openProject();

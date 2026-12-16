@@ -112,7 +112,7 @@ export function createMockApi(options: MockApiOptions = {}): WyonApi {
   const now = options.now ?? (() => new Date());
   const app = new AppService({ config: createMemoryStore(), languages: bundledLanguages, now });
   const stores = new Map<string, MemoryStore>();
-  let current: { folder: string; service: ProjectService } | null = null;
+  let current: { folder: string; service: ProjectService; opened: OpenedProject } | null = null;
   let engine: ExchangeEngine | undefined = options.exchange;
   const loadEngine = async (): Promise<void> => {
     engine ??= (await import('@wyon/exchange')) as ExchangeEngine;
@@ -142,9 +142,10 @@ export function createMockApi(options: MockApiOptions = {}): WyonApi {
 
   async function enter(folder: string, store: MemoryStore): Promise<OpenedProject> {
     const { service, meta, report, migrated, adopted } = await ProjectService.open(store, deps);
-    current = { folder, service };
+    const project = { ...report, folder, meta, ...(migrated === undefined ? {} : { migrated }), ...(adopted === undefined ? {} : { adopted }) };
+    current = { folder, service, opened: project };
     await app.rememberProject(folder, meta.title);
-    return { ...report, folder, meta, ...(migrated === undefined ? {} : { migrated }), ...(adopted === undefined ? {} : { adopted }) };
+    return project;
   }
 
   const need = (): ProjectService => {
@@ -210,7 +211,7 @@ export function createMockApi(options: MockApiOptions = {}): WyonApi {
       return null;
     },
     async getOpenedProject() {
-      return null;
+      return current?.opened ?? null;
     },
     async closeProject() {
       current = null;

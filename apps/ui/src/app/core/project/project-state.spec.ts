@@ -1,13 +1,12 @@
 import { TestBed } from '@angular/core/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
+import type { OpenedProject, WyonApi } from '@wyon/core';
+import { describe, expect, it } from 'vitest';
 import { setupHarness } from '../../../testing/harness';
 import { AppSettingsService } from '../settings/app-settings.service';
 import { Notifier } from '../util/notifier';
 import { ProjectState } from './project-state';
 
 describe('ProjectState', () => {
-  beforeEach(() => sessionStorage.clear());
-
   it('opens a project, keeps its report', async () => {
     await setupHarness();
     const state = TestBed.inject(ProjectState);
@@ -73,13 +72,50 @@ describe('ProjectState', () => {
     expect(state.project()).toBeNull();
   });
 
-  it('does not enter a project when the outcome is not "opened"', async () => {
+  it('does not change anything when the project is open in another window', async () => {
     const { api } = await setupHarness();
     api.openProject = async () => ({ kind: 'elsewhere' });
-    api.openRecentProject = async () => ({ kind: 'ask', title: 'Other' });
     const state = TestBed.inject(ProjectState);
     expect(await state.open()).toBe(false);
+    expect(state.isOpen()).toBe(false);
+    expect(state.pendingOpen()).toBeNull();
+  });
+
+  it('keeps the title of a project waiting for the author to choose where it opens', async () => {
+    const { api } = await setupHarness();
+    api.openRecentProject = async () => ({ kind: 'ask', title: 'Other' });
+    const state = TestBed.inject(ProjectState);
     expect(await state.openRecent('/x')).toBe(false);
+    expect(state.isOpen()).toBe(false);
+    expect(state.pendingOpen()).toBe('Other');
+  });
+
+  it('enters the project when the pending question is answered, and clears it', async () => {
+    const { api } = await setupHarness();
+    api.openProject = async () => ({ kind: 'ask', title: 'Demo project' });
+    const state = TestBed.inject(ProjectState);
+    await state.open();
+    const asked: unknown[] = [];
+    const project = (await createProjectOutcome(api)).project;
+    api.resolvePendingOpen = async (target) => {
+      asked.push(target);
+      return { kind: 'opened', project };
+    };
+    expect(await state.resolvePending('same-window')).toBe(true);
+    expect(asked).toEqual(['same-window']);
+    expect(state.pendingOpen()).toBeNull();
+    expect(state.project()?.meta.title).toBe('Pending one');
+  });
+
+  it('clears the pending question when it is cancelled or handed to a new window', async () => {
+    const { api } = await setupHarness();
+    api.openProject = async () => ({ kind: 'ask', title: 'Demo project' });
+    api.resolvePendingOpen = async () => ({ kind: 'elsewhere' });
+    const state = TestBed.inject(ProjectState);
+    await state.open();
+    expect(state.pendingOpen()).toBe('Demo project');
+    expect(await state.resolvePending('new-window')).toBe(false);
+    expect(state.pendingOpen()).toBeNull();
     expect(state.isOpen()).toBe(false);
   });
 
@@ -135,7 +171,7 @@ describe('ProjectState', () => {
     expect(notifier.notices()[0]).toMatchObject({ kind: 'info', key: 'project.adopted', params: { count: 1 } });
   });
 
-  it('reopens the project the author was in after a page reload', async () => {
+  it('restores the project the window already holds (creation or reload)', async () => {
     await setupHarness();
     const before = TestBed.inject(ProjectState);
     await before.create({ title: 'Mid-work' });
@@ -144,6 +180,18 @@ describe('ProjectState', () => {
     expect(after.isOpen()).toBe(false);
     await after.bootstrap();
     expect(after.project()?.meta.title).toBe('Mid-work');
+    expect(after.reportDismissed()).toBe(false);
+  });
+
+  it('prefers the window project over the startup setting', async () => {
+    const { api } = await setupHarness();
+    await api.createProject({ title: 'Older' });
+    await api.createProject({ title: 'Held by this window' });
+    await TestBed.inject(AppSettingsService).update({ startup: 'last-project' });
+    await api.openRecentProject('/projects/older');
+    const state = TestBed.runInInjectionContext(() => new ProjectState());
+    await state.bootstrap();
+    expect(state.project()?.meta.title).toBe('Older');
   });
 
   it('does not reopen a project that was closed', async () => {
@@ -156,3 +204,10 @@ describe('ProjectState', () => {
     expect(next.isOpen()).toBe(false);
   });
 });
+
+async function createProjectOutcome(api: WyonApi): Promise<{ project: OpenedProject }> {
+  const outcome = await api.createProject({ title: 'Pending one' });
+  if (outcome?.kind !== 'opened') throw new Error('expected an opened project');
+  await api.closeProject();
+  return outcome;
+}
