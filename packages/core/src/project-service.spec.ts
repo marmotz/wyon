@@ -103,6 +103,16 @@ describe('migration on open', () => {
     expect(store.files.get('wyon.yaml')).toBe('format: 1\ntitle: T\nlanguage: fr\n');
   });
 
+  it('never reads the backup folder as project content', async () => {
+    const store = old();
+    await ProjectService.open(store, { migrate: { target: 2, migrations: [bump] } } as never);
+    expect([...store.files.keys()].some((path) => path.startsWith('.wyon-backup/'))).toBe(true);
+    const { service, report } = await ProjectService.open(store, { migrate: { target: 2, migrations: [bump] } } as never);
+    expect(report.problems.map((p) => p.kind)).toEqual(['format-newer']); // the injected target 2 is newer than the real format
+    expect(report.unreadable).toEqual([]);
+    expect(await service.listSheets()).toHaveLength(1); // only fiches/seen.md, not its backup copy
+  });
+
   it('leaves an up-to-date or newer project untouched and reports nothing', async () => {
     const migrationData = vi.fn(async () => ({ statuses: [] }));
     for (const format of [1, 7]) {
