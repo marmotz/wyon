@@ -83,6 +83,11 @@ describe('Writing: texts and tabs', () => {
     expect(service.activeId()).not.toBe(b.id);
   });
 
+  it('flags the editor as loaded once the body of the open text is in it', async () => {
+    const { el } = await render();
+    expect(byTestId(el, 'editor').getAttribute('data-loaded')).toBe('true');
+  });
+
   it('renames the text from its title field and updates the tab', async () => {
     const { el, api, a, settle } = await render();
     fill(byTestId(el, 'text-title'), 'Prologue', 'change');
