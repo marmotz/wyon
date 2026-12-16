@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, type OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { LanguageService } from '../core/i18n/i18n';
@@ -65,13 +65,18 @@ import { ProjectState } from '../core/project/project-state';
     </section>
   `,
 })
-export class Welcome {
+export class Welcome implements OnInit {
   protected readonly project = inject(ProjectState);
   protected readonly languages = inject(LanguageService);
   private readonly router = inject(Router);
 
   protected readonly title = signal('');
   protected readonly language = signal('fr');
+
+  /** The list is re-read on every display: a folder may have disappeared since the last read. */
+  async ngOnInit(): Promise<void> {
+    await this.project.refreshRecent();
+  }
 
   protected value(event: Event): string {
     return (event.target as HTMLInputElement | HTMLSelectElement).value;

@@ -21,6 +21,11 @@ export interface AppDeps {
   /** Where the language packs are read from. */
   readonly languages: LanguagePackSource;
   readonly now?: () => Date;
+  /**
+   * True when `folder` is an existing directory (symbolic links followed). Defaults to "always": tests and the
+   * mock API need no disk.
+   */
+  readonly folderExists?: (folder: string) => Promise<boolean>;
 }
 
 const SAFE_ID = /^[A-Za-z0-9][\w.-]*$/;
@@ -77,7 +82,19 @@ export class AppService implements AppOps {
   }
 
   listRecentProjects(): Promise<RecentProject[]> {
-    return this.serial(async () => [...(await this.readSettings()).recentProjects]);
+    return this.serial(async () => {
+      const settings = await this.readSettings();
+      const { folderExists } = this.deps;
+      if (!folderExists) return [...settings.recentProjects];
+      const kept: RecentProject[] = [];
+      for (const project of settings.recentProjects) {
+        if (await folderExists(project.folder)) kept.push(project);
+      }
+      if (kept.length !== settings.recentProjects.length) {
+        await this.writeSettings({ ...settings, recentProjects: kept });
+      }
+      return kept;
+    });
   }
 
   private scan(): Promise<PackScan> {

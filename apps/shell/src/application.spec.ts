@@ -1,10 +1,10 @@
-import { mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import * as exchange from '@wyon/exchange';
 import { AppService, ProjectService } from '@wyon/core';
-import { diskFiles } from './files';
+import { directoryExists, diskFiles } from './files';
 import { createFsStore } from './fs-store';
 import { createLanguagePackSource } from './language-source';
 
@@ -30,6 +30,25 @@ describe('the application on real folders', () => {
     ]);
     expect((await readdir(data)).sort()).toEqual(['profiles', 'settings.yaml']);
     expect(await readFile(join(data, 'settings.yaml'), 'utf8')).toContain('versionsKept: 5');
+  });
+
+  it('forgets a recent project whose folder was deleted, and keeps the others, across restarts', async () => {
+    const root = await temp();
+    const data = join(root, 'userData');
+    const kept = join(root, 'kept');
+    const gone = join(root, 'gone');
+    await mkdir(kept);
+    await mkdir(gone);
+    const deps = { config: createFsStore(data), languages: createLanguagePackSource(LANGUAGES), folderExists: directoryExists };
+    const first = new AppService(deps);
+    await first.rememberProject(gone, 'Gone');
+    await first.rememberProject(kept, 'Kept');
+    await rm(gone, { recursive: true });
+
+    expect((await first.listRecentProjects()).map((r) => r.folder)).toEqual([kept]);
+    const second = new AppService({ ...deps, config: createFsStore(data) });
+    expect((await second.getSettings()).recentProjects.map((r) => r.folder)).toEqual([kept]);
+    expect(await readFile(join(data, 'settings.yaml'), 'utf8')).not.toContain('Gone');
   });
 
   it('a project on disk: versions, progress and an export written to a chosen file', async () => {

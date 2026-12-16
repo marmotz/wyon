@@ -33,3 +33,17 @@ export const diskFiles: FileAccess = {
     }
   },
 };
+
+/**
+ * Whether the folder exists and is a directory, following symbolic links.
+ * Only "not found" answers (`ENOENT`, `ENOTDIR`) mean false: on any other error (permissions, unreadable volume)
+ * the folder is assumed to be there, so nothing is ever forgotten on a doubt.
+ */
+export async function directoryExists(folder: string): Promise<boolean> {
+  try {
+    return (await stat(folder)).isDirectory();
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    return !(code === 'ENOENT' || code === 'ENOTDIR');
+  }
+}

@@ -1,8 +1,8 @@
-import { mkdir, mkdtemp, readFile, readdir, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { diskFiles } from './files';
+import { directoryExists, diskFiles } from './files';
 
 async function temp(): Promise<string> {
   return mkdtemp(join(tmpdir(), 'wyon-files-'));
@@ -50,5 +50,37 @@ describe('files chosen by the author', () => {
     await writeFile(join(dir, 'real'), 'x');
     await symlink(join(dir, 'real'), join(dir, 'link'));
     expect(new TextDecoder().decode(await diskFiles.readFile(join(dir, 'link'), 100))).toBe('x');
+  });
+});
+
+describe('directoryExists', () => {
+  it('is true for an existing folder and false once it is deleted or renamed', async () => {
+    const dir = await temp();
+    const folder = join(dir, 'book');
+    await mkdir(folder);
+    expect(await directoryExists(folder)).toBe(true);
+    await rename(folder, join(dir, 'renamed'));
+    expect(await directoryExists(folder)).toBe(false);
+    await rm(join(dir, 'renamed'), { recursive: true });
+    expect(await directoryExists(join(dir, 'renamed'))).toBe(false);
+  });
+
+  it('follows symbolic links: a valid one is kept, a broken one or one to a file is not', async () => {
+    const dir = await temp();
+    await mkdir(join(dir, 'real'));
+    await writeFile(join(dir, 'file.txt'), 'x');
+    await symlink(join(dir, 'real'), join(dir, 'valid'), 'dir');
+    await symlink(join(dir, 'missing'), join(dir, 'broken'));
+    await symlink(join(dir, 'file.txt'), join(dir, 'to-file'));
+    expect(await directoryExists(join(dir, 'valid'))).toBe(true);
+    expect(await directoryExists(join(dir, 'broken'))).toBe(false);
+    expect(await directoryExists(join(dir, 'to-file'))).toBe(false);
+  });
+
+  it('is false when a parent is a file, and false for a plain file', async () => {
+    const dir = await temp();
+    await writeFile(join(dir, 'file.txt'), 'x');
+    expect(await directoryExists(join(dir, 'file.txt', 'child'))).toBe(false);
+    expect(await directoryExists(join(dir, 'file.txt'))).toBe(false);
   });
 });

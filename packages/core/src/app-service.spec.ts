@@ -94,6 +94,45 @@ describe('global settings (settings.md)', () => {
     expect(await app.listRecentProjects()).toHaveLength(MAX_RECENT_PROJECTS);
   });
 
+  it('prunes and persists the recent projects whose folder no longer exists', async () => {
+    const config = createMemoryStore();
+    const existing = new Set(['/a', '/b', '/c']);
+    const checked: string[] = [];
+    const folderExists = async (folder: string) => {
+      checked.push(folder);
+      return existing.has(folder);
+    };
+    let day = 1;
+    const app = new AppService({ config, languages: diskLanguages, now: () => new Date(Date.UTC(2026, 11, day++)), folderExists });
+    for (const f of ['/a', '/b', '/c']) await app.rememberProject(f, f);
+    existing.delete('/b');
+    expect((await app.listRecentProjects()).map((r) => r.folder)).toEqual(['/c', '/a']);
+    expect((await app.getSettings()).recentProjects.map((r) => r.folder)).toEqual(['/c', '/a']);
+    existing.add('/b');
+    expect((await app.listRecentProjects()).map((r) => r.folder)).toEqual(['/c', '/a']);
+    expect(checked).toContain('/b');
+  });
+
+  it('does not rewrite the settings when every recent folder exists', async () => {
+    const config = createMemoryStore();
+    const app = new AppService({ config, languages: diskLanguages, folderExists: async () => true });
+    await app.rememberProject('/a', 'A');
+    const writes: string[] = [];
+    const write = config.write.bind(config);
+    config.write = async (path: string, content: string) => {
+      writes.push(path);
+      return write(path, content);
+    };
+    expect(await app.listRecentProjects()).toHaveLength(1);
+    expect(writes).toEqual([]);
+  });
+
+  it('keeps every recent project when no folderExists port is given', async () => {
+    const { app } = service();
+    await app.rememberProject('/nowhere', 'N');
+    expect((await app.listRecentProjects()).map((r) => r.folder)).toEqual(['/nowhere']);
+  });
+
   it('two quick updates do not lose one another', async () => {
     const { app } = service();
     await Promise.all([app.updateSettings({ language: 'en-US' }), app.updateSettings({ versionsKept: 3 })]);
