@@ -11,6 +11,24 @@ function missing(error: unknown): boolean {
   return code === 'ENOENT' || code === 'ENOTDIR';
 }
 
+/** Writes beside the target, flushes, then renames: readers see the old or the new file, never half of one. */
+async function writeWhole(target: string, content: string): Promise<void> {
+  const temp = `${target}${TEMP_MARK}${randomBytes(6).toString('hex')}`;
+  try {
+    const handle = await open(temp, 'wx');
+    try {
+      await handle.writeFile(content, 'utf8');
+      await handle.sync();
+    } finally {
+      await handle.close();
+    }
+    await rename(temp, target);
+  } catch (error) {
+    await unlink(temp).catch(() => undefined);
+    throw error;
+  }
+}
+
 /**
  * Reads and writes a project folder on the disk. The only place where the core meets the file system.
  * Every path is checked: it must stay inside the project folder, symbolic links included.
@@ -18,6 +36,8 @@ function missing(error: unknown): boolean {
 export function createFsStore(folder: string): ProjectStore {
   const root = resolve(folder);
   let realRoot: string | undefined;
+  /** The writes to one file run one after the other: on Windows, two renames onto the same target fail with EPERM. */
+  const writing = new Map<string, Promise<void>>();
 
   const lexical = (relative: string): string => {
     const full = resolve(root, relative);
@@ -98,20 +118,16 @@ export function createFsStore(folder: string): ProjectStore {
       }
       await mkdir(dirname(target), { recursive: true });
       await inside(path); // re-check now that the folders exist (a link could have been created in between)
-      // Write beside the target, flush, then rename: readers see the old or the new file, never half of one.
-      const temp = `${target}${TEMP_MARK}${randomBytes(6).toString('hex')}`;
+      const previous = writing.get(target) ?? Promise.resolve();
+      const current = previous.then(() => writeWhole(target, content));
+      const settled = current.catch(() => undefined);
+      writing.set(target, settled);
       try {
-        const handle = await open(temp, 'wx');
-        try {
-          await handle.writeFile(content, 'utf8');
-          await handle.sync();
-        } finally {
-          await handle.close();
+        await current;
+      } finally {
+        if (writing.get(target) === settled) {
+          writing.delete(target);
         }
-        await rename(temp, target);
-      } catch (error) {
-        await unlink(temp).catch(() => undefined);
-        throw error;
       }
     },
 
