@@ -220,3 +220,78 @@ export function fitToDisplays(
     height,
   };
 }
+
+/** Delay between the last move or resize and the save. */
+export const SAVE_DELAY_MS = 400;
+
+/** The part of a `BrowserWindow` the tracker needs (replaced by a fake in tests). */
+export interface TrackedWindow {
+  getNormalBounds(): Rect;
+  isMaximized(): boolean;
+  isFullScreen(): boolean;
+  on(event: TrackedEvent, listener: () => void): unknown;
+}
+
+export type TrackedEvent =
+  | 'resize'
+  | 'move'
+  | 'maximize'
+  | 'unmaximize'
+  | 'enter-full-screen'
+  | 'leave-full-screen'
+  | 'close';
+
+/** The state a window is in right now: the bounds of its normal state plus the two flags. */
+export function readWindowState(window: TrackedWindow): WindowState {
+  const { x, y, width, height } = window.getNormalBounds();
+  return { x, y, width, height, maximized: window.isMaximized(), fullScreen: window.isFullScreen() };
+}
+
+/**
+ * Remembers the state of one window under a key. One tracker per window, no shared state,
+ * so a second window gets its own.
+ */
+export class WindowStateTracker {
+  private timer: ReturnType<typeof setTimeout> | undefined;
+
+  constructor(
+    private readonly window: TrackedWindow,
+    private readonly store: WindowStateStore,
+    private key: string = HOME_KEY,
+  ) {
+    for (const event of ['resize', 'move'] as const) {
+      window.on(event, () => this.saveSoon());
+    }
+    for (const event of ['maximize', 'unmaximize', 'enter-full-screen', 'leave-full-screen'] as const) {
+      window.on(event, () => this.saveNow());
+    }
+    window.on('close', () => this.saveOnClose());
+  }
+
+  /** Saves after a pause, so a drag or a resize writes once. */
+  private saveSoon(): void {
+    this.cancel();
+    this.timer = setTimeout(() => {
+      this.timer = undefined;
+      void this.store.set(this.key, readWindowState(this.window));
+    }, SAVE_DELAY_MS);
+  }
+
+  private saveNow(): void {
+    this.cancel();
+    void this.store.set(this.key, readWindowState(this.window));
+  }
+
+  /** The last write must be on the disk before the application quits. */
+  private saveOnClose(): void {
+    this.cancel();
+    this.store.setSync(this.key, readWindowState(this.window));
+  }
+
+  private cancel(): void {
+    if (this.timer !== undefined) {
+      clearTimeout(this.timer);
+      this.timer = undefined;
+    }
+  }
+}

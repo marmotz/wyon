@@ -1,16 +1,25 @@
 import { AppService, type ExportFormat } from '@wyon/core';
 import * as exchange from '@wyon/exchange';
-import { BrowserWindow, app, dialog, ipcMain } from 'electron';
+import { BrowserWindow, app, dialog, ipcMain, screen } from 'electron';
 import { join } from 'node:path';
 import { devServerUrl, isDevNavigation } from './dev-url';
 import { createFsStore } from './fs-store';
 import { createLanguagePackSource } from './language-source';
 import { registerProjectIpc, type Dialogs, type PdfRenderer } from './session';
+import { HOME_KEY, WindowStateTracker, createWindowStateStore, fitToDisplays } from './window-state';
 
 function createWindow(): void {
+  const store = createWindowStateStore(app.getPath('userData'));
+  const state = fitToDisplays(
+    store.get(HOME_KEY),
+    screen.getAllDisplays().map((display) => display.workArea),
+    screen.getPrimaryDisplay().workArea,
+  );
   const window = new BrowserWindow({
-    width: 1100,
-    height: 760,
+    x: state.x,
+    y: state.y,
+    width: state.width,
+    height: state.height,
     icon: join(__dirname, 'icon.png'),
     // The menu bar stays hidden (Alt shows it); its accelerators keep working.
     autoHideMenuBar: true,
@@ -21,6 +30,9 @@ function createWindow(): void {
       nodeIntegration: false,
     },
   });
+  if (state.maximized) window.maximize();
+  if (state.fullScreen) window.setFullScreen(true);
+  new WindowStateTracker(window, store);
   // The interface never opens windows or leaves its own page.
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   const devUrl = devServerUrl(process.env['WYON_DEV_URL'], app.isPackaged);

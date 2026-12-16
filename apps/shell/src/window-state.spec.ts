@@ -1,16 +1,22 @@
 import { mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MAX_RECENT_PROJECTS } from '@wyon/core';
 import {
   createWindowStateStore,
   fitToDisplays,
   parseWindowStates,
+  readWindowState,
+  SAVE_DELAY_MS,
   serializeWindowStates,
+  WindowStateTracker,
   WINDOW_STATE_FILE,
   type Rect,
+  type TrackedEvent,
+  type TrackedWindow,
   type WindowState,
+  type WindowStateStore,
 } from './window-state';
 
 const state = (over: Partial<WindowState> = {}): WindowState => ({
@@ -188,5 +194,121 @@ describe('fitToDisplays', () => {
   it('centers inside a primary display that is not at the origin', () => {
     const offset: Rect = { x: 100, y: 50, width: 1600, height: 900 };
     expect(fitToDisplays(undefined, [offset], offset)).toEqual(state({ x: 350, y: 120 }));
+  });
+});
+
+class FakeWindow implements TrackedWindow {
+  normal: Rect = { x: 10, y: 20, width: 1000, height: 700 };
+  maximized = false;
+  fullScreen = false;
+  private readonly listeners = new Map<TrackedEvent, (() => void)[]>();
+
+  getNormalBounds(): Rect {
+    return { ...this.normal };
+  }
+  isMaximized(): boolean {
+    return this.maximized;
+  }
+  isFullScreen(): boolean {
+    return this.fullScreen;
+  }
+  on(event: TrackedEvent, listener: () => void): this {
+    this.listeners.set(event, [...(this.listeners.get(event) ?? []), listener]);
+    return this;
+  }
+  emit(event: TrackedEvent): void {
+    for (const listener of this.listeners.get(event) ?? []) listener();
+  }
+}
+
+function fakeStore(): WindowStateStore & { sets: [string, WindowState][]; syncs: [string, WindowState][] } {
+  const sets: [string, WindowState][] = [];
+  const syncs: [string, WindowState][] = [];
+  return {
+    sets,
+    syncs,
+    get: () => undefined,
+    set: (key, value) => {
+      sets.push([key, value]);
+      return Promise.resolve();
+    },
+    setSync: (key, value) => {
+      syncs.push([key, value]);
+    },
+  };
+}
+
+describe('WindowStateTracker', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('reads the normal bounds, not the current ones, when maximized', () => {
+    const window = new FakeWindow();
+    window.maximized = true;
+    expect(readWindowState(window)).toEqual({ x: 10, y: 20, width: 1000, height: 700, maximized: true, fullScreen: false });
+  });
+
+  it('saves once, after a pause, for a burst of resize and move events', () => {
+    const window = new FakeWindow();
+    const store = fakeStore();
+    new WindowStateTracker(window, store);
+    window.emit('resize');
+    vi.advanceTimersByTime(SAVE_DELAY_MS - 1);
+    window.emit('move');
+    vi.advanceTimersByTime(SAVE_DELAY_MS - 1);
+    expect(store.sets).toEqual([]);
+    vi.advanceTimersByTime(1);
+    expect(store.sets).toEqual([['home', readWindowState(window)]]);
+    vi.advanceTimersByTime(SAVE_DELAY_MS * 5);
+    expect(store.sets).toHaveLength(1);
+  });
+
+  it.each(['maximize', 'unmaximize', 'enter-full-screen', 'leave-full-screen'] as const)(
+    'saves at once on %s and drops a pending save',
+    (event) => {
+      const window = new FakeWindow();
+      const store = fakeStore();
+      new WindowStateTracker(window, store);
+      window.emit('resize');
+      window.maximized = event === 'maximize';
+      window.emit(event);
+      expect(store.sets).toEqual([['home', readWindowState(window)]]);
+      vi.advanceTimersByTime(SAVE_DELAY_MS * 2);
+      expect(store.sets).toHaveLength(1);
+    },
+  );
+
+  it('writes synchronously on close and cancels the pending save', () => {
+    const window = new FakeWindow();
+    const store = fakeStore();
+    new WindowStateTracker(window, store);
+    window.emit('move');
+    window.normal = { x: 5, y: 6, width: 900, height: 600 };
+    window.emit('close');
+    expect(store.syncs).toEqual([['home', { x: 5, y: 6, width: 900, height: 600, maximized: false, fullScreen: false }]]);
+    vi.advanceTimersByTime(SAVE_DELAY_MS * 2);
+    expect(store.sets).toEqual([]);
+  });
+
+  it('saves under the key it was given', () => {
+    const window = new FakeWindow();
+    const store = fakeStore();
+    new WindowStateTracker(window, store, '/books/novel');
+    window.emit('close');
+    expect(store.syncs[0]?.[0]).toBe('/books/novel');
+  });
+
+  it('keeps trackers of different windows independent', () => {
+    const a = new FakeWindow();
+    const b = new FakeWindow();
+    const store = fakeStore();
+    new WindowStateTracker(a, store, 'a');
+    new WindowStateTracker(b, store, 'b');
+    a.emit('close');
+    expect(store.syncs.map(([key]) => key)).toEqual(['a']);
   });
 });
