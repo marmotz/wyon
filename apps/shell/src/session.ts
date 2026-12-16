@@ -42,6 +42,12 @@ export interface PdfRenderer {
   print(html: string): Promise<Uint8Array>;
 }
 
+/** What the session tells the window about: the project it shows changed (the window keeps one state per project). */
+export interface WindowPort {
+  /** The folder of the project now open, or null for the home screen. */
+  projectChanged(folder: string | null): void;
+}
+
 export interface SessionOptions {
   readonly ipc: IpcRegistry;
   readonly dialogs: Dialogs;
@@ -54,6 +60,8 @@ export interface SessionOptions {
   readonly storeFor?: (folder: string) => ProjectStore;
   /** Files outside the project (export target, Word file to read). Defaults to the real disk. */
   readonly files?: FileAccess;
+  /** The window that shows the project, told when the open project changes. */
+  readonly window?: WindowPort;
 }
 
 /** A Word file is read whole into memory: refuse the absurd. */
@@ -66,7 +74,7 @@ const encoder = new TextEncoder();
  * it asks the shell to open or create one (the shell shows the dialog), then calls operations that apply to
  * the open project. Application-level operations (settings, language packs) are always available.
  */
-export function registerProjectIpc({ ipc, dialogs, app, exchange, pdf, storeFor = createFsStore, files = diskFiles }: SessionOptions): void {
+export function registerProjectIpc({ ipc, dialogs, app, exchange, pdf, storeFor = createFsStore, files = diskFiles, window }: SessionOptions): void {
   let current: { folder: string; service: ProjectService } | null = null;
 
   const deps = (): ProjectDeps => ({
@@ -78,6 +86,7 @@ export function registerProjectIpc({ ipc, dialogs, app, exchange, pdf, storeFor 
   const opened = async (folder: string, store: ProjectStore): Promise<OpenedProject> => {
     const { service, meta, report } = await ProjectService.open(store, deps());
     current = { folder, service };
+    window?.projectChanged(folder);
     await app.rememberProject(folder, meta.title).catch(() => undefined); // the recent list is a convenience
     return { folder, meta, ...report };
   };
@@ -121,6 +130,7 @@ export function registerProjectIpc({ ipc, dialogs, app, exchange, pdf, storeFor 
 
   ipc.handle(CHANNELS.closeProject, async () => {
     current = null;
+    window?.projectChanged(null);
   });
 
   ipc.handle(CHANNELS.exportProject, async (_event, request): Promise<ExportResult | null> => {

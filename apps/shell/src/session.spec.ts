@@ -17,7 +17,7 @@ import { addComment, load, save, trackReplace } from '../../../packages/exchange
 import { createApi } from './bridge';
 import { CHANNELS, appChannel, operationChannel } from './channels';
 import type { FileAccess } from './files';
-import { registerProjectIpc, type Dialogs, type IpcRegistry } from './session';
+import { registerProjectIpc, type Dialogs, type IpcRegistry, type WindowPort } from './session';
 
 /** Everything the dialogs will answer next. */
 interface Answers {
@@ -46,7 +46,7 @@ export function fakeFiles(): FileAccess & { written: Map<string, string | Uint8A
 const PDF_BYTES = new Uint8Array([37, 80, 68, 70]);
 
 /** A fake ipcMain wired straight to a fake ipcRenderer: calls go through the registered handlers. */
-function wire(answers: Partial<Answers> | { next: string | null }, storeFor?: (folder: string) => ProjectStore, extras: { files?: FileAccess; config?: ReturnType<typeof createMemoryStore> } = {}) {
+function wire(answers: Partial<Answers> | { next: string | null }, storeFor?: (folder: string) => ProjectStore, extras: { files?: FileAccess; config?: ReturnType<typeof createMemoryStore>; window?: WindowPort } = {}) {
   // the caller keeps the object and changes the answers between calls
   const dialogs = answers as Answers;
   dialogs.next ??= null;
@@ -74,6 +74,7 @@ function wire(answers: Partial<Answers> | { next: string | null }, storeFor?: (f
     pdf: { print: async (html) => (printed.push(html), PDF_BYTES) },
     ...(storeFor ? { storeFor } : {}),
     ...(extras.files ? { files: extras.files } : {}),
+    ...(extras.window ? { window: extras.window } : {}),
   });
   const invoke = async (channel: string, ...args: unknown[]): Promise<unknown> => {
     const handler = handlers.get(channel);
@@ -376,5 +377,59 @@ describe('Word import through the shell', () => {
     await expect(api.importWord()).rejects.toMatchObject({ code: 'invalid' });
     answers.open = '/in/missing.docx';
     await expect(api.importWord()).rejects.toThrow(/no such file/);
+  });
+});
+
+describe('window port', () => {
+  function watched() {
+    const changes: (string | null)[] = [];
+    const folders = memoryFolders();
+    const wired = wire({ next: null }, folders.storeFor, { window: { projectChanged: (folder) => void changes.push(folder) } });
+    return { ...wired, changes, folders };
+  }
+
+  it('is told the folder when a project is created', async () => {
+    const { api, answers, changes } = watched();
+    answers.next = '/books/new';
+    await api.createProject({ title: 'Novel', language: 'fr' });
+    expect(changes).toEqual(['/books/new']);
+  });
+
+  it('is told the folder when a project is opened', async () => {
+    const { api, answers, changes, folders } = watched();
+    answers.next = '/books/a';
+    await api.createProject({ title: 'A', language: 'fr' });
+    changes.length = 0;
+    answers.next = '/books/a';
+    expect(folders.stores.has('/books/a')).toBe(true);
+    await api.openProject();
+    expect(changes).toEqual(['/books/a']);
+  });
+
+  it('is told the folder when a recent project is opened', async () => {
+    const { api, answers, changes } = watched();
+    answers.next = '/books/a';
+    await api.createProject({ title: 'A', language: 'fr' });
+    await api.closeProject();
+    changes.length = 0;
+    await api.openRecentProject('/books/a');
+    expect(changes).toEqual(['/books/a']);
+  });
+
+  it('is told null when the project is closed', async () => {
+    const { api, answers, changes } = watched();
+    answers.next = '/books/a';
+    await api.createProject({ title: 'A', language: 'fr' });
+    await api.closeProject();
+    expect(changes).toEqual(['/books/a', null]);
+  });
+
+  it('is not told when a dialog is cancelled, and nothing breaks without a port', async () => {
+    const { api, changes } = watched();
+    expect(await api.openProject()).toBeNull();
+    expect(changes).toEqual([]);
+    const plain = wire({ next: '/books/b' }, memoryFolders().storeFor);
+    await plain.api.createProject({ title: 'B', language: 'fr' });
+    await plain.api.closeProject();
   });
 });

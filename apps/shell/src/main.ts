@@ -1,16 +1,30 @@
 import { AppService, type ExportFormat } from '@wyon/core';
 import * as exchange from '@wyon/exchange';
-import { BrowserWindow, app, dialog, ipcMain } from 'electron';
+import { BrowserWindow, app, dialog, ipcMain, screen } from 'electron';
 import { join } from 'node:path';
 import { devServerUrl, isDevNavigation } from './dev-url';
 import { createFsStore } from './fs-store';
 import { createLanguagePackSource } from './language-source';
-import { registerProjectIpc, type Dialogs, type PdfRenderer } from './session';
+import { registerProjectIpc, type Dialogs, type PdfRenderer, type WindowPort } from './session';
+import { HOME_KEY, WindowStateTracker, createWindowStateStore, fitToDisplays, type WindowState } from './window-state';
 
-function createWindow(): void {
+const fit = (state: WindowState | undefined): WindowState =>
+  fitToDisplays(
+    state,
+    screen.getAllDisplays().map((display) => display.workArea),
+    screen.getPrimaryDisplay().workArea,
+  );
+
+function createWindow(): WindowPort {
+  const store = createWindowStateStore(app.getPath('userData'));
+  const state = fit(store.get(HOME_KEY));
   const window = new BrowserWindow({
-    width: 1100,
-    height: 760,
+    x: state.x,
+    y: state.y,
+    width: state.width,
+    height: state.height,
+    // Hidden until the saved geometry is applied, so the window never shows up at a default size or place first.
+    show: false,
     icon: join(__dirname, 'icon.png'),
     // The menu bar stays hidden (Alt shows it); its accelerators keep working.
     autoHideMenuBar: true,
@@ -21,6 +35,14 @@ function createWindow(): void {
       nodeIntegration: false,
     },
   });
+  window.once('ready-to-show', () => {
+    // Some window managers ignore the position given at construction: set the bounds again before showing.
+    window.setBounds({ x: state.x, y: state.y, width: state.width, height: state.height });
+    if (state.maximized) window.maximize();
+    if (state.fullScreen) window.setFullScreen(true);
+    window.show();
+  });
+  const tracker = new WindowStateTracker(window, store);
   // The interface never opens windows or leaves its own page.
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   const devUrl = devServerUrl(process.env['WYON_DEV_URL'], app.isPackaged);
@@ -34,6 +56,16 @@ function createWindow(): void {
   } else {
     void window.loadFile(join(__dirname, 'ui', 'index.html'));
   }
+  // One state per project: keep the one of the project that was shown, then restore the one of the project now shown.
+  return {
+    projectChanged(folder) {
+      tracker.save();
+      const key = folder ?? HOME_KEY;
+      tracker.setKey(key);
+      const saved = store.get(key);
+      if (saved) tracker.apply(fit(saved));
+    },
+  };
 }
 
 const FILTERS: Record<ExportFormat, { name: string; extensions: string[] }[]> = {
@@ -78,8 +110,12 @@ const pdf: PdfRenderer = {
   },
 };
 
+/** The window the session talks to: the last one created (the session is single, so is the window). */
+let activeWindow: WindowPort | null = null;
+
 app.whenReady().then(() => {
   registerProjectIpc({
+    window: { projectChanged: (folder) => activeWindow?.projectChanged(folder) },
     ipc: ipcMain,
     dialogs,
     pdf,
@@ -91,9 +127,9 @@ app.whenReady().then(() => {
       languages: createLanguagePackSource(join(__dirname, 'languages')),
     }),
   });
-  createWindow();
+  activeWindow = createWindow();
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    if (BrowserWindow.getAllWindows().length === 0) activeWindow = createWindow();
   });
 });
 

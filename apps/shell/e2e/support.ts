@@ -15,11 +15,13 @@ export interface Session {
 
 /**
  * Starts the built application. Headless by default (no display needed); set WYON_E2E_HEADED=1 to watch.
- * Each launch gets its own user data folder so settings and recent projects never leak between tests.
+ * Each launch gets its own user data folder so settings and recent projects never leak between tests,
+ * unless `userData` names an existing one (to relaunch with what the previous launch remembered).
  */
-export async function launch(): Promise<Session> {
-  const userData = await mkdtemp(join(tmpdir(), 'wyon-e2e-data-'));
-  const headless = process.env['WYON_E2E_HEADED'] ? [] : ['--ozone-platform=headless'];
+export async function launch(options: { userData?: string } = {}): Promise<Session> {
+  const reused = options.userData !== undefined;
+  const userData = options.userData ?? (await mkdtemp(join(tmpdir(), 'wyon-e2e-data-')));
+  const headless = process.env['WYON_E2E_HEADED'] ? [] : ['--ozone-platform=headless', '--ozone-override-screen-size=1920,1080'];
   const app = await electron.launch({ args: [...headless, `--user-data-dir=${userData}`, '.'], cwd: join(__dirname, '..') });
   const page = await app.firstWindow();
   const errors: string[] = [];
@@ -27,8 +29,10 @@ export async function launch(): Promise<Session> {
     if (message.type() === 'error') errors.push(message.text());
   });
   page.on('pageerror', (error) => errors.push(error.message));
-  // The headless platform opens a 1x1 window: give it the size of the real one.
-  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(1280, 800));
+  // The headless platform has a 1x1 screen (the restored window would be shrunk to it): the flag above gives it a real one.
+  // The window still opens at 1x1 on a first launch: give it the size of the real one.
+  // A relaunch on an existing user data folder keeps the geometry the application restored.
+  if (!reused) await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(1280, 800));
   await page.waitForSelector('wyon-shell');
   return { app, page, errors, userData, close: () => app.close() };
 }
