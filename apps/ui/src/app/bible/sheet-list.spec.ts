@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { allByTestId, byTestId, fill, setupHarness } from '../../testing/harness';
 import { SheetList } from './sheet-list';
 
@@ -19,10 +19,12 @@ async function render(inputs: Record<string, unknown> = {}) {
 const titles = (el: HTMLElement): string[] => allByTestId(el, 'sheet-row').map((r) => r.querySelector('a')!.textContent!.trim());
 
 describe('SheetList', () => {
+  beforeEach(() => localStorage.clear());
+
   it('lists every sheet under its type, alphabetically inside each type, with the counts', async () => {
     const { el } = await render();
     expect(titles(el)).toEqual(['Alice Martin', 'Robert Machin', 'Brindemer', 'A storm that never ends']);
-    expect([...el.querySelectorAll('.group-title')].map((h) => h.lastElementChild!.textContent)).toEqual(['2', '1', '1']);
+    expect([...el.querySelectorAll('.group-toggle')].map((h) => h.lastElementChild!.textContent)).toEqual(['2', '1', '1']);
     expect(allByTestId(el, 'sheet-row')[0]!.querySelector('.avatar')!.textContent!.trim()).toBe('A');
     expect(byTestId(el, 'sheet-count').textContent).toContain('4 sheets');
     expect(byTestId(el, 'filter-character').textContent).toContain('(2)');
@@ -93,5 +95,69 @@ describe('SheetList', () => {
     await new Promise((r) => setTimeout(r));
     await fixture.whenStable();
     expect(byTestId(el, 'create-form')).toBeTruthy();
+  });
+
+  it('collapses a type group, hides its rows and keeps the state across renders', async () => {
+    const { fixture, el } = await render();
+    const toggle = byTestId(el, 'group-toggle-character');
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    toggle.click();
+    await fixture.whenStable();
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(el.querySelector('#group-character')).toBeNull();
+    expect(titles(el)).toEqual(['Brindemer', 'A storm that never ends']);
+    expect(toggle.lastElementChild!.textContent).toBe('2');
+    fixture.destroy();
+    const again = TestBed.createComponent(SheetList);
+    await again.whenStable();
+    await new Promise((r) => setTimeout(r, 15));
+    await again.whenStable();
+    const el2 = again.nativeElement as HTMLElement;
+    expect(byTestId(el2, 'group-toggle-character').getAttribute('aria-expanded')).toBe('false');
+    expect(titles(el2)).toHaveLength(2);
+  });
+
+  it('does not change the collapsed state when filtering, searching or resetting', async () => {
+    const { fixture, el } = await render();
+    byTestId(el, 'group-toggle-character').click();
+    await fixture.whenStable();
+    byTestId(el, 'filter-character').click();
+    fill(byTestId(el, 'filter-text'), 'alice');
+    await fixture.whenStable();
+    expect(byTestId(el, 'group-toggle-character').getAttribute('aria-expanded')).toBe('false');
+    byTestId(el, 'filter-reset').click();
+    await fixture.whenStable();
+    expect(byTestId(el, 'group-toggle-character').getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('shows the filtered count and hides a type with no result', async () => {
+    const { fixture, el } = await render();
+    fill(byTestId(el, 'filter-text'), 'robert');
+    await fixture.whenStable();
+    expect(byTestId(el, 'group-toggle-character').lastElementChild!.textContent).toBe('1');
+    expect(el.querySelectorAll('.group-toggle')).toHaveLength(1);
+  });
+
+  it('collapses and expands only the visible types with the global button', async () => {
+    const { fixture, el } = await render();
+    const all = byTestId(el, 'toggle-all-groups');
+    expect(all.textContent).toContain('Collapse all');
+    fill(byTestId(el, 'filter-text'), 'robert');
+    await fixture.whenStable();
+    all.click();
+    await fixture.whenStable();
+    expect(byTestId(el, 'group-toggle-character').getAttribute('aria-expanded')).toBe('false');
+    expect(all.textContent).toContain('Expand all');
+    byTestId(el, 'filter-reset').click();
+    await fixture.whenStable();
+    const expanded = [...el.querySelectorAll('.group-toggle')].filter((t) => t.getAttribute('aria-expanded') === 'true');
+    expect(expanded).toHaveLength(2);
+    expect(all.textContent).toContain('Collapse all');
+    all.click();
+    await fixture.whenStable();
+    expect(el.querySelectorAll('.group-toggle[aria-expanded="false"]')).toHaveLength(3);
+    all.click();
+    await fixture.whenStable();
+    expect(el.querySelectorAll('.group-toggle[aria-expanded="true"]')).toHaveLength(3);
   });
 });

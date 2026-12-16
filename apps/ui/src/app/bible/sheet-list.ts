@@ -4,6 +4,7 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { SHEET_TYPES, type SheetSummary, type SheetType } from '@wyon/core';
 import { AppSettingsService } from '../core/settings/app-settings.service';
 import { BibleStore } from './bible-store';
+import { CollapsedTypes } from './collapsed-types';
 import { TypeSelect } from './type-select';
 import { fold } from '../shell/palette/command-palette';
 
@@ -54,10 +55,25 @@ import { fold } from '../shell/palette/command-palette';
 
       <p class="muted small list-count" data-testid="sheet-count">{{ 'bible.count' | transloco: { count: filtered().length } }}</p>
 
+      @if (groups().length > 0) {
+        <div class="list-toggle-all">
+          <button type="button" class="btn ghost small-btn" (click)="toggleAll()" data-testid="toggle-all-groups">
+            {{ (anyExpanded() ? 'bible.collapse-all' : 'bible.expand-all') | transloco }}
+          </button>
+        </div>
+      }
+
       <div class="list-scroll" data-testid="sheet-rows">
         @for (group of groups(); track group.type) {
-          <h2 class="group-title"><span>{{ 'sheet.type.' + group.type | transloco }}</span><span>{{ group.sheets.length }}</span></h2>
-          <ul class="plain rows">
+          <h2 class="group-title">
+            <button type="button" class="group-toggle" [attr.aria-expanded]="!isCollapsed(group.type)" [attr.aria-controls]="'group-' + group.type" (click)="collapsedTypes.toggle(group.type)" [attr.data-testid]="'group-toggle-' + group.type">
+              <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+              <span>{{ 'sheet.type.' + group.type | transloco }}</span>
+              <span>{{ group.sheets.length }}</span>
+            </button>
+          </h2>
+          @if (!isCollapsed(group.type)) {
+          <ul class="plain rows" [id]="'group-' + group.type">
             @for (sheet of group.sheets; track sheet.id) {
               <li class="sheet-row" data-testid="sheet-row">
                 <span class="avatar" aria-hidden="true">{{ initial(sheet.title) }}</span>
@@ -68,6 +84,7 @@ import { fold } from '../shell/palette/command-palette';
               </li>
             }
           </ul>
+          }
         } @empty {
           <p class="muted" data-testid="sheet-empty">{{ 'bible.empty' | transloco }}</p>
         }
@@ -77,6 +94,7 @@ import { fold } from '../shell/palette/command-palette';
 })
 export class SheetList {
   protected readonly store = inject(BibleStore);
+  protected readonly collapsedTypes = inject(CollapsedTypes);
   private readonly settings = inject(AppSettingsService);
   private readonly transloco = inject(TranslocoService);
   private readonly router = inject(Router);
@@ -119,6 +137,11 @@ export class SheetList {
     return this.types.map((type) => ({ type, sheets: sheets.filter((s) => s.type === type) })).filter((g) => g.sheets.length > 0);
   });
 
+  protected readonly anyExpanded = computed(() => {
+    const collapsed = this.collapsedTypes.collapsed();
+    return this.groups().some((g) => !collapsed.has(g.type));
+  });
+
   constructor() {
     void this.store.load();
     queueMicrotask(() => {
@@ -147,6 +170,18 @@ export class SheetList {
       return status;
     }
     return sheet.tags.length > 0 ? sheet.tags.map((t) => `#${t}`).join(' ') : this.transloco.translate(`sheet.type.${sheet.type}`);
+  }
+
+  protected isCollapsed(type: string): boolean {
+    return this.collapsedTypes.collapsed().has(type);
+  }
+
+  /** Collapses every visible group, or expands them when all of them are already collapsed. */
+  protected toggleAll(): void {
+    this.collapsedTypes.setAll(
+      this.groups().map((g) => g.type),
+      this.anyExpanded(),
+    );
   }
 
   protected countOf(type: string): number {
