@@ -116,4 +116,30 @@ describe('Progress', () => {
     expect(chips).toContain('Done: 1 / 1');
     expect(chips).toContain('To do: 0 / 1');
   });
+
+  it('colours the status chips with the hue of the project status, and leaves "no status" neutral', async () => {
+    const { api, el, text, reload } = await render();
+    await api.updateProjectSettings({ statuses: [{ id: 'todo', color: 'orange' }, { id: 'done', color: 'teal' }] });
+    await api.updateText(text.id, { status: 'done' });
+    TestBed.inject(ProjectState).touch();
+    await reload();
+    await reload();
+    const chip = (id: string) => el.querySelector<HTMLElement>(`[data-testid="status-breakdown"] [data-status="${id}"]`)!;
+    expect(chip('done').dataset['color']).toBe('teal');
+    expect(chip('todo').dataset['color']).toBe('orange');
+    expect(chip('done').classList.contains('status')).toBe(true);
+    const row = allByTestId(el, 'progress-row').find((r) => r.dataset['id'] === text.id)!;
+    expect(row.querySelector<HTMLElement>('.chip.status')!.dataset['color']).toBe('teal');
+  });
+
+  it('reads the status names from the project, not from the app settings', async () => {
+    const { api, el, text, reload } = await render();
+    await api.updateProjectSettings({ statuses: [{ id: 'todo', color: 'orange' }, { id: 'done', name: 'Finished', color: 'green' }] });
+    await api.updateText(text.id, { status: 'done' });
+    TestBed.inject(ProjectState).touch();
+    await reload();
+    await reload();
+    const chips = allByTestId(el, 'status-breakdown')[0]!.textContent!.replace(/\s+/g, ' ');
+    expect(chips).toContain('Finished: 1 / 1');
+  });
 });

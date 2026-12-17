@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { LANGUAGES, starter } from '../test/language-helpers';
 import { APP_OPERATION_NAMES } from './app-ops';
 import { AppService } from './app-service';
-import { DEFAULT_SETTINGS, MAX_RECENT_PROJECTS, parseSettings, serializeSettings } from './app-settings';
+import { DEFAULT_SETTINGS, legacyStatuses, MAX_RECENT_PROJECTS, parseSettings, serializeSettings } from './app-settings';
 import { createMemoryStore } from './memory-store';
 import type { LanguagePackSource } from './typography/packs';
 
@@ -35,7 +35,8 @@ describe('global settings (settings.md)', () => {
   it('starts from sensible defaults without writing anything', async () => {
     const { app, config } = service();
     expect(await app.getSettings()).toEqual(DEFAULT_SETTINGS);
-    expect(DEFAULT_SETTINGS).toMatchObject({ versionsKept: 10, startup: 'home', statuses: [{ id: 'todo' }, { id: 'done' }] });
+    expect(DEFAULT_SETTINGS).toMatchObject({ versionsKept: 10, startup: 'home' });
+    expect(DEFAULT_SETTINGS).not.toHaveProperty('statuses');
     expect(config.files.size).toBe(0);
   });
 
@@ -44,13 +45,12 @@ describe('global settings (settings.md)', () => {
     const next = await app.updateSettings({
       language: 'en-GB',
       versionsKept: 0,
-      statuses: [{ id: 'todo' }, { id: 'review', name: ' Reviewed ' }, { id: 'done' }],
       shortcuts: { 'text.save': 'Ctrl+S' },
       startup: 'last-project',
     });
-    expect(next).toMatchObject({ language: 'en-GB', versionsKept: 0, startup: 'last-project', statuses: [{ id: 'todo' }, { id: 'review', name: 'Reviewed' }, { id: 'done' }] });
+    expect(next).toMatchObject({ language: 'en-GB', versionsKept: 0, startup: 'last-project' });
     expect(config.files.get('settings.yaml')).toBe(
-      'language: en-GB\nversionsKept: 0\nstatuses:\n  - id: todo\n  - id: review\n    name: Reviewed\n  - id: done\nshortcuts:\n  text.save: Ctrl+S\nstartup: last-project\n',
+      'language: en-GB\nversionsKept: 0\nshortcuts:\n  text.save: Ctrl+S\nstartup: last-project\n',
     );
     expect(await service().app.getSettings()).toEqual(DEFAULT_SETTINGS);
     expect(parseSettings(config.files.get('settings.yaml')!)).toEqual(next);
@@ -62,8 +62,6 @@ describe('global settings (settings.md)', () => {
       { language: ' ' },
       { versionsKept: -1 },
       { versionsKept: 1.5 },
-      { statuses: [{ id: '' }] },
-      { statuses: [{ id: 'a' }, { id: 'a' }] },
       { shortcuts: { a: 1 } as never },
       { startup: 'never' as never },
     ]) {
@@ -76,8 +74,20 @@ describe('global settings (settings.md)', () => {
     expect(parseSettings(': : not yaml [')).toEqual(DEFAULT_SETTINGS);
     expect(parseSettings('- a list')).toEqual(DEFAULT_SETTINGS);
     const odd = parseSettings('language: 12\nversionsKept: many\nstatuses:\n  - id: a\n  - 5\n  - id: a\n  - todo\nstartup: sometimes\ntheme: dark\n');
-    expect(odd).toMatchObject({ language: 'fr', versionsKept: 10, statuses: [{ id: 'a' }, { id: 'todo' }], startup: 'home', extra: { theme: 'dark' } });
+    expect(odd).toMatchObject({ language: 'fr', versionsKept: 10, startup: 'home', extra: { theme: 'dark' } });
+    expect(odd).not.toHaveProperty('statuses');
+    expect(odd.extra).toHaveProperty('statuses'); // an old key is kept, not interpreted
+    expect(legacyStatuses(odd)).toEqual([{ id: 'a' }, { id: 'todo' }]);
     expect(serializeSettings(odd)).toContain('theme: dark');
+    expect(serializeSettings(odd)).toContain('statuses:');
+  });
+
+  it('ignores a statuses patch and keeps no app statuses', async () => {
+    const { app, config } = service();
+    const next = await app.updateSettings({ language: 'en-GB', statuses: [{ id: 'x' }] } as never);
+    expect(next).not.toHaveProperty('statuses');
+    expect(config.files.get('settings.yaml')).not.toContain('statuses');
+    expect(legacyStatuses(DEFAULT_SETTINGS)).toEqual([]);
   });
 
   it('keeps the recent projects, newest first, once each, at most ten', async () => {

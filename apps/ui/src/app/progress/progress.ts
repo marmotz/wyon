@@ -4,7 +4,7 @@ import type { DayEntry, GoalState, GoalsPatch, ProgressGoalsView, ProgressNode, 
 import { NO_STATUS } from '@wyon/core';
 import { WYON_API } from '../core/api/wyon-api';
 import { ProjectState } from '../core/project/project-state';
-import { AppSettingsService } from '../core/settings/app-settings.service';
+import { StatusStore } from '../core/project/status-store';
 import { Notifier } from '../core/util/notifier';
 import { WritingCalendar } from './writing-calendar';
 
@@ -71,7 +71,7 @@ export function parseGoal(raw: string): number | null {
         <h2>{{ 'progress.statuses' | transloco }}</h2>
         <ul class="plain row wrap" data-testid="status-breakdown">
           @for (row of statusRows(); track row.id) {
-            <li class="chip" [attr.data-status]="row.id">{{ row.label }}: <strong>{{ row.count }}</strong> / {{ v.textCount }}</li>
+            <li class="chip status" [attr.data-status]="row.id" [attr.data-color]="statusColor(row.id)">{{ row.label }}: <strong>{{ row.count }}</strong> / {{ v.textCount }}</li>
           }
         </ul>
 
@@ -113,7 +113,7 @@ export function parseGoal(raw: string): number | null {
             <li class="tree-row" [style.padding-inline-start.rem]="0.5 + row.depth * 1.25" [attr.data-kind]="row.node.kind" [attr.data-id]="row.node.id" data-testid="progress-row">
               <span class="grow" [class.section]="row.node.kind === 'section'">{{ row.node.title }}</span>
               @if (row.node.kind === 'text' && row.node.status; as s) {
-                <span class="chip">{{ statusLabel(s) }}</span>
+                <span class="chip status" [attr.data-color]="statusColor(s)">{{ statusLabel(s) }}</span>
               }
               @if (row.node.kind === 'section') {
                 <span class="muted small" data-testid="section-count">{{ 'progress.section-count' | transloco: { texts: row.node.textCount } }}</span>
@@ -156,7 +156,7 @@ export class Progress {
   private readonly api = inject(WYON_API);
   private readonly notifier = inject(Notifier);
   private readonly project = inject(ProjectState);
-  private readonly settings = inject(AppSettingsService);
+  private readonly statusStore = inject(StatusStore);
   private readonly transloco = inject(TranslocoService);
 
   protected readonly view = signal<ProgressView | null>(null);
@@ -169,7 +169,7 @@ export class Progress {
     if (!v) {
       return [];
     }
-    const known = this.settings.settings().statuses.map((s) => s.id);
+    const known = this.statusStore.statuses().map((s) => s.id);
     const ids = [...known, ...Object.keys(v.byStatus).filter((id) => id !== NO_STATUS && !known.includes(id)), NO_STATUS];
     return ids
       .filter((id) => id !== NO_STATUS || (v.byStatus[NO_STATUS] ?? 0) > 0)
@@ -199,11 +199,15 @@ export class Progress {
     });
   }
 
+  protected statusColor(id: string): string | undefined {
+    return this.statusStore.color(id);
+  }
+
   protected statusLabel(id: string): string {
     if (id === NO_STATUS) {
       return this.transloco.translate('progress.no-status');
     }
-    return this.settings.settings().statuses.find((s) => s.id === id)?.name ?? this.transloco.translate(`status.${id}`);
+    return this.statusStore.label(id);
   }
 
   /** "120 / 500 words", with the gap and nothing more once reached: no penalty (progress.md). */

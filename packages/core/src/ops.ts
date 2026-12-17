@@ -7,7 +7,7 @@ import type {
   FeedbackRoundSummary,
 } from './feedback/model';
 import type { Note } from './inbox';
-import type { ProjectMeta } from './meta';
+import type { ProjectMeta, ProjectStatus } from './meta';
 import type { PlanSection } from './plan';
 import type { GoalsPatch, GoalState, ProgressDisplay, ProgressView, DayEntry } from './progress';
 import type { Appearance, Sheet, SheetAvatar } from './sheet';
@@ -277,6 +277,8 @@ export interface ProjectSettings {
   readonly footnotes: FootnotePlacement;
   /** Name put in exported files, optional. */
   readonly author?: string;
+  /** Ordered progress statuses of the project (defaults when it lists none). */
+  readonly statuses: readonly ProjectStatus[];
 }
 
 export interface ProjectSettingsPatch {
@@ -284,6 +286,8 @@ export interface ProjectSettingsPatch {
   readonly footnotes?: FootnotePlacement;
   /** Null clears. */
   readonly author?: string | null;
+  /** Replaces the whole list. A colour is required and must be a known hue. */
+  readonly statuses?: readonly ProjectStatus[];
 }
 
 // ---------- progress ----------

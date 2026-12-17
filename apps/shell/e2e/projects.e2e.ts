@@ -81,3 +81,21 @@ test('a cancelled folder dialog changes nothing, an opened project is remembered
     await session.close();
   }
 });
+
+test('adds a coloured status on the project home and saves it in the project', async () => {
+  const session = await launch();
+  const { page } = session;
+  try {
+    const folder = await createProject(session, 'Mon roman');
+    await expect(page.getByTestId('status-row')).toHaveCount(2);
+    await page.getByTestId('status-add').click();
+    await page.getByTestId('status-id').nth(2).fill('relecture');
+    await page.getByTestId('status-color').nth(2).getByTestId('choice-trigger').click();
+    await page.getByTestId('choice-option').and(page.locator('[data-value="purple"]')).click();
+    await expect.poll(async () => read(folder, 'wyon.yaml')).toMatch(/id: relecture[\s\S]*color: purple/);
+    await expect(page.getByTestId('status-id').nth(2)).toHaveJSProperty('readOnly', true);
+    noErrors(session);
+  } finally {
+    await session.close();
+  }
+});

@@ -10,7 +10,7 @@ const frontOf = (source: string): Record<string, unknown> => readFrontMatter(sou
 describe('create and open', () => {
   it('creates wyon.yaml and an empty plan', async () => {
     const { store } = await newProject('My novel');
-    expect(store.files.get('wyon.yaml')).toBe('format: 1\ntitle: My novel\nlanguage: fr\n');
+    expect(store.files.get('wyon.yaml')).toBe('format: 2\ntitle: My novel\nlanguage: fr\nstatuses:\n  - id: todo\n    color: orange\n  - id: done\n    color: green\n');
     expect(store.files.get('plan.yaml')).toBe('version: 1\nitems: []\n');
   });
 
@@ -26,7 +26,7 @@ describe('create and open', () => {
   it('opens a project and returns its meta and a clean report', async () => {
     const { store } = await newProject();
     const { meta, report } = await reopen(store);
-    expect(meta).toMatchObject({ title: 'My novel', language: 'fr', format: 1 });
+    expect(meta).toMatchObject({ title: 'My novel', language: 'fr', format: 2 });
     expect(report).toEqual({ sheets: 0, texts: 0, notes: 0, issues: [], unreadable: [], problems: [] });
   });
 
@@ -50,14 +50,14 @@ describe('create and open', () => {
   });
 
   it('updates the meta, keeps unknown keys, writes nothing when nothing changes', async () => {
-    const store = createMemoryStore({ 'wyon.yaml': 'format: 1\ntitle: T\nlanguage: fr\nfuture: soon\n' });
+    const store = createMemoryStore({ 'wyon.yaml': 'format: 2\ntitle: T\nlanguage: fr\nfuture: soon\n' });
     const { service } = await ProjectService.open(store);
     store.writes.length = 0;
     await service.updateMeta({ title: 'T' });
     expect(store.writes).toEqual([]);
     const meta = await service.updateMeta({ title: ' New ', language: 'en-GB', footnotes: 'end', typographyProfile: { quotes: 'english' } });
     expect(meta).toMatchObject({ title: 'New', language: 'en-GB', footnotes: 'end' });
-    expect(store.files.get('wyon.yaml')).toBe('format: 1\ntitle: New\nlanguage: en-GB\nfootnotes: end\ntypographyProfile:\n  quotes: english\nfuture: soon\n');
+    expect(store.files.get('wyon.yaml')).toBe('format: 2\ntitle: New\nlanguage: en-GB\nfootnotes: end\ntypographyProfile:\n  quotes: english\nfuture: soon\n');
     const cleared = await service.updateMeta({ footnotes: null, typographyProfile: null });
     expect(cleared.footnotes).toBeUndefined();
     expect(cleared.typographyProfile).toBeUndefined();
@@ -108,14 +108,14 @@ describe('migration on open', () => {
     await ProjectService.open(store, { migrate: { target: 2, migrations: [bump] } } as never);
     expect([...store.files.keys()].some((path) => path.startsWith('.wyon-backup/'))).toBe(true);
     const { service, report } = await ProjectService.open(store, { migrate: { target: 2, migrations: [bump] } } as never);
-    expect(report.problems.map((p) => p.kind)).toEqual(['format-newer']); // the injected target 2 is newer than the real format
+    expect(report.problems).toEqual([]);
     expect(report.unreadable).toEqual([]);
     expect(await service.listSheets()).toHaveLength(1); // only fiches/seen.md, not its backup copy
   });
 
   it('leaves an up-to-date or newer project untouched and reports nothing', async () => {
     const migrationData = vi.fn(async () => ({ statuses: [] }));
-    for (const format of [1, 7]) {
+    for (const format of [2, 7]) {
       const store = createMemoryStore({ 'wyon.yaml': `format: ${format}\ntitle: T\nlanguage: fr\n` });
       const before = new Map(store.files);
       const result = await ProjectService.open(store, { migrationData });

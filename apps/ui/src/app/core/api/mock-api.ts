@@ -15,6 +15,7 @@ import {
   type MigrateOptions,
   type ProjectDeps,
   type WyonApi,
+  legacyStatuses,
 } from '@wyon/core';
 import { bundledLanguages } from './mock-languages';
 
@@ -126,7 +127,7 @@ export function createMockApi(options: MockApiOptions = {}): WyonApi {
     exchange: lazyEngine,
     keepVersions: async () => (await app.getSettings()).versionsKept,
     starterProfile: (language) => app.starterProfile(language),
-    migrationData: async () => ({ statuses: (await app.getSettings()).statuses }),
+    migrationData: async () => ({ statuses: legacyStatuses(await app.getSettings()) }),
     ...(options.migrate ? { migrate: options.migrate } : {}),
   };
 

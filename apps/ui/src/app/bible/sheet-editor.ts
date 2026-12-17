@@ -15,7 +15,9 @@ import {
 } from '@wyon/core';
 import { CommandRegistry } from '../core/commands/command-registry';
 import { ProjectState } from '../core/project/project-state';
-import { AppSettingsService } from '../core/settings/app-settings.service';
+import type { ChoiceOption } from '../shared/choice-select';
+import { ColorSelect } from '../shared/color-select';
+import { StatusSelect } from '../shared/status-select';
 import { Notifier } from '../core/util/notifier';
 import { ARC_COLORS } from '../structure/arc-colors';
 import { LastSheet } from './last-sheet';
@@ -34,15 +36,21 @@ import { TagsInput } from './tags-input';
  */
 const AUTOSAVE_MS = 1500;
 
+/** Choice that stands for the default avatar (no colour set, no image). */
+const AVATAR_DEFAULT = 'default';
+
 @Component({
   selector: 'wyon-sheet-editor',
-  imports: [RouterLink, TranslocoPipe, FieldEditor, LinksEditor, SheetAvatar, TagsInput],
+  imports: [RouterLink, TranslocoPipe, FieldEditor, LinksEditor, SheetAvatar, TagsInput, StatusSelect, ColorSelect],
   template: `
     <section class="sheet-detail" data-testid="sheet-editor" (focusout)="flush()">
       @if (original(); as sheet) {
         <header class="detail-head">
         <div class="title-row">
-          <input type="text" class="title-input" [attr.aria-label]="'sheet.title' | transloco" [placeholder]="'sheet.untitled' | transloco" [value]="title()" (input)="title.set(value($event))" data-testid="title" />
+          <div class="title-field" (click)="focusTitle($event, titleInput)">
+            <input #titleInput type="text" class="title-input" [attr.aria-label]="'sheet.title' | transloco" [placeholder]="'sheet.untitled' | transloco" [value]="title()" (input)="title.set(value($event))" data-testid="title" />
+            <svg class="nav-icon title-edit-icon" viewBox="0 0 24 24" aria-hidden="true" data-testid="title-edit-icon"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" /></svg>
+          </div>
           <a class="icon-btn" routerLink="/bible/map" [title]="'bible.map' | transloco" [attr.aria-label]="'bible.map' | transloco" data-testid="to-map">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="7" r="2.5" /><circle cx="18" cy="6" r="2.5" /><circle cx="12" cy="18" r="2.5" /><path d="M8 8l3 8M16.5 8l-3.5 8M8.5 7h7" /></svg>
           </a>
@@ -73,13 +81,8 @@ const AUTOSAVE_MS = 1500;
 
         <div class="avatar-edit" role="group" [attr.aria-label]="'sheet.avatar' | transloco" data-testid="avatar-editor">
           <wyon-sheet-avatar [sheet]="avatarSheet()" />
-          <div class="swatches">
-            <button type="button" class="swatch default" [class.selected]="avatarColor() === null" [attr.aria-pressed]="avatarColor() === null" [title]="'sheet.avatar-default' | transloco" [attr.aria-label]="'sheet.avatar-default' | transloco" (click)="clearAvatar()" data-testid="avatar-default"></button>
-            @for (color of colors; track color) {
-              <button type="button" class="swatch" [style.background]="color" [class.selected]="avatarColor() === color" [attr.aria-pressed]="avatarColor() === color" [title]="'sheet.avatar-color' | transloco: { color: color }" [attr.aria-label]="'sheet.avatar-color' | transloco: { color: color }" (click)="setAvatarColor(color)" data-testid="avatar-color"></button>
-            }
-          </div>
-          <button type="button" class="btn" (click)="avatarFile.click()" data-testid="avatar-image-button">{{ 'sheet.avatar-image' | transloco }}</button>
+          <wyon-color-select [options]="avatarColorOptions()" [label]="'sheet.avatar' | transloco" [value]="avatarColorValue()" (valueChange)="chooseAvatarColor($event)" data-testid="avatar-color" />
+          <button type="button" class="btn" (click)="avatarFile.click()" data-testid="avatar-image-button">{{ (hasAvatarImage() ? 'sheet.avatar-image-replace' : 'sheet.avatar-image') | transloco }}</button>
           <input #avatarFile type="file" accept="image/*" hidden tabindex="-1" (change)="pickAvatarImage($event)" data-testid="avatar-file" />
           <button type="button" class="btn ghost" [disabled]="avatarSheet().avatar === undefined" (click)="clearAvatar()" data-testid="avatar-remove">{{ 'sheet.avatar-remove' | transloco }}</button>
         </div>
@@ -98,12 +101,7 @@ const AUTOSAVE_MS = 1500;
           </label>
           <label class="field">
             <span>{{ 'sheet.status' | transloco }}</span>
-            <select (change)="status.set(value($event))" data-testid="status">
-              <option value="" [selected]="status() === ''"></option>
-              @for (s of statuses(); track s.id) {
-                <option [value]="s.id" [selected]="status() === s.id">{{ s.label }}</option>
-              }
-            </select>
+            <wyon-status-select [value]="status()" (valueChange)="status.set($event ?? '')" data-testid="status" />
           </label>
           <div class="field">
             <span>{{ 'sheet.tags' | transloco }}</span>
@@ -185,14 +183,23 @@ export class SheetEditor {
   protected readonly panel = inject(SheetPanelService);
   private readonly lastSheet = inject(LastSheet);
   private readonly project = inject(ProjectState);
-  private readonly settings = inject(AppSettingsService);
   private readonly registry = inject(CommandRegistry);
   private readonly transloco = inject(TranslocoService);
   private readonly router = inject(Router);
   private readonly notifier = inject(Notifier);
 
   protected readonly types = SHEET_TYPES;
-  protected readonly colors = ARC_COLORS;
+  protected readonly hasAvatarImage = computed(() => {
+    const avatar = this.avatarSheet().avatar;
+    return avatar !== undefined && 'image' in avatar;
+  });
+  /** The avatar is either a colour or an image: with an image there is no colour yet, so the placeholder is offered until one is chosen. */
+  protected readonly avatarColorValue = computed(() => (this.hasAvatarImage() ? '' : (this.avatarColor() ?? AVATAR_DEFAULT)));
+  protected readonly avatarColorOptions = computed<ChoiceOption[]>(() => [
+    ...(this.hasAvatarImage() ? [{ id: '', label: this.transloco.translate('sheet.avatar-choose-color') }] : []),
+    { id: AVATAR_DEFAULT, label: this.transloco.translate('sheet.avatar-default'), swatch: 'var(--accent-soft)' },
+    ...ARC_COLORS.map((c) => ({ id: c, label: this.transloco.translate(`sheet.avatar-color.${c.slice(1)}`), swatch: c })),
+  ]);
   protected readonly original = signal<Sheet | null>(null);
   protected readonly missing = signal(false);
   protected readonly confirmDelete = signal(false);
@@ -212,9 +219,6 @@ export class SheetEditor {
     const type = this.type();
     return isSheetType(type) ? SHEET_FIELDS[type] : [];
   });
-  protected readonly statuses = computed(() =>
-    this.settings.settings().statuses.map((s) => ({ id: s.id, label: s.name ?? this.transloco.translate(`status.${s.id}`) })),
-  );
   /** The sheet as the list sees it: the avatar changes at once, outside the draft. */
   protected readonly avatarSheet = computed<Pick<SheetSummary, 'id' | 'title' | 'avatar'>>(() => {
     const id = this.id();
@@ -316,8 +320,23 @@ export class SheetEditor {
     return this.store.texts().find((t) => t.id === id)?.title || id;
   }
 
-  protected async setAvatarColor(color: string): Promise<void> {
-    await this.store.setAvatar(this.id(), { color });
+  /** A click beside the title text (the field only is as wide as its text) still edits the title, caret at the end. */
+  protected focusTitle(event: MouseEvent, input: HTMLInputElement): void {
+    if (event.target !== input) {
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+    }
+  }
+
+  protected async chooseAvatarColor(color: string): Promise<void> {
+    if (color === '') {
+      return;
+    }
+    if (color === AVATAR_DEFAULT) {
+      await this.clearAvatar();
+    } else {
+      await this.store.setAvatar(this.id(), { color });
+    }
   }
 
   protected async clearAvatar(): Promise<void> {

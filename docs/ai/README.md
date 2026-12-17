@@ -30,4 +30,4 @@ The consistency skills only read: they report, they never edit the author's text
 4. After your changes the author opens the project in WYON: it checks the files on opening, reports what is
    wrong without blocking, and offers repairs. A file you leave imperfect is never lost.
 
-Format version described here: 1.
+Format version described here: 2.

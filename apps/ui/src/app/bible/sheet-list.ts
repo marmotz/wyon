@@ -4,7 +4,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/ro
 import { filter, map, startWith } from 'rxjs';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { SHEET_TYPES, type SheetSummary, type SheetType } from '@wyon/core';
-import { AppSettingsService } from '../core/settings/app-settings.service';
+import { StatusStore } from '../core/project/status-store';
 import { BibleStore } from './bible-store';
 import { CollapsedTypes } from './collapsed-types';
 import { SheetAvatar } from './sheet-avatar';
@@ -102,7 +102,11 @@ const TEXT_ICON = 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4';
                 <wyon-sheet-avatar [sheet]="sheet" />
                 <span class="row-text">
                   <a [routerLink]="['/bible/sheets', sheet.id]" routerLinkActive="active">{{ sheet.title || ('sheet.untitled' | transloco) }}</a>
-                  <span class="muted small">{{ subtitle(sheet) }}</span>
+                  @if (sheet.status) {
+                    <span class="chip status small" [attr.data-color]="statusStore.color(sheet.status)" data-testid="row-status">{{ subtitle(sheet) }}</span>
+                  } @else {
+                    <span class="muted small">{{ subtitle(sheet) }}</span>
+                  }
                 </span>
               </li>
             }
@@ -118,7 +122,7 @@ const TEXT_ICON = 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4';
 export class SheetList {
   protected readonly store = inject(BibleStore);
   protected readonly collapsedTypes = inject(CollapsedTypes);
-  private readonly settings = inject(AppSettingsService);
+  protected readonly statusStore = inject(StatusStore);
   private readonly transloco = inject(TranslocoService);
   private readonly router = inject(Router);
   private readonly filters = inject(SheetFilters);
@@ -146,9 +150,7 @@ export class SheetList {
   protected readonly selectedStatuses = signal<ReadonlySet<string>>(new Set(this.restored.statuses));
   protected readonly selectedTags = signal<ReadonlySet<string>>(new Set(this.restored.tags));
 
-  protected readonly statuses = computed(() =>
-    this.settings.settings().statuses.map((s) => ({ id: s.id, label: s.name ?? this.transloco.translate(`status.${s.id}`) })),
-  );
+  protected readonly statuses = this.statusStore.options;
   protected readonly allTags = computed(() => [...new Set(this.store.sheets().flatMap((s) => s.tags))].sort());
 
   protected readonly typeOptions = computed<MultiSelectOption[]>(() => {

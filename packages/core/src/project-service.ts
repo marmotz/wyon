@@ -61,7 +61,8 @@ import {
   type Loaded,
   type LoadedProject,
 } from './loader';
-import { DEFAULT_LANGUAGE, FORMAT_VERSION, parseMeta, serializeMeta, type ProjectMeta } from './meta';
+import { DEFAULT_LANGUAGE, DEFAULT_PROJECT_STATUSES, FORMAT_VERSION, parseMeta, projectStatuses, serializeMeta, type ProjectMeta, type ProjectStatus } from './meta';
+import { isStatusColor, STATUS_COLORS } from './status-colors';
 import type {
   ClassifyResult,
   ClassifyTarget,
@@ -267,7 +268,7 @@ export class ProjectService implements ProjectOps {
     if (await store.exists(META_FILE)) {
       throw new WyonError('project-exists', `${META_FILE} already exists here`);
     }
-    const meta: ProjectMeta = { format: FORMAT_VERSION, title, language, extra: {}, readIssues: [] };
+    const meta: ProjectMeta = { format: FORMAT_VERSION, title, language, statuses: DEFAULT_PROJECT_STATUSES, extra: {}, readIssues: [] };
     await store.write(PLAN_FILE, serializePlan(emptyPlan()));
     await store.write(META_FILE, serializeMeta(meta));
     return new ProjectService(store, deps);
@@ -1305,6 +1306,7 @@ export class ProjectService implements ProjectOps {
       language: meta.language,
       footnotes: footnotePlacement(meta.footnotes),
       ...(typeof author === 'string' && author !== '' ? { author } : {}),
+      statuses: projectStatuses(meta),
     };
   }
 
@@ -1330,6 +1332,20 @@ export class ProjectService implements ProjectOps {
         const { author: _dropped, ...rest } = meta.extra;
         const author = patch.author === null ? '' : needText(patch.author, 'author').trim();
         meta = { ...meta, extra: author === '' ? rest : { ...meta.extra, author } };
+      }
+      if (patch.statuses !== undefined) {
+        const statuses = validateStatuses(patch.statuses);
+        const kept = new Set(statuses.map((s) => s.id));
+        const project = await this.load();
+        const carried = [...project.texts.map((t) => t.value.status), ...project.sheets.map((s) => s.value.status)];
+        const removed = [...new Set(carried.filter((id): id is string => id !== undefined && !kept.has(id)))];
+        const stillUsed = projectStatuses(meta).filter((s) => removed.includes(s.id));
+        const orphan = removed[0];
+        if (orphan !== undefined) {
+          const label = stillUsed.find((s) => s.id === orphan)?.name ?? orphan;
+          throw invalid(`status "${label}" is still used by a text or a sheet and cannot be removed`);
+        }
+        meta = { ...meta, statuses };
       }
       await writeIfChanged(this.store, META_FILE, serializeMeta(meta));
       return this.settingsOf(meta);
@@ -1684,4 +1700,18 @@ function addMissingRelations(entries: TimelineEntry[]): TimelineEntry[] {
 
 function versionsDirOf(located: Loaded<WyonText>): string {
   return versionsDir(located.path, located.value.id);
+}
+
+function validateStatuses(input: readonly ProjectStatus[]): readonly ProjectStatus[] {
+  if (!Array.isArray(input)) throw invalid('statuses must be a list');
+  const seen = new Set<string>();
+  return input.map((raw, index) => {
+    const id = needText(raw?.id, `statuses[${index}].id`).trim();
+    if (id === '') throw invalid(`statuses[${index}].id cannot be empty`);
+    if (seen.has(id)) throw invalid(`status id "${id}" is used twice`);
+    seen.add(id);
+    if (!isStatusColor(raw.color)) throw invalid(`statuses[${index}].color must be one of: ${STATUS_COLORS.join(', ')}`);
+    const name = raw.name === undefined ? '' : needText(raw.name, `statuses[${index}].name`).trim();
+    return { id, ...(name === '' ? {} : { name }), color: raw.color };
+  });
 }

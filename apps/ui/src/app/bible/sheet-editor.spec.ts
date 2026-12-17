@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CommandRegistry } from '../core/commands/command-registry';
 import { ProjectState } from '../core/project/project-state';
-import { allByTestId, byTestId, fill, setupHarness, waitFor } from '../../testing/harness';
+import { allByTestId, byTestId, choiceValue, fill, pickChoice, setupHarness, waitFor } from '../../testing/harness';
 import { stubObjectUrls } from '../../testing/object-urls';
 import { Notifier } from '../core/util/notifier';
 import { ARC_COLORS } from '../structure/arc-colors';
@@ -32,8 +32,7 @@ async function render(title = 'Alice Martin') {
 describe('SheetEditor', () => {
   it('has the link map button on the same line as the sheet title', async () => {
     const { el } = await render();
-    const row = byTestId(el, 'title').parentElement!;
-    expect(row.className).toContain('title-row');
+    const row = byTestId(el, 'title').closest('.title-row')!;
     expect(row.contains(byTestId(el, 'to-map'))).toBe(true);
   });
 
@@ -225,15 +224,37 @@ describe('SheetEditor', () => {
 
     it('offers the arc colors plus a default, and applies a chosen color at once, outside the draft', async () => {
       const { api, sheet, fixture, el } = await render();
-      expect(allByTestId(el, 'avatar-color')).toHaveLength(ARC_COLORS.length);
+      const picker = byTestId(el, 'avatar-color');
       expect(byTestId<HTMLButtonElement>(el, 'avatar-remove').disabled).toBe(true);
-      allByTestId(el, 'avatar-color')[2]!.click();
+      byTestId(picker, 'choice-trigger').click();
+      await fixture.whenStable();
+      expect(allByTestId(picker, 'choice-option').map((o) => o.dataset['value'])).toEqual(['default', ...ARC_COLORS]);
+      picker.querySelector<HTMLElement>(`[data-testid="choice-option"][data-value="${ARC_COLORS[2]}"]`)!.click();
+      await fixture.whenStable();
       await wait();
       await fixture.whenStable();
       expect((await api.getSheet(sheet.id)).avatar).toEqual({ color: ARC_COLORS[2] });
-      expect(allByTestId(el, 'avatar-color')[2]!.getAttribute('aria-pressed')).toBe('true');
+      expect(choiceValue(picker)).toBe(ARC_COLORS[2]);
       expect(el.querySelector('[data-testid="dirty"]')).toBeNull();
       expect(byTestId(el, 'avatar-editor').querySelector<HTMLElement>('[data-testid="avatar-initial"]')!.style.background).not.toBe('');
+    });
+
+    it('has a pencil icon beside the title, shown by CSS on hover and hidden on focus', async () => {
+      const { el } = await render();
+      const icon = byTestId(el, 'title-edit-icon');
+      expect(icon.parentElement!.classList.contains('title-field')).toBe(true);
+      expect(icon.parentElement!.querySelector('[data-testid="title"]')).not.toBeNull();
+      expect(icon.getAttribute('aria-hidden')).toBe('true');
+    });
+
+    it('focuses the title with the caret at the end when clicking beside its text', async () => {
+      const { el } = await render();
+      const input = byTestId<HTMLInputElement>(el, 'title');
+      input.value = 'Alice';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      byTestId(el, 'title-edit-icon').parentElement!.click();
+      expect(document.activeElement).toBe(input);
+      expect(input.selectionStart).toBe(input.value.length);
     });
 
     it('puts the avatar editor at the top of the fields, not in the header', async () => {
@@ -256,10 +277,32 @@ describe('SheetEditor', () => {
       expect(el.querySelector('[data-testid="dirty"]')).toBeNull();
     });
 
-    it('removes the avatar with the remove button and with the default swatch', async () => {
+    it('with an image, the colour is a "choose" placeholder that goes away once a colour is picked, and the button offers to replace', async () => {
+      stubImageDecoding();
+      const { sheet, api, fixture, el } = await render();
+      const picker = byTestId(el, 'avatar-color');
+      expect(byTestId(el, 'avatar-image-button').textContent!.trim()).toBe('Choose an image');
+      await pick(el, new File(['x'], 'face.jpg', { type: 'image/jpeg' }));
+      await fixture.whenStable();
+      expect(choiceValue(picker)).toBe('');
+      expect(byTestId(el, 'avatar-image-button').textContent!.trim()).toBe('Replace the image');
+      byTestId(picker, 'choice-trigger').click();
+      await fixture.whenStable();
+      expect(allByTestId(picker, 'choice-option')[0]!.dataset['value']).toBe('');
+      picker.querySelector<HTMLElement>(`[data-testid="choice-option"][data-value="${ARC_COLORS[1]}"]`)!.click();
+      await wait();
+      await fixture.whenStable();
+      expect((await api.getSheet(sheet.id)).avatar).toEqual({ color: ARC_COLORS[1] });
+      byTestId(picker, 'choice-trigger').click();
+      await fixture.whenStable();
+      expect(allByTestId(picker, 'choice-option').map((o) => o.dataset['value'])).toEqual(['default', ...ARC_COLORS]);
+      expect(byTestId(el, 'avatar-image-button').textContent!.trim()).toBe('Choose an image');
+    });
+
+    it('removes the avatar with the remove button and with the default choice', async () => {
       const { api, sheet, fixture, el } = await render();
       await api.setSheetAvatar(sheet.id, { color: ARC_COLORS[0] });
-      allByTestId(el, 'avatar-color')[1]!.click();
+      await pickChoice(fixture, byTestId(el, 'avatar-color'), ARC_COLORS[1]!);
       await wait();
       await fixture.whenStable();
       expect((await api.getSheet(sheet.id)).avatar).toEqual({ color: ARC_COLORS[1] });
@@ -268,9 +311,9 @@ describe('SheetEditor', () => {
       await fixture.whenStable();
       expect((await api.getSheet(sheet.id)).avatar).toBeUndefined();
       expect(byTestId<HTMLButtonElement>(el, 'avatar-remove').disabled).toBe(true);
-      allByTestId(el, 'avatar-color')[0]!.click();
+      await pickChoice(fixture, byTestId(el, 'avatar-color'), ARC_COLORS[0]!);
       await wait();
-      byTestId(el, 'avatar-default').click();
+      await pickChoice(fixture, byTestId(el, 'avatar-color'), 'default');
       await wait();
       expect((await api.getSheet(sheet.id)).avatar).toBeUndefined();
     });

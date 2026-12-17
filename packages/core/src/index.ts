@@ -29,6 +29,7 @@ export * from './project';
 export * from './project-service';
 export * from './sheet';
 export * from './sheet-types';
+export * from './status-colors';
 export * from './text';
 export * from './timeline';
 export * from './typography';

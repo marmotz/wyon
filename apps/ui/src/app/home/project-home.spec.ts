@@ -53,6 +53,17 @@ describe('ProjectHome', () => {
     expect(textOf(el, 'h1')).toBe('Renamed');
   });
 
+  it('shows the status editor in the project settings block', async () => {
+    await setupHarness({ project: true });
+    const fixture = TestBed.createComponent(ProjectHome);
+    await fixture.whenStable();
+    await new Promise((r) => setTimeout(r, 25));
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="home-settings"] [data-testid="status-editor"]')).not.toBeNull();
+    expect(el.querySelectorAll('[data-testid="status-row"]').length).toBe(2);
+  });
+
   it('shows the shortcuts as cards with an icon each', async () => {
     await setupHarness({ project: true });
     const fixture = TestBed.createComponent(ProjectHome);

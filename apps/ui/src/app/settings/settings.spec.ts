@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { CommandRegistry } from '../core/commands/command-registry';
 import { AppSettingsService } from '../core/settings/app-settings.service';
 import { UiPrefs } from '../core/settings/ui-prefs';
-import { allByTestId, byTestId, fill, setupHarness } from '../../testing/harness';
+import { allByTestId, byTestId, choiceValue, fill, setupHarness } from '../../testing/harness';
 import { Settings } from './settings';
 
 const wait = (ms = 25): Promise<void> => new Promise((r) => setTimeout(r, ms));
@@ -62,29 +62,16 @@ describe('Settings', () => {
   it('offers the five palettes, honey first, and applies the chosen one', async () => {
     const { el, fixture } = await render();
     const prefs = TestBed.inject(UiPrefs);
-    expect(allByTestId(el, 'palette').length).toBe(1);
-    expect(el.querySelectorAll('[data-testid^="palette-"]').length).toBe(5);
-    expect(byTestId(el, 'palette-honey').getAttribute('aria-pressed')).toBe('true');
-    byTestId(el, 'palette-plum').click();
+    const picker = byTestId(el, 'palette');
+    expect(choiceValue(picker)).toBe('honey');
+    picker.querySelector<HTMLElement>('[data-testid="choice-trigger"]')!.click();
+    await fixture.whenStable();
+    const options = [...picker.querySelectorAll<HTMLElement>('[data-testid="choice-option"]')].map((o) => o.dataset['value']);
+    expect(options).toEqual(['honey', 'terracotta', 'sage', 'plum', 'rose']);
+    picker.querySelector<HTMLElement>('[data-testid="choice-option"][data-value="plum"]')!.click();
     await fixture.whenStable();
     expect(prefs.prefs().palette).toBe('plum');
-    expect(byTestId(el, 'palette-plum').getAttribute('aria-pressed')).toBe('true');
-    expect(byTestId(el, 'palette-honey').getAttribute('aria-pressed')).toBe('false');
-  });
-
-  it('edits the progress statuses: add, rename, remove, save', async () => {
-    const { api, fixture, el } = await render();
-    expect(allByTestId(el, 'status-id').map((i) => (i as HTMLInputElement).value)).toEqual(['todo', 'done']);
-    byTestId(el, 'status-add').click();
-    await fixture.whenStable();
-    const ids = allByTestId<HTMLInputElement>(el, 'status-id');
-    fill(ids[2]!, 'review');
-    await fixture.whenStable();
-    allByTestId(el, 'status-remove')[0]!.click();
-    await fixture.whenStable();
-    byTestId(el, 'status-editor').dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
-    await wait();
-    expect((await api.getSettings()).statuses.map((s) => s.id)).toEqual(['done', 'review']);
+    expect(choiceValue(picker)).toBe('plum');
   });
 
   it('records a new shortcut, refuses a conflict, and resets to the default', async () => {

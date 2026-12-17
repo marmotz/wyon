@@ -4,6 +4,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import type { PlanViewNode } from '@wyon/core';
 import { arcColor, arcLetter } from './arc-colors';
 import type { DropEdge, Located, MoveStep } from './plan-tree';
+import { StatusStore } from '../core/project/status-store';
 import { StructureStore } from './structure-store';
 
 /** Edge of a row a pointer is over: the top quarter is before, the bottom quarter after, the middle inside a section. */
@@ -60,7 +61,7 @@ export function edgeAt(ratio: number, isSection: boolean): DropEdge {
             <span class="chip">{{ row.node.label }}</span>
           }
           @if (row.node.kind === 'text' && row.node.status) {
-            <span class="chip">{{ row.node.status }}</span>
+            <span class="chip status" [attr.data-color]="statusStore.color(row.node.status)">{{ statusStore.label(row.node.status) }}</span>
           }
           @if (isMissing(row.node)) {
             <span class="chip danger">{{ 'structure.missing' | transloco }}</span>
@@ -100,6 +101,7 @@ export function edgeAt(ratio: number, isSection: boolean): DropEdge {
 })
 export class PlanTree {
   protected readonly store = inject(StructureStore);
+  protected readonly statusStore = inject(StatusStore);
   private readonly router = inject(Router);
   private readonly tree = viewChild<ElementRef<HTMLElement>>('tree');
 

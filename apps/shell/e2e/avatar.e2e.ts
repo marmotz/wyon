@@ -15,8 +15,9 @@ test('picks an avatar color on a sheet, sees it in the bible list and finds it i
     await expect(page.getByTestId('sheet-editor')).toBeVisible();
 
     // second arc color: #1c7ed6
-    await page.getByTestId('avatar-color').nth(1).click();
-    await expect(page.getByTestId('avatar-color').nth(1)).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('avatar-color').getByTestId('choice-trigger').click();
+    await page.getByTestId('avatar-color').locator('[data-testid="choice-option"][data-value="#1c7ed6"]').click();
+    await expect(page.getByTestId('avatar-color').getByTestId('choice-trigger')).toHaveAttribute('data-value', '#1c7ed6');
     await expect(page.getByTestId('sheet-row').getByTestId('avatar-initial')).toHaveCSS('background-color', 'rgb(28, 126, 214)');
     await expect(page.getByTestId('dirty')).toHaveCount(0);
 
@@ -27,7 +28,7 @@ test('picks an avatar color on a sheet, sees it in the bible list and finds it i
       })
       .toContain('#1c7ed6');
 
-    // removing it brings the default avatar back
+    // resetting it brings the default avatar back
     await page.getByTestId('avatar-remove').click();
     await expect(page.getByTestId('sheet-row').getByTestId('avatar-initial')).not.toHaveCSS('background-color', 'rgb(28, 126, 214)');
     noErrors(session);

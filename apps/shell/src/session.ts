@@ -16,6 +16,7 @@ import {
   type ProjectDeps,
   type ProjectOps,
   type ProjectStore,
+  legacyStatuses,
 } from '@wyon/core';
 import { basename } from 'node:path';
 import { CHANNELS, appChannel, operationChannel } from './channels';
@@ -82,7 +83,7 @@ export function registerProjectIpc({ ipc, dialogs, app, exchange, pdf, storeFor 
     keepVersions: async () => (await app.getSettings()).versionsKept,
     starterProfile: (language) => app.starterProfile(language),
     // read only: a migration never changes the settings of the application
-    migrationData: async () => ({ statuses: (await app.getSettings()).statuses }),
+    migrationData: async () => ({ statuses: legacyStatuses(await app.getSettings()) }),
   });
 
   const opened = async (folder: string, store: ProjectStore): Promise<OpenedProject> => {

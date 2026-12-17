@@ -21,12 +21,12 @@ describe('ProjectState', () => {
   });
 
   it('tells the author about a migration, with the place of the backup', async () => {
-    await setupHarness({ migrate: { target: 2, migrations: [{ from: 1, run: async () => undefined }] } });
+    await setupHarness({ migrate: { target: 3, migrations: [{ from: 2, run: async () => undefined }] } });
     const state = TestBed.inject(ProjectState);
     expect(await state.open()).toBe(true);
-    expect(state.project()?.migrated).toEqual({ from: 1, to: 2, backupPath: '.wyon-backup' });
+    expect(state.project()?.migrated).toEqual({ from: 2, to: 3, backupPath: '.wyon-backup' });
     const notice = TestBed.inject(Notifier).notices()[0];
-    expect(notice).toMatchObject({ kind: 'info', key: 'project.migrated', params: { from: 1, to: 2, path: '.wyon-backup' } });
+    expect(notice).toMatchObject({ kind: 'info', key: 'project.migrated', params: { from: 2, to: 3, path: '.wyon-backup' } });
   });
 
   it('shows nothing about migrations for a project that is up to date', async () => {
@@ -38,7 +38,7 @@ describe('ProjectState', () => {
   });
 
   it('reports a failed migration as an opening error and opens nothing', async () => {
-    await setupHarness({ migrate: { target: 2, migrations: [{ from: 1, run: async () => { throw new Error('boom'); } }] } });
+    await setupHarness({ migrate: { target: 3, migrations: [{ from: 2, run: async () => { throw new Error('boom'); } }] } });
     const state = TestBed.inject(ProjectState);
     expect(await state.open()).toBe(false);
     expect(TestBed.inject(Notifier).notices()[0]?.key).toBe('error.migration-failed');

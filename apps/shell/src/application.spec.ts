@@ -17,13 +17,13 @@ describe('the application on real folders', () => {
     const data = join(await temp(), 'userData'); // the folder does not exist yet: created on first write
     const first = new AppService({ config: createFsStore(data), languages: createLanguagePackSource(LANGUAGES) });
     expect((await first.getSettings()).versionsKept).toBe(10);
-    await first.updateSettings({ language: 'en-US', versionsKept: 5, statuses: [{ id: 'todo' }, { id: 'revised', name: 'Revised' }] });
+    await first.updateSettings({ language: 'en-US', versionsKept: 5 });
     await first.rememberProject('/books/novel', 'Novel');
     const profile = (await first.starterProfile('fr'))!;
     await first.saveGlobalProfile({ ...profile, id: 'fr-short', name: 'Français, nouvelle' });
 
     const second = new AppService({ config: createFsStore(data), languages: createLanguagePackSource(LANGUAGES) });
-    expect(await second.getSettings()).toMatchObject({ language: 'en-US', versionsKept: 5, statuses: [{ id: 'todo' }, { id: 'revised', name: 'Revised' }], recentProjects: [{ folder: '/books/novel', title: 'Novel' }] });
+    expect(await second.getSettings()).toMatchObject({ language: 'en-US', versionsKept: 5, recentProjects: [{ folder: '/books/novel', title: 'Novel' }] });
     expect((await second.listProfiles()).map((e) => [e.source, e.profile.id])).toEqual([
       ...STARTERS.map((id) => ['starter', id]),
       ['global', 'fr-short'],
