@@ -72,21 +72,6 @@ describe('Settings', () => {
     expect(byTestId(el, 'palette-honey').getAttribute('aria-pressed')).toBe('false');
   });
 
-  it('edits the progress statuses: add, rename, remove, save', async () => {
-    const { api, fixture, el } = await render();
-    expect(allByTestId(el, 'status-id').map((i) => (i as HTMLInputElement).value)).toEqual(['todo', 'done']);
-    byTestId(el, 'status-add').click();
-    await fixture.whenStable();
-    const ids = allByTestId<HTMLInputElement>(el, 'status-id');
-    fill(ids[2]!, 'review');
-    await fixture.whenStable();
-    allByTestId(el, 'status-remove')[0]!.click();
-    await fixture.whenStable();
-    byTestId(el, 'status-editor').dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
-    await wait();
-    expect((await api.getSettings()).statuses.map((s) => s.id)).toEqual(['done', 'review']);
-  });
-
   it('records a new shortcut, refuses a conflict, and resets to the default', async () => {
     const { fixture, el, api } = await render();
     const registry = TestBed.inject(CommandRegistry);

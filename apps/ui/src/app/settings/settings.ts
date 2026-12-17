@@ -1,16 +1,11 @@
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import type { StartupMode, StatusDef } from '@wyon/core';
+import type { StartupMode } from '@wyon/core';
 import { comboFromEvent } from '../core/commands/combo';
 import { CommandRegistry } from '../core/commands/command-registry';
 import { LanguageService } from '../core/i18n/i18n';
 import { AppSettingsService } from '../core/settings/app-settings.service';
 import { PALETTES, UiPrefs, type Palette, type PanelSide, type Theme } from '../core/settings/ui-prefs';
-
-interface StatusDraft {
-  id: string;
-  name: string;
-}
 
 /** Application-wide settings (all projects); the project settings live on the project home. Sensible defaults everywhere (D9). */
 @Component({
@@ -79,22 +74,6 @@ interface StatusDraft {
         </label>
       </div>
 
-      <h2>{{ 'settings.statuses' | transloco }}</h2>
-      <div (focusout)="saveStatuses()" data-testid="status-editor">
-      <ul class="plain list" data-testid="status-list">
-        @for (s of statuses(); track $index; let i = $index) {
-          <li class="row wrap">
-            <input type="text" [attr.aria-label]="'settings.status-id' | transloco" [value]="s.id" (input)="editStatus(i, 'id', $event)" data-testid="status-id" />
-            <input type="text" [attr.aria-label]="'settings.status-name' | transloco" [placeholder]="starterName(s.id)" [value]="s.name" (input)="editStatus(i, 'name', $event)" />
-            <button type="button" class="btn ghost" (click)="removeStatus(i)" data-testid="status-remove">{{ 'sheet.link-remove' | transloco }}</button>
-          </li>
-        }
-      </ul>
-      <div class="row">
-        <button type="button" class="btn" (click)="addStatus()" data-testid="status-add">{{ 'settings.status-add' | transloco }}</button>
-      </div>
-      </div>
-
       <h2>{{ 'settings.shortcuts' | transloco }}</h2>
       <p class="muted small">{{ 'settings.shortcuts-hint' | transloco }}</p>
       @if (shortcutMessage(); as message) {
@@ -136,24 +115,12 @@ export class Settings {
   private readonly transloco = inject(TranslocoService);
 
   protected readonly palettes = PALETTES;
-  protected readonly statuses = signal<StatusDraft[]>([]);
   protected readonly shortcutMessage = signal<string | null>(null);
 
   protected readonly commands = computed(() => this.registry.all());
 
-  constructor() {
-    effect(() => {
-      const statuses = this.app.settings().statuses;
-      untracked(() => this.statuses.set(statuses.map((s) => ({ id: s.id, name: s.name ?? '' }))));
-    });
-  }
-
   private value(event: Event): string {
     return (event.target as HTMLInputElement | HTMLSelectElement).value;
-  }
-
-  protected starterName(id: string): string {
-    return this.transloco.translate(`status.${id}`);
   }
 
   protected async switchLanguage(event: Event): Promise<void> {
@@ -178,28 +145,6 @@ export class Settings {
 
   protected setSide(event: Event): void {
     this.prefs.set({ panelSide: this.value(event) as PanelSide });
-  }
-
-  protected editStatus(index: number, key: 'id' | 'name', event: Event): void {
-    const text = this.value(event);
-    this.statuses.update((list) => list.map((s, i) => (i === index ? { ...s, [key]: text } : s)));
-  }
-
-  protected addStatus(): void {
-    this.statuses.update((list) => [...list, { id: '', name: '' }]);
-  }
-
-  protected removeStatus(index: number): void {
-    this.statuses.update((list) => list.filter((_, i) => i !== index));
-    void this.saveStatuses();
-  }
-
-  protected async saveStatuses(): Promise<void> {
-    const statuses: StatusDef[] = this.statuses().filter((s) => s.id.trim() !== '').map((s) => (s.name.trim() === '' ? { id: s.id } : { id: s.id, name: s.name }));
-    if (JSON.stringify(statuses) === JSON.stringify(this.app.settings().statuses)) {
-      return;
-    }
-    await this.app.update({ statuses });
   }
 
   protected async captureShortcut(event: KeyboardEvent, id: string): Promise<void> {
