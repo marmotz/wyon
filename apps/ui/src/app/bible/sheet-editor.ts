@@ -10,17 +10,22 @@ import {
   type Problem,
   type Sheet,
   type SheetPatch,
+  type SheetSummary,
   type SheetType,
 } from '@wyon/core';
 import { CommandRegistry } from '../core/commands/command-registry';
 import { ProjectState } from '../core/project/project-state';
 import { AppSettingsService } from '../core/settings/app-settings.service';
+import { Notifier } from '../core/util/notifier';
+import { ARC_COLORS } from '../structure/arc-colors';
 import { LastSheet } from './last-sheet';
 import { SheetPanelService } from '../shell/panel/sheet-panel.service';
+import { toAvatarPng } from './avatar-image';
 import { BibleStore } from './bible-store';
 import { FieldEditor } from './field-editor';
 import { cleanFieldValue, sameValue } from './field-format';
 import { LinksEditor } from './links-editor';
+import { SheetAvatar } from './sheet-avatar';
 import { TagsInput } from './tags-input';
 
 /**
@@ -31,7 +36,7 @@ const AUTOSAVE_MS = 1500;
 
 @Component({
   selector: 'wyon-sheet-editor',
-  imports: [RouterLink, TranslocoPipe, FieldEditor, LinksEditor, TagsInput],
+  imports: [RouterLink, TranslocoPipe, FieldEditor, LinksEditor, SheetAvatar, TagsInput],
   template: `
     <section class="sheet-detail" data-testid="sheet-editor" (focusout)="flush()">
       @if (original(); as sheet) {
@@ -41,6 +46,18 @@ const AUTOSAVE_MS = 1500;
           <a class="icon-btn" routerLink="/bible/map" [title]="'bible.map' | transloco" [attr.aria-label]="'bible.map' | transloco" data-testid="to-map">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="7" r="2.5" /><circle cx="18" cy="6" r="2.5" /><circle cx="12" cy="18" r="2.5" /><path d="M8 8l3 8M16.5 8l-3.5 8M8.5 7h7" /></svg>
           </a>
+        </div>
+        <div class="avatar-edit" role="group" [attr.aria-label]="'sheet.avatar' | transloco" data-testid="avatar-editor">
+          <wyon-sheet-avatar [sheet]="avatarSheet()" />
+          <div class="swatches">
+            <button type="button" class="swatch default" [class.selected]="avatarColor() === null" [attr.aria-pressed]="avatarColor() === null" [title]="'sheet.avatar-default' | transloco" [attr.aria-label]="'sheet.avatar-default' | transloco" (click)="clearAvatar()" data-testid="avatar-default"></button>
+            @for (color of colors; track color) {
+              <button type="button" class="swatch" [style.background]="color" [class.selected]="avatarColor() === color" [attr.aria-pressed]="avatarColor() === color" [title]="'sheet.avatar-color' | transloco: { color: color }" [attr.aria-label]="'sheet.avatar-color' | transloco: { color: color }" (click)="setAvatarColor(color)" data-testid="avatar-color"></button>
+            }
+          </div>
+          <button type="button" class="btn" (click)="avatarFile.click()" data-testid="avatar-image-button">{{ 'sheet.avatar-image' | transloco }}</button>
+          <input #avatarFile type="file" accept="image/*" hidden tabindex="-1" (change)="pickAvatarImage($event)" data-testid="avatar-file" />
+          <button type="button" class="btn ghost" [disabled]="avatarSheet().avatar === undefined" (click)="clearAvatar()" data-testid="avatar-remove">{{ 'sheet.avatar-remove' | transloco }}</button>
         </div>
         <div class="row wrap detail-bar">
           <span class="kind grow">{{ knownType() ? ('sheet.type.' + type() | transloco) : type() }}</span>
@@ -171,8 +188,10 @@ export class SheetEditor {
   private readonly registry = inject(CommandRegistry);
   private readonly transloco = inject(TranslocoService);
   private readonly router = inject(Router);
+  private readonly notifier = inject(Notifier);
 
   protected readonly types = SHEET_TYPES;
+  protected readonly colors = ARC_COLORS;
   protected readonly original = signal<Sheet | null>(null);
   protected readonly missing = signal(false);
   protected readonly confirmDelete = signal(false);
@@ -195,6 +214,16 @@ export class SheetEditor {
   protected readonly statuses = computed(() =>
     this.settings.settings().statuses.map((s) => ({ id: s.id, label: s.name ?? this.transloco.translate(`status.${s.id}`) })),
   );
+  /** The sheet as the list sees it: the avatar changes at once, outside the draft. */
+  protected readonly avatarSheet = computed<Pick<SheetSummary, 'id' | 'title' | 'avatar'>>(() => {
+    const id = this.id();
+    const listed = this.store.sheets().find((s) => s.id === id);
+    return listed ?? { id, title: this.title(), ...(this.original()?.avatar ? { avatar: this.original()!.avatar } : {}) };
+  });
+  protected readonly avatarColor = computed(() => {
+    const avatar = this.avatarSheet().avatar;
+    return avatar && 'color' in avatar ? avatar.color : null;
+  });
   protected readonly extraFields = computed(() => Object.keys(this.original()?.extra ?? {}));
   protected readonly freeTexts = computed(() => {
     const used = new Set(this.appearances().map((a) => a.text));
@@ -284,6 +313,34 @@ export class SheetEditor {
 
   protected textTitle(id: string): string {
     return this.store.texts().find((t) => t.id === id)?.title || id;
+  }
+
+  protected async setAvatarColor(color: string): Promise<void> {
+    await this.store.setAvatar(this.id(), { color });
+  }
+
+  protected async clearAvatar(): Promise<void> {
+    if (this.avatarSheet().avatar !== undefined) {
+      await this.store.setAvatar(this.id(), null);
+    }
+  }
+
+  /** Imports the chosen image as a thumbnail; an unreadable file only raises a notice. */
+  protected async pickAvatarImage(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) {
+      return;
+    }
+    let image: Uint8Array;
+    try {
+      image = await toAvatarPng(file);
+    } catch {
+      this.notifier.info('sheet.avatar-error');
+      return;
+    }
+    await this.store.setAvatar(this.id(), { image });
   }
 
   protected addAppearance(event: Event): void {

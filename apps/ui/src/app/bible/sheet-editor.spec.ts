@@ -1,11 +1,16 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CommandRegistry } from '../core/commands/command-registry';
 import { ProjectState } from '../core/project/project-state';
-import { allByTestId, byTestId, fill, setupHarness } from '../../testing/harness';
+import { allByTestId, byTestId, fill, setupHarness, waitFor } from '../../testing/harness';
+import { stubObjectUrls } from '../../testing/object-urls';
+import { Notifier } from '../core/util/notifier';
+import { ARC_COLORS } from '../structure/arc-colors';
 import { SheetPanelService } from '../shell/panel/sheet-panel.service';
 import { SheetEditor } from './sheet-editor';
+
+const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]);
 
 const routes = [{ path: 'bible', children: [] }];
 const blur = (el: HTMLElement): void => {
@@ -196,5 +201,77 @@ describe('SheetEditor', () => {
     await wait();
     await fixture.whenStable();
     expect(byTestId(fixture.nativeElement, 'sheet-missing')).toBeTruthy();
+  });
+
+  describe('avatar', () => {
+    // jsdom has neither createImageBitmap nor a canvas: stand-ins make toAvatarPng produce `png`.
+    const stubImageDecoding = (): void => {
+      vi.stubGlobal('createImageBitmap', vi.fn().mockResolvedValue({ width: 40, height: 20, close: vi.fn() }));
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage: vi.fn() } as unknown as CanvasRenderingContext2D);
+      vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((cb) => cb(new Blob([png], { type: 'image/png' })));
+    };
+    beforeEach(() => stubObjectUrls());
+    afterEach(() => {
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+    });
+
+    const pick = async (el: HTMLElement, file: File): Promise<void> => {
+      const input = byTestId<HTMLInputElement>(el, 'avatar-file');
+      Object.defineProperty(input, 'files', { value: [file], configurable: true });
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      await wait();
+    };
+
+    it('offers the arc colors plus a default, and applies a chosen color at once, outside the draft', async () => {
+      const { api, sheet, fixture, el } = await render();
+      expect(allByTestId(el, 'avatar-color')).toHaveLength(ARC_COLORS.length);
+      expect(byTestId<HTMLButtonElement>(el, 'avatar-remove').disabled).toBe(true);
+      allByTestId(el, 'avatar-color')[2]!.click();
+      await wait();
+      await fixture.whenStable();
+      expect((await api.getSheet(sheet.id)).avatar).toEqual({ color: ARC_COLORS[2] });
+      expect(allByTestId(el, 'avatar-color')[2]!.getAttribute('aria-pressed')).toBe('true');
+      expect(el.querySelector('[data-testid="dirty"]')).toBeNull();
+      expect(byTestId(el, 'avatar-editor').querySelector<HTMLElement>('[data-testid="avatar-initial"]')!.style.background).not.toBe('');
+    });
+
+    it('imports an image as a thumbnail and shows it', async () => {
+      stubImageDecoding();
+      const { api, sheet, fixture, el } = await render();
+      await pick(el, new File(['x'], 'face.jpg', { type: 'image/jpeg' }));
+      await fixture.whenStable();
+      expect((await api.getSheet(sheet.id)).avatar).toEqual({ image: `avatars/${sheet.id}.png` });
+      expect(await api.getSheetAvatarImage(sheet.id)).toEqual(png);
+      await waitFor(() => el.querySelector('[data-testid="avatar-image"]') !== null);
+      expect(el.querySelector('[data-testid="dirty"]')).toBeNull();
+    });
+
+    it('removes the avatar with the remove button and with the default swatch', async () => {
+      const { api, sheet, fixture, el } = await render();
+      await api.setSheetAvatar(sheet.id, { color: ARC_COLORS[0] });
+      allByTestId(el, 'avatar-color')[1]!.click();
+      await wait();
+      await fixture.whenStable();
+      expect((await api.getSheet(sheet.id)).avatar).toEqual({ color: ARC_COLORS[1] });
+      byTestId(el, 'avatar-remove').click();
+      await wait();
+      await fixture.whenStable();
+      expect((await api.getSheet(sheet.id)).avatar).toBeUndefined();
+      expect(byTestId<HTMLButtonElement>(el, 'avatar-remove').disabled).toBe(true);
+      allByTestId(el, 'avatar-color')[0]!.click();
+      await wait();
+      byTestId(el, 'avatar-default').click();
+      await wait();
+      expect((await api.getSheet(sheet.id)).avatar).toBeUndefined();
+    });
+
+    it('keeps the sheet and says so when the file is not a readable image', async () => {
+      vi.stubGlobal('createImageBitmap', vi.fn().mockRejectedValue(new Error('not an image')));
+      const { api, sheet, el } = await render();
+      await pick(el, new File(['nope'], 'notes.txt', { type: 'text/plain' }));
+      expect((await api.getSheet(sheet.id)).avatar).toBeUndefined();
+      expect(TestBed.inject(Notifier).notices().map((n) => n.key)).toContain('sheet.avatar-error');
+    });
   });
 });
