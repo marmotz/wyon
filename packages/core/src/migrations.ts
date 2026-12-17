@@ -1,4 +1,4 @@
-import type { StatusDef } from './app-settings';
+import type { LegacyStatus } from './app-settings';
 import { WyonError } from './errors';
 import { INBOX_DIR, TRASH_DIR } from './inbox';
 import { META_FILE, PLAN_FILE, SHEETS_DIR, TEXTS_DIR, parseSheetFile, parseTextFile } from './loader';
@@ -8,7 +8,7 @@ import { autoColor } from './status-colors';
 
 /** App data a migration may read (never write). Extensible. */
 export interface MigrationAppData {
-  readonly statuses: readonly StatusDef[];
+  readonly statuses: readonly LegacyStatus[];
 }
 
 export interface MigrationContext {

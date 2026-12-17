@@ -53,7 +53,7 @@ language: fr        # language of the work: fr, en-GB, en-US
 
 ## Sheets (`fiches/*.md`)
 
-Common header keys: `id` (required), `type`, `title`, `status` (an identifier from the author's statuses,
+Common header keys: `id` (required), `type`, `title`, `status` (an identifier from the project's statuses, listed with a colour in `wyon.yaml`;
 `todo` and `done` by default), `tags` (list of strings), `links`, `appearances`, then the fields of the type.
 Every field is optional: an incomplete sheet is normal.
 

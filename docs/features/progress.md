@@ -35,7 +35,8 @@ Pilier validé. Détails en cours de discussion : la partie **Proposition** est 
 ### Statuts
 
 - Liste de départ volontairement courte (D84) : **À compléter** et **Fait**. Pas de statut "final" : tout reste modifiable. Un élément sans statut est neutre.
-- **Modifiable par l'auteur dans les réglages de l'application** (renommer, ajouter, supprimer), car chacun a son vocabulaire (par exemple ajouter "En cours" ou "Relu").
+- **Modifiable par l'auteur dans l'accueil du projet** (renommer, ajouter, supprimer), car chacun a son vocabulaire (par exemple ajouter "En cours" ou "Relu"). Les statuts sont propres à chaque projet (stockés dans `wyon.yaml`), pas aux réglages de l'application.
+- **Une couleur par statut** (D84), choisie dans une palette prédéfinie : "À compléter" en orange, "Fait" en vert au départ. Le libellé reste toujours visible, la couleur ne porte jamais seule l'information. Un statut ne peut pas être supprimé tant qu'un texte ou une fiche l'utilise.
 - Un statut se change en un geste (clic, raccourci, palette).
 - La progression d'une section se déduit de ses textes (par exemple 3 textes sur 5 en "révisé").
 
