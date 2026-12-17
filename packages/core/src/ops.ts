@@ -50,6 +50,9 @@ export interface SheetSummary {
   readonly path: string;
 }
 
+/** What `setSheetAvatar` accepts: a color, or the bytes of a PNG (the core decides the path). */
+export type SheetAvatarInput = { readonly color: string } | { readonly image: Uint8Array };
+
 export interface CreateSheetInput {
   readonly type: SheetType;
   readonly title?: string;
@@ -334,6 +337,10 @@ export interface ProjectOps {
   getSheet(id: string): Promise<Sheet>;
   createSheet(input: CreateSheetInput): Promise<Sheet>;
   updateSheet(id: string, patch: SheetPatch): Promise<Sheet>;
+  /** Sets the custom avatar (a `#rrggbb` color or a PNG image of 64 KB at most); null restores the default one. */
+  setSheetAvatar(id: string, avatar: SheetAvatarInput | null): Promise<Sheet>;
+  /** The PNG bytes of the image avatar, or null when the sheet has none (or its file is gone). */
+  getSheetAvatarImage(id: string): Promise<Uint8Array | null>;
   /** Also removes every reference to the sheet from the other files. */
   deleteSheet(id: string): Promise<void>;
   /** Writes the link in both sheets (T16). */
@@ -459,6 +466,8 @@ const NAMES: Record<keyof ProjectOps, true> = {
   getSheet: true,
   createSheet: true,
   updateSheet: true,
+  setSheetAvatar: true,
+  getSheetAvatarImage: true,
   deleteSheet: true,
   linkSheets: true,
   unlinkSheets: true,

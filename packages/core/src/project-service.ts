@@ -93,6 +93,7 @@ import type {
   RepairResult,
   SectionPatch,
   Selection,
+  SheetAvatarInput,
   SheetPatch,
   SheetSummary,
   TextPatch,
@@ -117,7 +118,7 @@ import {
   type PlanSection,
 } from './plan';
 import type { ProjectStore } from './ports';
-import { serializeSheet, type Sheet } from './sheet';
+import { avatarImagePath, serializeSheet, type Sheet } from './sheet';
 import { fieldDefs, findField, fieldValueProblem, isSheetType, referencedIds } from './sheet-types';
 import { clearRelations, layoutTimeline, placeBetween, setRelation, type TimelineEntry } from './timeline';
 import { serializeText, type WyonText } from './text';
@@ -154,6 +155,14 @@ export async function writeIfChanged(store: ProjectStore, path: string, content:
   }
   await store.write(path, content);
   return true;
+}
+
+const AVATAR_COLOR = /^#[0-9a-f]{6}$/;
+const AVATAR_MAX_BYTES = 64 * 1024;
+const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+
+function isPng(bytes: Uint8Array): boolean {
+  return bytes.length >= PNG_SIGNATURE.length && PNG_SIGNATURE.every((b, i) => bytes[i] === b);
 }
 
 function invalid(message: string): WyonError {
@@ -450,7 +459,8 @@ export class ProjectService implements ProjectOps {
 
   listSheets(): Promise<SheetSummary[]> {
     return this.serial(async () => {
-      const sheets = await loadFolder(this.store, SHEETS_DIR, parseSheetFile, []);
+      const loaded = await loadFolder(this.store, SHEETS_DIR, parseSheetFile, []);
+      const sheets = await Promise.all(loaded.map(async ({ path, value }) => ({ path, value: await this.withLiveAvatar(value) })));
       return sortByTitle(
         sheets.map(({ path, value }) => ({ id: value.id, type: value.type, title: value.title, ...(value.status === undefined ? {} : { status: value.status }), tags: value.tags, ...(value.avatar === undefined ? {} : { avatar: value.avatar }), path })),
       );
@@ -458,7 +468,15 @@ export class ProjectService implements ProjectOps {
   }
 
   getSheet(id: string): Promise<Sheet> {
-    return this.serial(async () => (await this.find<Sheet>('sheet', id)).value);
+    return this.serial(async () => this.withLiveAvatar((await this.find<Sheet>('sheet', id)).value));
+  }
+
+  /** Drops an image avatar whose file no longer exists, without writing anything. */
+  private async withLiveAvatar(sheet: Sheet): Promise<Sheet> {
+    if (sheet.avatar === undefined || !('image' in sheet.avatar)) return sheet;
+    if (await this.store.exists(sheet.avatar.image)) return sheet;
+    const { avatar: _gone, ...rest } = sheet;
+    return rest;
   }
 
   createSheet(input: CreateSheetInput): Promise<Sheet> {
@@ -545,7 +563,7 @@ export class ProjectService implements ProjectOps {
   updateSheet(id: string, patch: SheetPatch): Promise<Sheet> {
     return this.serial(async () => {
       const { path, value } = await this.find<Sheet>('sheet', id);
-      let sheet = value;
+      let sheet = await this.withLiveAvatar(value);
       if (patch.type !== undefined) {
         if (!isSheetType(patch.type)) throw invalid(`unknown sheet type: ${String(patch.type)}`);
         sheet = { ...sheet, type: patch.type };
@@ -562,10 +580,51 @@ export class ProjectService implements ProjectOps {
     });
   }
 
+  setSheetAvatar(id: string, avatar: SheetAvatarInput | null): Promise<Sheet> {
+    return this.serial(async () => {
+      const { path, value } = await this.find<Sheet>('sheet', id);
+      const imagePath = avatarImagePath(id);
+      const { avatar: _previous, ...bare } = value;
+      let sheet: Sheet = bare;
+      if (avatar === null) {
+        await this.removeAvatarImage(imagePath);
+      } else if (typeof avatar !== 'object' || ('color' in avatar) === ('image' in avatar)) {
+        throw invalid('avatar: expected { color } or { image }');
+      } else if ('color' in avatar) {
+        if (typeof avatar.color !== 'string' || !AVATAR_COLOR.test(avatar.color)) throw invalid('avatar color: expected #rrggbb');
+        await this.removeAvatarImage(imagePath);
+        sheet = { ...bare, avatar: { color: avatar.color } };
+      } else {
+        const bytes = avatar.image;
+        if (!(bytes instanceof Uint8Array) || !isPng(bytes)) throw invalid('avatar image: expected a PNG');
+        if (bytes.length > AVATAR_MAX_BYTES) throw invalid(`avatar image: ${bytes.length} bytes, at most ${AVATAR_MAX_BYTES}`);
+        // File first, front matter second: a stop in between leaves a harmless orphan, never a dangling reference.
+        await this.store.writeBytes(imagePath, bytes);
+        sheet = { ...bare, avatar: { image: imagePath } };
+      }
+      await this.saveSheet(path, sheet);
+      return sheet;
+    });
+  }
+
+  getSheetAvatarImage(id: string): Promise<Uint8Array | null> {
+    return this.serial(async () => {
+      const { value } = await this.find<Sheet>('sheet', id);
+      const sheet = await this.withLiveAvatar(value);
+      if (sheet.avatar === undefined || !('image' in sheet.avatar)) return null;
+      return this.store.readBytes(sheet.avatar.image);
+    });
+  }
+
+  private async removeAvatarImage(path: string): Promise<void> {
+    if (await this.store.exists(path)) await this.store.remove(path);
+  }
+
   deleteSheet(id: string): Promise<void> {
     return this.serial(async () => {
       const { path } = await this.find<Sheet>('sheet', id);
       await this.store.remove(path);
+      await this.removeAvatarImage(avatarImagePath(id));
       this.paths.sheet.delete(id);
       await this.stripReferences(id);
     });

@@ -268,6 +268,117 @@ describe('sheets', () => {
   });
 });
 
+describe('sheet avatar', () => {
+  const png = (extra = 8) => new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...Array.from({ length: extra }, (_, i) => i)]);
+
+  async function withSheet() {
+    const ctx = await newProject();
+    await ctx.service.createSheet({ type: 'character', title: 'Robert' });
+    return ctx;
+  }
+
+  it('sets a color, exposes it in the summary and the sheet', async () => {
+    const { store, service } = await withSheet();
+    const sheet = await service.setSheetAvatar('p1', { color: '#1c7ed6' });
+    expect(sheet.avatar).toEqual({ color: '#1c7ed6' });
+    expect(frontOf(store.files.get('fiches/robert.md')!)['avatar']).toEqual({ color: '#1c7ed6' });
+    expect((await service.listSheets())[0].avatar).toEqual({ color: '#1c7ed6' });
+    expect((await service.getSheet('p1')).avatar).toEqual({ color: '#1c7ed6' });
+    expect(await service.getSheetAvatarImage('p1')).toBeNull();
+  });
+
+  it('refuses a malformed color or input', async () => {
+    const { service } = await withSheet();
+    for (const color of ['red', '#ABCDEF', '#abc', '#1c7ed6ff', '']) {
+      await expect(service.setSheetAvatar('p1', { color })).rejects.toMatchObject({ code: 'invalid' });
+    }
+    // @ts-expect-error runtime guard for data coming through IPC
+    await expect(service.setSheetAvatar('p1', {})).rejects.toMatchObject({ code: 'invalid' });
+    // @ts-expect-error runtime guard for data coming through IPC
+    await expect(service.setSheetAvatar('p1', { color: '#1c7ed6', image: png() })).rejects.toMatchObject({ code: 'invalid' });
+    await expect(service.setSheetAvatar('nope', { color: '#1c7ed6' })).rejects.toMatchObject({ code: 'not-found' });
+    expect((await service.getSheet('p1')).avatar).toBeUndefined();
+  });
+
+  it('stores an image under avatars/<id>.png and reads it back', async () => {
+    const { store, service } = await withSheet();
+    const bytes = png();
+    const sheet = await service.setSheetAvatar('p1', { image: bytes });
+    expect(sheet.avatar).toEqual({ image: 'avatars/p1.png' });
+    expect(frontOf(store.files.get('fiches/robert.md')!)['avatar']).toEqual({ image: 'avatars/p1.png' });
+    expect(await store.readBytes('avatars/p1.png')).toEqual(bytes);
+    expect(await service.getSheetAvatarImage('p1')).toEqual(bytes);
+    expect((await service.listSheets())[0].avatar).toEqual({ image: 'avatars/p1.png' });
+  });
+
+  it('replaces an image by a new one, and an image by a color (the file goes)', async () => {
+    const { store, service } = await withSheet();
+    await service.setSheetAvatar('p1', { image: png(4) });
+    const next = png(12);
+    await service.setSheetAvatar('p1', { image: next });
+    expect(await service.getSheetAvatarImage('p1')).toEqual(next);
+    const colored = await service.setSheetAvatar('p1', { color: '#e8590c' });
+    expect(colored.avatar).toEqual({ color: '#e8590c' });
+    expect(await store.exists('avatars/p1.png')).toBe(false);
+    expect(await service.getSheetAvatarImage('p1')).toBeNull();
+  });
+
+  it('removes the avatar with null: key and file', async () => {
+    const { store, service } = await withSheet();
+    await service.setSheetAvatar('p1', { image: png() });
+    const sheet = await service.setSheetAvatar('p1', null);
+    expect(sheet.avatar).toBeUndefined();
+    expect(frontOf(store.files.get('fiches/robert.md')!)).not.toHaveProperty('avatar');
+    expect(await store.exists('avatars/p1.png')).toBe(false);
+    await expect(service.setSheetAvatar('p1', null)).resolves.toMatchObject({ id: 'p1' });
+    await service.setSheetAvatar('p1', { color: '#1c7ed6' });
+    expect((await service.setSheetAvatar('p1', null)).avatar).toBeUndefined();
+  });
+
+  it('refuses an image that is not a PNG or is too big, and changes nothing', async () => {
+    const { store, service } = await withSheet();
+    await service.setSheetAvatar('p1', { color: '#1c7ed6' });
+    await expect(service.setSheetAvatar('p1', { image: new Uint8Array([1, 2, 3]) })).rejects.toMatchObject({ code: 'invalid' });
+    await expect(service.setSheetAvatar('p1', { image: new Uint8Array(0) })).rejects.toMatchObject({ code: 'invalid' });
+    const big = png(64 * 1024 - 8 + 1);
+    expect(big.length).toBe(64 * 1024 + 1);
+    await expect(service.setSheetAvatar('p1', { image: big })).rejects.toMatchObject({ code: 'invalid' });
+    expect(await store.exists('avatars/p1.png')).toBe(false);
+    expect((await service.getSheet('p1')).avatar).toEqual({ color: '#1c7ed6' });
+    const max = png(64 * 1024 - 8);
+    await expect(service.setSheetAvatar('p1', { image: max })).resolves.toMatchObject({ avatar: { image: 'avatars/p1.png' } });
+  });
+
+  it('deleting a sheet deletes its image too', async () => {
+    const { store, service } = await withSheet();
+    await service.setSheetAvatar('p1', { image: png() });
+    await service.deleteSheet('p1');
+    expect(await store.exists('avatars/p1.png')).toBe(false);
+    await service.createSheet({ type: 'idea', title: 'Other' });
+    await expect(service.deleteSheet('p2')).resolves.toBeUndefined();
+  });
+
+  it('reads a missing image file as the default avatar, without writing', async () => {
+    const { store, service } = await withSheet();
+    await service.setSheetAvatar('p1', { image: png() });
+    await store.remove('avatars/p1.png');
+    const before = store.files.get('fiches/robert.md');
+    expect((await service.listSheets())[0].avatar).toBeUndefined();
+    expect((await service.getSheet('p1')).avatar).toBeUndefined();
+    expect(await service.getSheetAvatarImage('p1')).toBeNull();
+    expect(store.files.get('fiches/robert.md')).toBe(before);
+    // the key goes away at the next save
+    await service.updateSheet('p1', { title: 'Bob' });
+    expect(frontOf(store.files.get('fiches/robert.md')!)).not.toHaveProperty('avatar');
+  });
+
+  it('keeps the avatar when the sheet is edited otherwise', async () => {
+    const { service } = await withSheet();
+    await service.setSheetAvatar('p1', { color: '#1c7ed6' });
+    expect((await service.updateSheet('p1', { title: 'Bob' })).avatar).toEqual({ color: '#1c7ed6' });
+  });
+});
+
 describe('links between sheets (T16)', () => {
   async function twoSheets() {
     const ctx = await newProject();
