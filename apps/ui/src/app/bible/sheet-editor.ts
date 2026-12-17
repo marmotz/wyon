@@ -104,6 +104,9 @@ const AUTOSAVE_MS = 1500;
                 <option [value]="s.id" [selected]="status() === s.id">{{ s.label }}</option>
               }
             </select>
+            @if (status()) {
+              <span class="chip status" [attr.data-color]="statusStore.color(status())" data-testid="status-chip">{{ statusStore.label(status()) }}</span>
+            }
           </label>
           <div class="field">
             <span>{{ 'sheet.tags' | transloco }}</span>
@@ -185,7 +188,7 @@ export class SheetEditor {
   protected readonly panel = inject(SheetPanelService);
   private readonly lastSheet = inject(LastSheet);
   private readonly project = inject(ProjectState);
-  private readonly statusStore = inject(StatusStore);
+  protected readonly statusStore = inject(StatusStore);
   private readonly registry = inject(CommandRegistry);
   private readonly transloco = inject(TranslocoService);
   private readonly router = inject(Router);

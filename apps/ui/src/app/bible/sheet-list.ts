@@ -102,7 +102,11 @@ const TEXT_ICON = 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4';
                 <wyon-sheet-avatar [sheet]="sheet" />
                 <span class="row-text">
                   <a [routerLink]="['/bible/sheets', sheet.id]" routerLinkActive="active">{{ sheet.title || ('sheet.untitled' | transloco) }}</a>
-                  <span class="muted small">{{ subtitle(sheet) }}</span>
+                  @if (sheet.status) {
+                    <span class="chip status small" [attr.data-color]="statusStore.color(sheet.status)" data-testid="row-status">{{ subtitle(sheet) }}</span>
+                  } @else {
+                    <span class="muted small">{{ subtitle(sheet) }}</span>
+                  }
                 </span>
               </li>
             }
@@ -118,7 +122,7 @@ const TEXT_ICON = 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4';
 export class SheetList {
   protected readonly store = inject(BibleStore);
   protected readonly collapsedTypes = inject(CollapsedTypes);
-  private readonly statusStore = inject(StatusStore);
+  protected readonly statusStore = inject(StatusStore);
   private readonly transloco = inject(TranslocoService);
   private readonly router = inject(Router);
   private readonly filters = inject(SheetFilters);

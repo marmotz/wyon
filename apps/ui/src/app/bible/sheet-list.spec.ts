@@ -139,6 +139,22 @@ describe('SheetList', () => {
     expect(allByTestId(el, 'sheet-count')).toHaveLength(0);
   });
 
+  it('shows the status of a row as a coloured chip, and plain text when there is none', async () => {
+    const { api } = await setupHarness({ project: true, routes });
+    const alice = (await api.listSheets()).find((s) => s.title === 'Alice Martin')!;
+    await api.updateProjectSettings({ statuses: [{ id: 'todo', color: 'orange' }, { id: 'done', name: 'Finished', color: 'blue' }] });
+    await api.updateSheet(alice.id, { status: 'done' });
+    const fixture = TestBed.createComponent(SheetList);
+    await fixture.whenStable();
+    await new Promise((r) => setTimeout(r, 15));
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const chip = byTestId(el, 'row-status');
+    expect(chip.dataset['color']).toBe('blue');
+    expect(chip.textContent).toContain('Finished');
+    expect(allByTestId(el, 'row-status')).toHaveLength(1);
+  });
+
   it('shows an icon before each type in the creation select', async () => {
     const { fixture, el } = await render();
     byTestId(el, 'new-sheet').click();

@@ -49,6 +49,7 @@ interface StatusDraft {
                 <option [value]="c" [selected]="c === s.color">{{ 'settings.status-color.' + c | transloco }}</option>
               }
             </select>
+            <span class="chip status" [attr.data-color]="s.color" data-testid="status-preview">{{ s.name || starterName(s.id) || s.id }}</span>
             <button type="button" class="btn ghost" (click)="remove(i)" data-testid="status-remove">{{ 'sheet.link-remove' | transloco }}</button>
           </li>
         }

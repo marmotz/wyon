@@ -47,6 +47,11 @@ export class StatusStore {
     return known ? this.labelOf(known) : this.transloco.translate(`status.${id}`);
   }
 
+  /** Colour id of a status; undefined for an id the project does not define (rendered neutral). */
+  color(id: string | undefined): string | undefined {
+    return id ? this.statuses().find((s) => s.id === id)?.color : undefined;
+  }
+
   private labelOf(s: ProjectStatus): string {
     return s.name ?? this.transloco.translate(`status.${s.id}`);
   }

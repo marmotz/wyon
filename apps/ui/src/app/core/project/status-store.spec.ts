@@ -39,6 +39,15 @@ describe('StatusStore', () => {
     expect(store.label('todo')).not.toBe('First draft');
   });
 
+  it('gives the colour of a known status and nothing for an unknown or missing one', async () => {
+    await setupHarness();
+    const store = TestBed.inject(StatusStore);
+    store.apply([{ id: 'x', color: 'purple' }]);
+    expect(store.color('x')).toBe('purple');
+    expect(store.color('gone')).toBeUndefined();
+    expect(store.color(undefined)).toBeUndefined();
+  });
+
   it('takes the statuses of a settings update as they are', async () => {
     await setupHarness();
     const store = TestBed.inject(StatusStore);

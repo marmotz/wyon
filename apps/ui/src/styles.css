@@ -7,6 +7,8 @@
   --radius-lg: 12px;
   --danger: #b3261e;
   --warn-bg: #fff1c9;
+  /* Progress status hues: text and background, readable in every palette (they do not depend on it). */
+  --status-orange: #8a4300; --status-orange-bg: #fde3c8; --status-green: #1f6130; --status-green-bg: #d4efd9; --status-blue: #1a4f8f; --status-blue-bg: #d6e6fb; --status-red: #9b1c1c; --status-red-bg: #fbd7d4; --status-purple: #5e2f94; --status-purple-bg: #e6dbf7; --status-teal: #0d5c5c; --status-teal-bg: #cdeeee; --status-pink: #9c2563; --status-pink-bg: #fadae9; --status-yellow: #6b5300; --status-yellow-bg: #f8ebb0; --status-brown: #5c3b22; --status-brown-bg: #ead9c8; --status-gray: #444444; --status-gray-bg: #e3e3e3;
   font-family: var(--font-ui);
   font-size: 15px;
   line-height: 1.5;
@@ -16,6 +18,7 @@
 :root[data-theme='dark'] {
   --danger: #ff8a80;
   --warn-bg: #3a2f10;
+  --status-orange: #ffc58a; --status-orange-bg: #4a2c0a; --status-green: #a6e3b3; --status-green-bg: #17381f; --status-blue: #a9cdfa; --status-blue-bg: #16304f; --status-red: #ffb4ab; --status-red-bg: #4d1c1a; --status-purple: #d4bdf5; --status-purple-bg: #35224f; --status-teal: #8fdcdc; --status-teal-bg: #0f3b3b; --status-pink: #f8b4d4; --status-pink-bg: #4d1a35; --status-yellow: #f0dd8a; --status-yellow-bg: #433806; --status-brown: #deb99a; --status-brown-bg: #3d2819; --status-gray: #cfcfcf; --status-gray-bg: #3a3a3a;
   color-scheme: dark;
 }
 /* Palettes: [light, dark] */
@@ -79,6 +82,17 @@ pre { white-space: pre-wrap; }
 .btn[aria-pressed='true'], .btn[aria-selected='true'] { background: var(--accent-soft); color: var(--accent); border-color: transparent; font-weight: 600; }
 .chip { display: inline-block; padding: 0.1rem 0.65rem; border-radius: 999px; background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); font-size: 0.78rem; }
 .chip.danger { color: var(--danger); }
+/* A status chip: neutral (no data-color) for "no status" and an unknown status; the label is always shown. */
+.chip.status[data-color='orange'] { background: var(--status-orange-bg); color: var(--status-orange); border-color: color-mix(in srgb, var(--status-orange) 35%, transparent); }
+.chip.status[data-color='green'] { background: var(--status-green-bg); color: var(--status-green); border-color: color-mix(in srgb, var(--status-green) 35%, transparent); }
+.chip.status[data-color='blue'] { background: var(--status-blue-bg); color: var(--status-blue); border-color: color-mix(in srgb, var(--status-blue) 35%, transparent); }
+.chip.status[data-color='red'] { background: var(--status-red-bg); color: var(--status-red); border-color: color-mix(in srgb, var(--status-red) 35%, transparent); }
+.chip.status[data-color='purple'] { background: var(--status-purple-bg); color: var(--status-purple); border-color: color-mix(in srgb, var(--status-purple) 35%, transparent); }
+.chip.status[data-color='teal'] { background: var(--status-teal-bg); color: var(--status-teal); border-color: color-mix(in srgb, var(--status-teal) 35%, transparent); }
+.chip.status[data-color='pink'] { background: var(--status-pink-bg); color: var(--status-pink); border-color: color-mix(in srgb, var(--status-pink) 35%, transparent); }
+.chip.status[data-color='yellow'] { background: var(--status-yellow-bg); color: var(--status-yellow); border-color: color-mix(in srgb, var(--status-yellow) 35%, transparent); }
+.chip.status[data-color='brown'] { background: var(--status-brown-bg); color: var(--status-brown); border-color: color-mix(in srgb, var(--status-brown) 35%, transparent); }
+.chip.status[data-color='gray'] { background: var(--status-gray-bg); color: var(--status-gray); border-color: color-mix(in srgb, var(--status-gray) 35%, transparent); }
 .chip.tag::before { content: '#'; }
 .chips { display: flex; flex-wrap: wrap; gap: 0.25rem; }
 .badge { min-width: 1.2rem; text-align: center; padding: 0 0.35rem; border-radius: 999px; background: var(--accent); color: var(--accent-text); font-size: 0.75rem; }

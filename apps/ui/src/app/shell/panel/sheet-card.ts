@@ -4,6 +4,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import type { Sheet } from '@wyon/core';
 import { BibleStore } from '../../bible/bible-store';
 import { filledFields } from '../../bible/field-format';
+import { StatusStore } from '../../core/project/status-store';
 import { SheetPanelService, type PanelEntry } from './sheet-panel.service';
 
 /** One sheet of the panel: header with the author's controls, then what the sheet says. Links are followable. */
@@ -41,7 +42,7 @@ import { SheetPanelService, type PanelEntry } from './sheet-panel.service';
             @if (s.status || s.tags.length) {
               <p class="small chips">
                 @if (s.status) {
-                  <span class="chip" data-testid="card-status">{{ s.status }}</span>
+                  <span class="chip status" [attr.data-color]="statusStore.color(s.status)" data-testid="card-status">{{ statusStore.label(s.status) }}</span>
                 }
                 @for (t of s.tags; track t) {
                   <span class="chip tag">{{ t }}</span>
@@ -89,6 +90,7 @@ import { SheetPanelService, type PanelEntry } from './sheet-panel.service';
 export class SheetCard {
   readonly entry = input.required<PanelEntry>();
   protected readonly panel = inject(SheetPanelService);
+  protected readonly statusStore = inject(StatusStore);
   private readonly bible = inject(BibleStore);
   protected readonly sheet = signal<Sheet | undefined>(undefined);
   protected readonly fields = computed(() => {

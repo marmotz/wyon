@@ -49,6 +49,9 @@ import { arcColor, arcLetter } from './arc-colors';
                 <option [value]="s.id" [selected]="t.status === s.id">{{ s.label }}</option>
               }
             </select>
+            @if (t.status) {
+              <span class="chip status" [attr.data-color]="statusStore.color(t.status)" data-testid="detail-status-chip">{{ statusStore.label(t.status) }}</span>
+            }
           </div>
           <div class="field">
             <label for="nd-date">{{ 'structure.date' | transloco }}</label>
@@ -96,7 +99,7 @@ import { arcColor, arcLetter } from './arc-colors';
 export class NodeDetails {
   protected readonly store = inject(StructureStore);
   private readonly router = inject(Router);
-  private readonly statusStore = inject(StatusStore);
+  protected readonly statusStore = inject(StatusStore);
 
   protected readonly arcName = signal('');
 
