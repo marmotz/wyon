@@ -12,12 +12,12 @@ function missing(error: unknown): boolean {
 }
 
 /** Writes beside the target, flushes, then renames: readers see the old or the new file, never half of one. */
-async function writeWhole(target: string, content: string): Promise<void> {
+async function writeWhole(target: string, content: string | Uint8Array): Promise<void> {
   const temp = `${target}${TEMP_MARK}${randomBytes(6).toString('hex')}`;
   try {
     const handle = await open(temp, 'wx');
     try {
-      await handle.writeFile(content, 'utf8');
+      await handle.writeFile(content);
       await handle.sync();
     } finally {
       await handle.close();
@@ -79,6 +79,29 @@ export function createFsStore(folder: string): ProjectStore {
     }
   };
 
+  /** Atomic write of text or bytes, serialised per target. */
+  const writeAt = async (path: string, content: string | Uint8Array): Promise<void> => {
+    lexical(path);
+    await mkdir(root, { recursive: true }); // the first write may be the one that creates the folder
+    const target = await inside(path);
+    if (target === root) {
+      throw new Error('cannot write to the project root');
+    }
+    await mkdir(dirname(target), { recursive: true });
+    await inside(path); // re-check now that the folders exist (a link could have been created in between)
+    const previous = writing.get(target) ?? Promise.resolve();
+    const current = previous.then(() => writeWhole(target, content));
+    const settled = current.catch(() => undefined);
+    writing.set(target, settled);
+    try {
+      await current;
+    } finally {
+      if (writing.get(target) === settled) {
+        writing.delete(target);
+      }
+    }
+  };
+
   return {
     async list(dir) {
       const path = await inside(dir);
@@ -109,27 +132,11 @@ export function createFsStore(folder: string): ProjectStore {
       }
     },
 
-    async write(path, content) {
-      lexical(path);
-      await mkdir(root, { recursive: true }); // the first write may be the one that creates the folder
-      const target = await inside(path);
-      if (target === root) {
-        throw new Error('cannot write to the project root');
-      }
-      await mkdir(dirname(target), { recursive: true });
-      await inside(path); // re-check now that the folders exist (a link could have been created in between)
-      const previous = writing.get(target) ?? Promise.resolve();
-      const current = previous.then(() => writeWhole(target, content));
-      const settled = current.catch(() => undefined);
-      writing.set(target, settled);
-      try {
-        await current;
-      } finally {
-        if (writing.get(target) === settled) {
-          writing.delete(target);
-        }
-      }
-    },
+    write: (path, content) => writeAt(path, content),
+
+    writeBytes: (path, content) => writeAt(path, content),
+
+    readBytes: async (path) => new Uint8Array(await readFile(await inside(path))),
 
     async remove(path) {
       try {

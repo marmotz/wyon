@@ -9,6 +9,16 @@ export interface Appearance {
   readonly planned?: boolean;
 }
 
+/** Custom avatar of a sheet: an initial on a colored background, or an image stored in the project. */
+export type SheetAvatar = { readonly color: string } | { readonly image: string };
+
+const AVATAR_COLOR = /^#[0-9a-f]{6}$/;
+
+/** Project path of the image avatar of a sheet. */
+export function avatarImagePath(id: string): string {
+  return `avatars/${id}.png`;
+}
+
 /** A sheet of the bible (fiche). Every field is optional (D10). */
 export interface Sheet {
   readonly id: string;
@@ -20,6 +30,8 @@ export interface Sheet {
   /** Links as written in THIS file (T16). The other side lives in the other sheet. */
   readonly links: readonly SheetLink[];
   readonly appearances: readonly Appearance[];
+  /** Custom avatar; absent means the default one. */
+  readonly avatar?: SheetAvatar;
   /** Values of the fields known for the type, as written (possibly invalid: the check reports them). */
   readonly fields: Readonly<Record<string, unknown>>;
   /** Free prose: the notes. */
@@ -57,6 +69,30 @@ function readAppearances(reader: FieldReader): Appearance[] {
   return result;
 }
 
+/** Reads `avatar` tolerantly: an invalid shape is reported and left in `rest` (so it survives a rewrite). */
+function readAvatar(reader: FieldReader, id: string): SheetAvatar | undefined {
+  const value = reader.rest['avatar'];
+  if (value === undefined || value === null) {
+    delete reader.rest['avatar'];
+    return undefined;
+  }
+  const record = typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined;
+  const keys = record ? Object.keys(record) : [];
+  if (record && keys.length === 1) {
+    const { color, image } = record;
+    if (keys[0] === 'color' && typeof color === 'string' && AVATAR_COLOR.test(color)) {
+      delete reader.rest['avatar'];
+      return { color };
+    }
+    if (keys[0] === 'image' && typeof image === 'string' && image === avatarImagePath(id)) {
+      delete reader.rest['avatar'];
+      return { image };
+    }
+  }
+  reader.issues.push({ field: 'avatar', reason: 'expected { color: "#rrggbb" } or { image: "avatars/<id>.png" }' });
+  return undefined;
+}
+
 /** Reads a sheet file. An error is returned only when nothing can be made of the file (entirely unreadable). */
 export function parseSheet(source: string): SheetParse {
   const front = readFrontMatter(source);
@@ -74,6 +110,7 @@ export function parseSheet(source: string): SheetParse {
   const tags = reader.stringList('tags');
   const links = reader.links('links');
   const appearances = readAppearances(reader);
+  const avatar = readAvatar(reader, id);
   const fields: Record<string, unknown> = {};
   if (isSheetType(type)) {
     for (const def of fieldDefs(type)) {
@@ -93,6 +130,7 @@ export function parseSheet(source: string): SheetParse {
       tags,
       links,
       appearances,
+      ...(avatar === undefined ? {} : { avatar }),
       fields,
       body: front.body,
       extra: reader.rest,
@@ -112,6 +150,7 @@ export function serializeSheet(sheet: Sheet): string {
     tags: listData(sheet.tags),
     links: linkData(sheet.links),
     appearances: sheet.appearances.length === 0 ? undefined : sheet.appearances.map((a) => (a.planned ? { text: a.text, planned: true } : { text: a.text })),
+    avatar: sheet.avatar === undefined ? undefined : 'color' in sheet.avatar ? { color: sheet.avatar.color } : { image: sheet.avatar.image },
   };
   for (const name of known) {
     if (sheet.fields[name] !== undefined) {

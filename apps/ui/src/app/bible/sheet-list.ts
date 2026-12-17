@@ -7,6 +7,7 @@ import { SHEET_TYPES, type SheetSummary, type SheetType } from '@wyon/core';
 import { AppSettingsService } from '../core/settings/app-settings.service';
 import { BibleStore } from './bible-store';
 import { CollapsedTypes } from './collapsed-types';
+import { SheetAvatar } from './sheet-avatar';
 import { SheetFilters } from './sheet-filters';
 import { MultiSelect, type MultiSelectOption } from './multi-select';
 import { TypeSelect } from './type-select';
@@ -28,7 +29,7 @@ const TEXT_ICON = 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4';
 /** Bible: every sheet, filtered by type, text, status and tag. Opening a row goes to its editor. */
 @Component({
   selector: 'wyon-sheet-list',
-  imports: [RouterLink, RouterLinkActive, TranslocoPipe, MultiSelect, TypeSelect],
+  imports: [RouterLink, RouterLinkActive, TranslocoPipe, MultiSelect, SheetAvatar, TypeSelect],
   template: `
     <section class="sheet-list" data-testid="sheet-list">
       <div class="list-head">
@@ -98,7 +99,7 @@ const TEXT_ICON = 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4';
           <ul class="plain rows" [id]="'group-' + group.type">
             @for (sheet of sheets; track sheet.id) {
               <li class="sheet-row" data-testid="sheet-row">
-                <span class="avatar" aria-hidden="true">{{ initial(sheet.title) }}</span>
+                <wyon-sheet-avatar [sheet]="sheet" />
                 <span class="row-text">
                   <a [routerLink]="['/bible/sheets', sheet.id]" routerLinkActive="active">{{ sheet.title || ('sheet.untitled' | transloco) }}</a>
                   <span class="muted small">{{ subtitle(sheet) }}</span>
@@ -252,10 +253,6 @@ export class SheetList {
 
   protected typeOf(event: Event): SheetType {
     return this.text(event) as SheetType;
-  }
-
-  protected initial(title: string): string {
-    return title.trim().charAt(0).toUpperCase() || '?';
   }
 
   /** Second line of a row: the status, else the tags, else the type. */

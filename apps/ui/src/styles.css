@@ -381,7 +381,8 @@ wyon-multi-select .type-select-list { left: auto; min-width: 100%; width: max-co
 .sheet-row { position: relative; display: flex; align-items: center; gap: 0.7rem; padding: 0.45rem 0.5rem; border-radius: var(--radius); border-bottom: 0; }
 .sheet-row:hover { background: var(--surface-2); }
 .sheet-row:has(a.active) { background: var(--surface); box-shadow: var(--shadow); }
-.sheet-row .avatar { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; flex: none; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.sheet-row wyon-sheet-avatar { display: flex; flex: none; }
+.sheet-row .avatar { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; flex: none; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700; object-fit: cover; }
 .sheet-row .row-text { display: flex; flex-direction: column; min-width: 0; }
 .sheet-row .row-text > .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sheet-row a { font-weight: 600; text-decoration: none; color: var(--text); }
@@ -510,3 +511,10 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); box-sha
   select option:checked { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
   select option::checkmark { display: none; }
 }
+.avatar-edit { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin: 0.4rem 0 1.2rem; }
+.avatar-edit wyon-sheet-avatar { display: flex; flex: none; }
+.avatar-edit .avatar { display: grid; place-items: center; width: 3rem; height: 3rem; flex: none; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 1.2rem; object-fit: cover; }
+.avatar-edit .swatches { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.swatch { width: 1.4rem; height: 1.4rem; padding: 0; border-radius: 50%; border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--border); cursor: pointer; }
+.swatch.default { background: var(--accent-soft); }
+.swatch.selected { box-shadow: 0 0 0 2px var(--text); }

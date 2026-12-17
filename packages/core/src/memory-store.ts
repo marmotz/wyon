@@ -5,7 +5,9 @@ import type { ProjectStore } from './ports';
 export interface MemoryStore extends ProjectStore {
   /** Current files, by normalised path. */
   readonly files: Map<string, string>;
-  /** Every path passed to `write`, in order. */
+  /** Current binary files, by normalised path. A path lives in `files` or in `binaries`, never both. */
+  readonly binaries: Map<string, Uint8Array>;
+  /** Every path passed to `write` or `writeBytes`, in order. */
   readonly writes: string[];
   /** Every path passed to `remove` that existed, in order. */
   readonly removals: string[];
@@ -18,11 +20,13 @@ export function createMemoryStore(initial: Readonly<Record<string, string>> = {}
   for (const [path, content] of Object.entries(initial)) {
     files.set(normalizeProjectPath(path), content);
   }
+  const binaries = new Map<string, Uint8Array>();
   const writes: string[] = [];
   const removals: string[] = [];
   let failing: ((path: string) => boolean) | null = null;
   return {
     files,
+    binaries,
     writes,
     removals,
     failWritesWhen(predicate) {
@@ -30,7 +34,7 @@ export function createMemoryStore(initial: Readonly<Record<string, string>> = {}
     },
     async list(dir) {
       const base = normalizeProjectPath(dir);
-      return [...files.keys()]
+      return [...files.keys(), ...binaries.keys()]
         .filter((path) => dirname(path) === base)
         .map((path) => path.slice(base === '' ? 0 : base.length + 1))
         .sort();
@@ -43,7 +47,8 @@ export function createMemoryStore(initial: Readonly<Record<string, string>> = {}
       return content;
     },
     async exists(path) {
-      return files.has(normalizeProjectPath(path));
+      const normalized = normalizeProjectPath(path);
+      return files.has(normalized) || binaries.has(normalized);
     },
     async write(path, content) {
       const normalized = normalizeProjectPath(path);
@@ -53,12 +58,32 @@ export function createMemoryStore(initial: Readonly<Record<string, string>> = {}
       if (failing?.(normalized)) {
         throw new Error(`write failed: ${normalized}`);
       }
+      binaries.delete(normalized);
       files.set(normalized, content);
+      writes.push(normalized);
+    },
+    async readBytes(path) {
+      const content = binaries.get(normalizeProjectPath(path));
+      if (content === undefined) {
+        throw new Error(`file not found: ${path}`);
+      }
+      return content.slice();
+    },
+    async writeBytes(path, content) {
+      const normalized = normalizeProjectPath(path);
+      if (normalized === '') {
+        throw new Error('cannot write to the project root');
+      }
+      if (failing?.(normalized)) {
+        throw new Error(`write failed: ${normalized}`);
+      }
+      files.delete(normalized);
+      binaries.set(normalized, content.slice());
       writes.push(normalized);
     },
     async remove(path) {
       const normalized = normalizeProjectPath(path);
-      if (files.delete(normalized)) {
+      if (files.delete(normalized) || binaries.delete(normalized)) {
         removals.push(normalized);
       }
     },

@@ -49,4 +49,37 @@ describe('memory store (the test side of the ProjectStore port)', () => {
     await store.write('b.md', '2');
     expect(store.writes).toEqual(['a.md', 'b.md']);
   });
+
+  it('writes, reads, lists, replaces and removes binary files', async () => {
+    const store = createMemoryStore({ 'fiches/a.md': 'A' });
+    const bytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 255]);
+    await store.writeBytes('avatars/x.png', bytes);
+    expect(await store.readBytes('avatars/x.png')).toEqual(bytes);
+    expect(await store.exists('avatars/x.png')).toBe(true);
+    expect(await store.list('avatars')).toEqual(['x.png']);
+    // the store keeps its own copy: mutating the input or the result changes nothing
+    bytes[0] = 0;
+    expect((await store.readBytes('avatars/x.png'))[0]).toBe(0x89);
+    await store.writeBytes('avatars/x.png', new Uint8Array([1]));
+    expect(await store.readBytes('avatars/x.png')).toEqual(new Uint8Array([1]));
+    await store.remove('avatars/x.png');
+    expect(await store.exists('avatars/x.png')).toBe(false);
+    expect(store.removals).toEqual(['avatars/x.png']);
+    await expect(store.readBytes('avatars/x.png')).rejects.toThrow(/not found/);
+  });
+
+  it('keeps a path either text or binary, and applies the path and failure rules to bytes too', async () => {
+    const store = createMemoryStore();
+    await store.write('a', 'text');
+    await store.writeBytes('a', new Uint8Array([1]));
+    expect(store.files.has('a')).toBe(false);
+    await store.write('a', 'text again');
+    expect(store.binaries.has('a')).toBe(false);
+    await expect(store.readBytes('../x')).rejects.toThrow(/leaves the project folder/);
+    await expect(store.writeBytes('/abs', new Uint8Array())).rejects.toThrow(/leaves the project folder/);
+    await expect(store.writeBytes('', new Uint8Array())).rejects.toThrow(/root/);
+    store.failWritesWhen((p) => p === 'b');
+    await expect(store.writeBytes('b', new Uint8Array())).rejects.toThrow(/write failed/);
+    expect(await store.exists('b')).toBe(false);
+  });
 });

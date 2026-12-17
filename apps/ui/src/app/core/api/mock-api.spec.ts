@@ -21,6 +21,21 @@ describe('createMockApi', () => {
     expect(await api.inboxCount()).toBe(1);
   });
 
+  it('keeps sheet avatars in memory: a color, an image read back, then removal', async () => {
+    const api = createMockApi();
+    await api.openProject();
+    const [sheet] = await api.listSheets();
+    const bytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 7]);
+    expect((await api.setSheetAvatar(sheet!.id, { color: '#d6336c' })).avatar).toEqual({ color: '#d6336c' });
+    expect(await api.getSheetAvatarImage(sheet!.id)).toBeNull();
+    expect((await api.setSheetAvatar(sheet!.id, { image: bytes })).avatar).toEqual({ image: `avatars/${sheet!.id}.png` });
+    expect(await api.getSheetAvatarImage(sheet!.id)).toEqual(bytes);
+    expect((await api.listSheets()).find((s) => s.id === sheet!.id)?.avatar).toEqual({ image: `avatars/${sheet!.id}.png` });
+    await api.setSheetAvatar(sheet!.id, null);
+    expect(await api.getSheetAvatarImage(sheet!.id)).toBeNull();
+    expect((await api.getSheet(sheet!.id)).avatar).toBeUndefined();
+  });
+
   it('can start without demo data', async () => {
     const api = createMockApi({ seed: false });
     await api.openProject();

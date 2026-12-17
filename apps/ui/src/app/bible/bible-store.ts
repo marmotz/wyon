@@ -1,5 +1,5 @@
 import { Service, computed, effect, inject, signal, untracked } from '@angular/core';
-import type { CreateSheetInput, LinkLabels, Sheet, SheetPatch, SheetSummary, TextSummary } from '@wyon/core';
+import type { CreateSheetInput, LinkLabels, Sheet, SheetAvatarInput, SheetPatch, SheetSummary, TextSummary } from '@wyon/core';
 import { WYON_API } from '../core/api/wyon-api';
 import { ProjectState } from '../core/project/project-state';
 import { Notifier } from '../core/util/notifier';
@@ -30,6 +30,10 @@ export class BibleStore {
   readonly texts = signal<readonly TextSummary[]>([]);
   readonly details = signal<Readonly<Record<string, Sheet>>>({});
   readonly loaded = signal(false);
+  /** `blob:` URLs of the avatar images, by sheet id. Filled on demand by {@link ensureAvatar}. */
+  readonly avatarUrls = signal<Readonly<Record<string, string>>>({});
+  /** Sheets whose image is being read; the token tells a stale read from the current one. */
+  private readonly avatarReads = new Map<string, symbol>();
 
   readonly byId = computed(() => new Map(this.sheets().map((s) => [s.id, s])));
 
@@ -64,6 +68,7 @@ export class BibleStore {
         this.texts.set([]);
         this.details.set({});
         this.loaded.set(false);
+        this.revokeAvatars();
       });
     });
   }
@@ -125,12 +130,58 @@ export class BibleStore {
       return true;
     });
     if (done) {
+      this.revokeAvatars([id]);
       // Every reference to the sheet was removed from the other files: reload what we know.
       const loadedAll = Object.keys(this.details()).length > 1;
       await this.load(loadedAll);
       this.project.touch();
     }
     return done ?? false;
+  }
+
+  /** Sets, replaces or removes (`null`) the avatar of a sheet. Applied at once, outside any draft. */
+  async setAvatar(id: string, avatar: SheetAvatarInput | null): Promise<Sheet | undefined> {
+    const sheet = await this.notifier.attempt(() => this.api.setSheetAvatar(id, avatar));
+    if (sheet) {
+      this.revokeAvatars([id]);
+      this.details.update((d) => ({ ...d, [id]: sheet }));
+      await this.refreshList();
+    }
+    return sheet;
+  }
+
+  /** Reads the image of a sheet's avatar once and keeps its `blob:` URL in {@link avatarUrls}. */
+  async ensureAvatar(id: string): Promise<void> {
+    if (this.avatarUrls()[id] !== undefined || this.avatarReads.has(id)) {
+      return;
+    }
+    const token = Symbol(id);
+    this.avatarReads.set(id, token);
+    const bytes = await this.notifier.attempt(() => this.api.getSheetAvatarImage(id));
+    if (this.avatarReads.get(id) !== token) {
+      return; // replaced, deleted or the project closed while reading
+    }
+    this.avatarReads.delete(id);
+    if (bytes) {
+      const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'image/png' }));
+      this.avatarUrls.update((urls) => ({ ...urls, [id]: url }));
+    }
+  }
+
+  /** Revokes the cached image URLs of the given sheets, or of every sheet. */
+  private revokeAvatars(ids?: readonly string[]): void {
+    const urls = this.avatarUrls();
+    const targets = ids ?? [...new Set([...Object.keys(urls), ...this.avatarReads.keys()])];
+    const kept = { ...urls };
+    for (const id of targets) {
+      this.avatarReads.delete(id);
+      const url = kept[id];
+      if (url !== undefined) {
+        URL.revokeObjectURL(url);
+        delete kept[id];
+      }
+    }
+    this.avatarUrls.set(kept);
   }
 
   async link(a: string, b: string, labels?: LinkLabels): Promise<boolean> {

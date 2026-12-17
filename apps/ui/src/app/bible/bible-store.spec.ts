@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProjectState } from '../core/project/project-state';
 import { setupHarness } from '../../testing/harness';
+import { stubObjectUrls } from '../../testing/object-urls';
 import { BibleStore, linkKey } from './bible-store';
 
 describe('BibleStore', () => {
@@ -76,5 +77,67 @@ describe('BibleStore', () => {
     TestBed.tick();
     expect(store.sheets()).toEqual([]);
     expect(store.loaded()).toBe(false);
+  });
+
+  describe('avatars', () => {
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+    beforeEach(() => stubObjectUrls());
+    afterEach(() => vi.restoreAllMocks());
+
+    it('sets a color or an image, keeping the list and the sheet in sync', async () => {
+      await setupHarness({ project: true });
+      const store = TestBed.inject(BibleStore);
+      await store.load();
+      const id = store.sheets()[0]!.id;
+      const colored = await store.setAvatar(id, { color: '#1c7ed6' });
+      expect(colored?.avatar).toEqual({ color: '#1c7ed6' });
+      expect(store.byId().get(id)?.avatar).toEqual({ color: '#1c7ed6' });
+      expect((await store.detail(id))?.avatar).toEqual({ color: '#1c7ed6' });
+      await store.setAvatar(id, { image: png });
+      expect(store.byId().get(id)?.avatar).toEqual({ image: `avatars/${id}.png` });
+      await store.setAvatar(id, null);
+      expect(store.byId().get(id)?.avatar).toBeUndefined();
+    });
+
+    it('reads an image once, then revokes its URL when the image is replaced or removed', async () => {
+      const { api } = await setupHarness({ project: true });
+      const store = TestBed.inject(BibleStore);
+      await store.load();
+      const id = store.sheets()[0]!.id;
+      await store.setAvatar(id, { image: png });
+      const read = vi.spyOn(api, 'getSheetAvatarImage');
+      const revoke = vi.spyOn(URL, 'revokeObjectURL');
+      await Promise.all([store.ensureAvatar(id), store.ensureAvatar(id)]);
+      await store.ensureAvatar(id);
+      expect(read).toHaveBeenCalledTimes(1);
+      const first = store.avatarUrls()[id]!;
+      expect(first).toMatch(/^blob:/);
+      await store.setAvatar(id, { image: new Uint8Array([...png, 9]) });
+      expect(revoke).toHaveBeenCalledWith(first);
+      expect(store.avatarUrls()[id]).toBeUndefined();
+      await store.ensureAvatar(id);
+      const second = store.avatarUrls()[id]!;
+      expect(second).not.toBe(first);
+      await store.setAvatar(id, null);
+      expect(revoke).toHaveBeenCalledWith(second);
+      expect(store.avatarUrls()).toEqual({});
+    });
+
+    it('revokes every URL when the project closes, and none is kept for a sheet without image', async () => {
+      const { api } = await setupHarness({ project: true });
+      const store = TestBed.inject(BibleStore);
+      await store.load();
+      const [withImage, plain] = store.sheets();
+      await store.setAvatar(withImage!.id, { image: png });
+      await store.ensureAvatar(withImage!.id);
+      await store.ensureAvatar(plain!.id);
+      expect(Object.keys(store.avatarUrls())).toEqual([withImage!.id]);
+      const revoke = vi.spyOn(URL, 'revokeObjectURL');
+      await api.closeProject();
+      await TestBed.inject(ProjectState).close();
+      TestBed.tick();
+      expect(revoke).toHaveBeenCalledTimes(1);
+      expect(store.avatarUrls()).toEqual({});
+    });
   });
 });

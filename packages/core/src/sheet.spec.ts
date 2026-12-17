@@ -107,6 +107,43 @@ describe('serializeSheet (deterministic writing, T40)', () => {
     expect(out.endsWith('---\nBody\n')).toBe(true);
   });
 
+  describe('avatar', () => {
+    const withAvatar = (avatar: string): string => `---\nid: marie\ntype: character\n${avatar}\nrole: lead\n---\n`;
+
+    it('reads a color and an image avatar and writes them back between appearances and the fields', () => {
+      const color = read(withAvatar('avatar: { color: "#1c7ed6" }'));
+      expect(color.avatar).toEqual({ color: '#1c7ed6' });
+      expect(color.readIssues).toEqual([]);
+      expect(color.extra).toEqual({});
+      const image = read(withAvatar('avatar: { image: avatars/marie.png }'));
+      expect(image.avatar).toEqual({ image: 'avatars/marie.png' });
+      const out = serializeSheet(read('---\nid: marie\ntype: character\nappearances: [t1]\navatar: { color: "#1c7ed6" }\nrole: lead\n---\n'));
+      expect(out.indexOf('appearances')).toBeLessThan(out.indexOf('avatar'));
+      expect(out.indexOf('avatar')).toBeLessThan(out.indexOf('role'));
+      expect(read(out).avatar).toEqual({ color: '#1c7ed6' });
+    });
+
+    it.each([
+      ['a bad shape', 'avatar: red'],
+      ['a color that is not #rrggbb', 'avatar: { color: "#ABCDEF" }'],
+      ['both keys', 'avatar: { color: "#1c7ed6", image: avatars/marie.png }'],
+      ['an image path of another sheet', 'avatar: { image: avatars/paul.png }'],
+      ['an image path outside avatars/', 'avatar: { image: ../marie.png }'],
+    ])('ignores %s, reports it and keeps the value in extra', (_name, line) => {
+      const sheet = read(withAvatar(line));
+      expect(sheet.avatar).toBeUndefined();
+      expect(sheet.readIssues.map((i) => i.field)).toEqual(['avatar']);
+      expect(sheet.extra).toHaveProperty('avatar');
+      expect(readFrontMatterData(serializeSheet(sheet))).toHaveProperty('avatar');
+    });
+
+    it('keeps the exact same bytes for a sheet without avatar (T40)', () => {
+      const source = serializeSheet(read('---\nid: a\ntype: place\nplaceType: city\n---\nBody\n'));
+      expect(source).not.toContain('avatar');
+      expect(serializeSheet(read(source))).toBe(source);
+    });
+  });
+
   it('leaves the body untouched (CRLF, spaces)', () => {
     const out = serializeSheet(read('---\nid: a\n---\r\nline 1\r\n  line 2 \r\n'));
     expect(out.endsWith('line 1\r\n  line 2 \r\n')).toBe(true);

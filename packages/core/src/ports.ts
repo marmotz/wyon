@@ -16,6 +16,10 @@ export interface ProjectStore {
    * sees either the old content or the new one, never a mix.
    */
   write(path: string, content: string): Promise<void>;
+  /** Content of a binary file. Rejects when the file does not exist. */
+  readBytes(path: string): Promise<Uint8Array>;
+  /** Same guarantees as `write` (atomic, creates missing folders), for binary content. */
+  writeBytes(path: string, content: Uint8Array): Promise<void>;
   /** Deletes a file. Removing a file that does not exist is not an error. */
   remove(path: string): Promise<void>;
 }
