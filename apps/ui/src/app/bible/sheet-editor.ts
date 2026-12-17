@@ -15,7 +15,9 @@ import {
 } from '@wyon/core';
 import { CommandRegistry } from '../core/commands/command-registry';
 import { ProjectState } from '../core/project/project-state';
-import { StatusStore } from '../core/project/status-store';
+import type { ChoiceOption } from '../shared/choice-select';
+import { ColorSelect } from '../shared/color-select';
+import { StatusSelect } from '../shared/status-select';
 import { Notifier } from '../core/util/notifier';
 import { ARC_COLORS } from '../structure/arc-colors';
 import { LastSheet } from './last-sheet';
@@ -34,9 +36,12 @@ import { TagsInput } from './tags-input';
  */
 const AUTOSAVE_MS = 1500;
 
+/** Choice that stands for the default avatar (no colour set, no image). */
+const AVATAR_DEFAULT = 'default';
+
 @Component({
   selector: 'wyon-sheet-editor',
-  imports: [RouterLink, TranslocoPipe, FieldEditor, LinksEditor, SheetAvatar, TagsInput],
+  imports: [RouterLink, TranslocoPipe, FieldEditor, LinksEditor, SheetAvatar, TagsInput, StatusSelect, ColorSelect],
   template: `
     <section class="sheet-detail" data-testid="sheet-editor" (focusout)="flush()">
       @if (original(); as sheet) {
@@ -73,13 +78,8 @@ const AUTOSAVE_MS = 1500;
 
         <div class="avatar-edit" role="group" [attr.aria-label]="'sheet.avatar' | transloco" data-testid="avatar-editor">
           <wyon-sheet-avatar [sheet]="avatarSheet()" />
-          <div class="swatches">
-            <button type="button" class="swatch default" [class.selected]="avatarColor() === null" [attr.aria-pressed]="avatarColor() === null" [title]="'sheet.avatar-default' | transloco" [attr.aria-label]="'sheet.avatar-default' | transloco" (click)="clearAvatar()" data-testid="avatar-default"></button>
-            @for (color of colors; track color) {
-              <button type="button" class="swatch" [style.background]="color" [class.selected]="avatarColor() === color" [attr.aria-pressed]="avatarColor() === color" [title]="'sheet.avatar-color' | transloco: { color: color }" [attr.aria-label]="'sheet.avatar-color' | transloco: { color: color }" (click)="setAvatarColor(color)" data-testid="avatar-color"></button>
-            }
-          </div>
-          <button type="button" class="btn" (click)="avatarFile.click()" data-testid="avatar-image-button">{{ 'sheet.avatar-image' | transloco }}</button>
+          <wyon-color-select [options]="avatarColorOptions()" [label]="'sheet.avatar' | transloco" [value]="avatarColorValue()" (valueChange)="chooseAvatarColor($event)" data-testid="avatar-color" />
+          <button type="button" class="btn" (click)="avatarFile.click()" data-testid="avatar-image-button">{{ (hasAvatarImage() ? 'sheet.avatar-image-replace' : 'sheet.avatar-image') | transloco }}</button>
           <input #avatarFile type="file" accept="image/*" hidden tabindex="-1" (change)="pickAvatarImage($event)" data-testid="avatar-file" />
           <button type="button" class="btn ghost" [disabled]="avatarSheet().avatar === undefined" (click)="clearAvatar()" data-testid="avatar-remove">{{ 'sheet.avatar-remove' | transloco }}</button>
         </div>
@@ -98,15 +98,7 @@ const AUTOSAVE_MS = 1500;
           </label>
           <label class="field">
             <span>{{ 'sheet.status' | transloco }}</span>
-            <select (change)="status.set(value($event))" data-testid="status">
-              <option value="" [selected]="status() === ''"></option>
-              @for (s of statuses(); track s.id) {
-                <option [value]="s.id" [selected]="status() === s.id">{{ s.label }}</option>
-              }
-            </select>
-            @if (status()) {
-              <span class="chip status" [attr.data-color]="statusStore.color(status())" data-testid="status-chip">{{ statusStore.label(status()) }}</span>
-            }
+            <wyon-status-select [value]="status()" (valueChange)="status.set($event ?? '')" data-testid="status" />
           </label>
           <div class="field">
             <span>{{ 'sheet.tags' | transloco }}</span>
@@ -188,14 +180,23 @@ export class SheetEditor {
   protected readonly panel = inject(SheetPanelService);
   private readonly lastSheet = inject(LastSheet);
   private readonly project = inject(ProjectState);
-  protected readonly statusStore = inject(StatusStore);
   private readonly registry = inject(CommandRegistry);
   private readonly transloco = inject(TranslocoService);
   private readonly router = inject(Router);
   private readonly notifier = inject(Notifier);
 
   protected readonly types = SHEET_TYPES;
-  protected readonly colors = ARC_COLORS;
+  protected readonly hasAvatarImage = computed(() => {
+    const avatar = this.avatarSheet().avatar;
+    return avatar !== undefined && 'image' in avatar;
+  });
+  /** The avatar is either a colour or an image: with an image there is no colour yet, so the placeholder is offered until one is chosen. */
+  protected readonly avatarColorValue = computed(() => (this.hasAvatarImage() ? '' : (this.avatarColor() ?? AVATAR_DEFAULT)));
+  protected readonly avatarColorOptions = computed<ChoiceOption[]>(() => [
+    ...(this.hasAvatarImage() ? [{ id: '', label: this.transloco.translate('sheet.avatar-choose-color') }] : []),
+    { id: AVATAR_DEFAULT, label: this.transloco.translate('sheet.avatar-default'), swatch: 'var(--accent-soft)' },
+    ...ARC_COLORS.map((c) => ({ id: c, label: this.transloco.translate(`sheet.avatar-color.${c.slice(1)}`), swatch: c })),
+  ]);
   protected readonly original = signal<Sheet | null>(null);
   protected readonly missing = signal(false);
   protected readonly confirmDelete = signal(false);
@@ -215,7 +216,6 @@ export class SheetEditor {
     const type = this.type();
     return isSheetType(type) ? SHEET_FIELDS[type] : [];
   });
-  protected readonly statuses = this.statusStore.options;
   /** The sheet as the list sees it: the avatar changes at once, outside the draft. */
   protected readonly avatarSheet = computed<Pick<SheetSummary, 'id' | 'title' | 'avatar'>>(() => {
     const id = this.id();
@@ -317,8 +317,15 @@ export class SheetEditor {
     return this.store.texts().find((t) => t.id === id)?.title || id;
   }
 
-  protected async setAvatarColor(color: string): Promise<void> {
-    await this.store.setAvatar(this.id(), { color });
+  protected async chooseAvatarColor(color: string): Promise<void> {
+    if (color === '') {
+      return;
+    }
+    if (color === AVATAR_DEFAULT) {
+      await this.clearAvatar();
+    } else {
+      await this.store.setAvatar(this.id(), { color });
+    }
   }
 
   protected async clearAvatar(): Promise<void> {

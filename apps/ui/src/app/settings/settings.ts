@@ -4,13 +4,15 @@ import type { StartupMode } from '@wyon/core';
 import { comboFromEvent } from '../core/commands/combo';
 import { CommandRegistry } from '../core/commands/command-registry';
 import { LanguageService } from '../core/i18n/i18n';
+import type { ChoiceOption } from '../shared/choice-select';
+import { ColorSelect } from '../shared/color-select';
 import { AppSettingsService } from '../core/settings/app-settings.service';
 import { PALETTES, UiPrefs, type Palette, type PanelSide, type Theme } from '../core/settings/ui-prefs';
 
 /** Application-wide settings (all projects); the project settings live on the project home. Sensible defaults everywhere (D9). */
 @Component({
   selector: 'wyon-settings',
-  imports: [TranslocoPipe],
+  imports: [TranslocoPipe, ColorSelect],
   template: `
     <section class="page" data-testid="settings">
       <h1>{{ 'nav.settings' | transloco }}</h1>
@@ -47,23 +49,9 @@ import { PALETTES, UiPrefs, type Palette, type PanelSide, type Theme } from '../
             <option value="dark" [selected]="prefs.prefs().theme === 'dark'">{{ 'settings.theme.dark' | transloco }}</option>
           </select>
         </label>
-        <div class="field" role="group" [attr.aria-label]="'settings.palette' | transloco">
+        <div class="field">
           <span>{{ 'settings.palette' | transloco }}</span>
-          <div class="palette-choices" data-testid="palette">
-            @for (p of palettes; track p) {
-              <button
-                type="button"
-                class="palette-choice"
-                [attr.data-palette-preview]="p"
-                [attr.data-theme-preview]="prefs.prefs().theme"
-                [attr.aria-pressed]="prefs.prefs().palette === p"
-                (click)="setPalette(p)"
-                [attr.data-testid]="'palette-' + p"
-              >
-                <span class="swatch" aria-hidden="true"></span>{{ 'settings.palette.' + p | transloco }}
-              </button>
-            }
-          </div>
+          <wyon-color-select [options]="paletteOptions()" [label]="'settings.palette' | transloco" [theme]="prefs.prefs().theme" [value]="prefs.prefs().palette" (valueChange)="setPalette($any($event))" data-testid="palette" />
         </div>
         <label class="field">
           <span>{{ 'settings.panel-side' | transloco }}</span>
@@ -114,7 +102,7 @@ export class Settings {
   protected readonly registry = inject(CommandRegistry);
   private readonly transloco = inject(TranslocoService);
 
-  protected readonly palettes = PALETTES;
+  protected readonly paletteOptions = computed<ChoiceOption[]>(() => PALETTES.map((p) => ({ id: p, label: this.transloco.translate(`settings.palette.${p}`), palette: p })));
   protected readonly shortcutMessage = signal<string | null>(null);
 
   protected readonly commands = computed(() => this.registry.all());

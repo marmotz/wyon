@@ -297,23 +297,39 @@ f-flow .map-card .map-card-body.f-connector { position: static; width: auto; hei
 .chrono-item.sheet { border-style: dashed; }
 @media (max-width: 70rem) { .structure-layout { grid-template-columns: 1fr; } }
 
-/* ---------- Palette picker (settings) ---------- */
-.palette-choices { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.palette-choice { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.8rem 0.4rem 0.5rem; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); cursor: pointer; }
-.palette-choice:hover { background: var(--surface-2); }
-.palette-choice[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
-.palette-choice .swatch { width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--border); background: var(--sw); }
-/* Each swatch shows the accent of its own palette in the current theme. */
-.palette-choice[data-palette-preview='honey'] { --sw: #9a6408; }
-.palette-choice[data-palette-preview='terracotta'] { --sw: #b4512f; }
-.palette-choice[data-palette-preview='sage'] { --sw: #566f4c; }
-.palette-choice[data-palette-preview='plum'] { --sw: #8e3b5c; }
-.palette-choice[data-palette-preview='rose'] { --sw: #c0472f; }
-.palette-choice[data-theme-preview='dark'][data-palette-preview='honey'] { --sw: #e8b43c; }
-.palette-choice[data-theme-preview='dark'][data-palette-preview='terracotta'] { --sw: #e08f68; }
-.palette-choice[data-theme-preview='dark'][data-palette-preview='sage'] { --sw: #9cc08e; }
-.palette-choice[data-theme-preview='dark'][data-palette-preview='plum'] { --sw: #e08aa8; }
-.palette-choice[data-theme-preview='dark'][data-palette-preview='rose'] { --sw: #f0876f; }
+/* ---------- Colour choices (wyon-choice-select) ---------- */
+.color-dot { flex: none; width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--border); background: var(--sw, var(--surface-2)); }
+.color-dot[data-status-color='orange'] { --sw: var(--status-orange); }
+.color-dot[data-status-color='green'] { --sw: var(--status-green); }
+.color-dot[data-status-color='blue'] { --sw: var(--status-blue); }
+.color-dot[data-status-color='red'] { --sw: var(--status-red); }
+.color-dot[data-status-color='purple'] { --sw: var(--status-purple); }
+.color-dot[data-status-color='teal'] { --sw: var(--status-teal); }
+.color-dot[data-status-color='pink'] { --sw: var(--status-pink); }
+.color-dot[data-status-color='yellow'] { --sw: var(--status-yellow); }
+.color-dot[data-status-color='brown'] { --sw: var(--status-brown); }
+.color-dot[data-status-color='gray'] { --sw: var(--status-gray); }
+/* Each palette swatch shows the accent of its own palette in the chosen theme. */
+.color-dot[data-palette='honey'] { --sw: #9a6408; }
+.color-dot[data-palette='terracotta'] { --sw: #b4512f; }
+.color-dot[data-palette='sage'] { --sw: #566f4c; }
+.color-dot[data-palette='plum'] { --sw: #8e3b5c; }
+.color-dot[data-palette='rose'] { --sw: #c0472f; }
+.color-dot[data-theme='dark'][data-palette='honey'] { --sw: #e8b43c; }
+.color-dot[data-theme='dark'][data-palette='terracotta'] { --sw: #e08f68; }
+.color-dot[data-theme='dark'][data-palette='sage'] { --sw: #9cc08e; }
+.color-dot[data-theme='dark'][data-palette='plum'] { --sw: #e08aa8; }
+.color-dot[data-theme='dark'][data-palette='rose'] { --sw: #f0876f; }
+wyon-color-select, wyon-status-select, wyon-choice-select { position: relative; display: block; }
+/* Status variant: the trigger and the options are the rounded, coloured chips themselves. */
+.choice-trigger, .choice-option { white-space: nowrap; }
+.choice-trigger { border: 1px solid var(--border); border-radius: var(--radius); }
+.choice-trigger:focus-visible { border-color: var(--accent); }
+.choice-trigger.chip { border-radius: 999px; font-size: 0.85rem; font-weight: 600; padding: 0.4rem 2rem 0.4rem 0.9rem; }
+.choice-option.chip { width: auto; border-radius: 999px; padding: 0.1rem 0.65rem; }
+.type-select-list .choice-option.chip { width: auto; }
+wyon-choice-select .type-select-list { padding: 0.4rem; right: auto; min-width: 100%; width: max-content; max-width: calc(100vw - 2rem); }
+wyon-choice-select .type-select-list li + li { margin-top: 0.4rem; }
 
 /* ---------- Polish ---------- */
 .list a, .tree a, .page li > a { text-decoration: none; color: var(--text); font-weight: 500; }
@@ -528,7 +544,4 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); box-sha
 .avatar-edit { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin: 0.4rem 0 1.2rem; }
 .avatar-edit wyon-sheet-avatar { display: flex; flex: none; }
 .avatar-edit .avatar { display: grid; place-items: center; width: 3rem; height: 3rem; flex: none; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 1.2rem; object-fit: cover; }
-.avatar-edit .swatches { display: flex; flex-wrap: wrap; gap: 0.35rem; }
-.swatch { width: 1.4rem; height: 1.4rem; padding: 0; border-radius: 50%; border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--border); cursor: pointer; }
-.swatch.default { background: var(--accent-soft); }
-.swatch.selected { box-shadow: 0 0 0 2px var(--text); }
+.avatar-edit wyon-color-select { min-width: 12rem; }

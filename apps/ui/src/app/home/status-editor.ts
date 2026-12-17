@@ -1,9 +1,11 @@
-import { Component, effect, inject, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { STATUS_COLORS, WyonError, autoColor, type ProjectStatus, type StatusColor } from '@wyon/core';
 import { WYON_API } from '../core/api/wyon-api';
 import { StatusStore } from '../core/project/status-store';
 import { Notifier } from '../core/util/notifier';
+import type { ChoiceOption } from '../shared/choice-select';
+import { ColorSelect } from '../shared/color-select';
 
 interface StatusDraft {
   id: string;
@@ -16,7 +18,7 @@ interface StatusDraft {
 /** Progress statuses of the open project: id, name and colour, edited from the project home. */
 @Component({
   selector: 'wyon-status-editor',
-  imports: [TranslocoPipe],
+  imports: [TranslocoPipe, ColorSelect],
   template: `
     <div class="status-editor" data-testid="status-editor">
       <h3>{{ 'settings.statuses' | transloco }}</h3>
@@ -44,11 +46,7 @@ interface StatusDraft {
               (change)="save()"
               data-testid="status-name"
             />
-            <select [attr.aria-label]="'settings.status-color' | transloco" (change)="setColor(i, $event)" data-testid="status-color">
-              @for (c of colors; track c) {
-                <option [value]="c" [selected]="c === s.color">{{ 'settings.status-color.' + c | transloco }}</option>
-              }
-            </select>
+            <wyon-color-select [options]="colorOptions()" [label]="'settings.status-color' | transloco" [value]="s.color" (valueChange)="setColor(i, $event)" data-testid="status-color" />
             <span class="chip status" [attr.data-color]="s.color" data-testid="status-preview">{{ s.name || starterName(s.id) || s.id }}</span>
             <button type="button" class="btn ghost" (click)="remove(i)" data-testid="status-remove">{{ 'sheet.link-remove' | transloco }}</button>
           </li>
@@ -66,7 +64,7 @@ export class StatusEditor {
   private readonly notifier = inject(Notifier);
   private readonly transloco = inject(TranslocoService);
 
-  protected readonly colors = STATUS_COLORS;
+  protected readonly colorOptions = computed<ChoiceOption[]>(() => STATUS_COLORS.map((c) => ({ id: c, label: this.transloco.translate(`settings.status-color.${c}`), color: c })));
   protected readonly drafts = signal<StatusDraft[]>([]);
   protected readonly message = signal<string | null>(null);
 
@@ -86,8 +84,8 @@ export class StatusEditor {
     this.drafts.update((list) => list.map((d, i) => (i === index ? { ...d, [key]: text } : d)));
   }
 
-  protected setColor(index: number, event: Event): void {
-    const color = (event.target as HTMLSelectElement).value as StatusColor;
+  protected setColor(index: number, value: string): void {
+    const color = value as StatusColor;
     this.drafts.update((list) => list.map((d, i) => (i === index ? { ...d, color } : d)));
     void this.save();
   }

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 import { StatusStore } from '../core/project/status-store';
-import { allByTestId, byTestId, fill, setupHarness } from '../../testing/harness';
+import { allByTestId, byTestId, choiceValue, fill, pickChoice, setupHarness } from '../../testing/harness';
 import { StatusEditor } from './status-editor';
 
 const wait = (ms = 25): Promise<void> => new Promise((r) => setTimeout(r, ms));
@@ -27,7 +27,7 @@ describe('StatusEditor', () => {
   it('lists the project statuses with their colour', async () => {
     const { el } = await render();
     expect(ids(el)).toEqual(['todo', 'done']);
-    expect(allByTestId<HTMLSelectElement>(el, 'status-color').map((s) => s.value)).toEqual(['orange', 'green']);
+    expect(allByTestId(el, 'status-color').map(choiceValue)).toEqual(['orange', 'green']);
   });
 
   it('adds a status with an automatic colour, then saves it in the project', async () => {
@@ -35,7 +35,7 @@ describe('StatusEditor', () => {
     byTestId(el, 'status-add').click();
     await fixture.whenStable();
     const rows = allByTestId<HTMLInputElement>(el, 'status-id');
-    expect(allByTestId<HTMLSelectElement>(el, 'status-color')[2]!.value).toBe('blue');
+    expect(choiceValue(allByTestId(el, 'status-color')[2]!)).toBe('blue');
     type(rows[2]!, 'review');
     await wait();
     await fixture.whenStable();
@@ -52,7 +52,7 @@ describe('StatusEditor', () => {
     const { api, fixture, el } = await render();
     type(allByTestId(el, 'status-name')[0]!, 'Backlog');
     await wait();
-    fill(allByTestId(el, 'status-color')[1]!, 'purple', 'change');
+    await pickChoice(fixture, allByTestId(el, 'status-color')[1]!, 'purple');
     await wait();
     await fixture.whenStable();
     expect((await api.getProjectSettings()).statuses).toEqual([

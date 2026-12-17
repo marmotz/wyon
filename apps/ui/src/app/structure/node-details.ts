@@ -1,14 +1,14 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { StatusStore } from '../core/project/status-store';
+import { StatusSelect } from '../shared/status-select';
 import { StructureStore } from './structure-store';
 import { arcColor, arcLetter } from './arc-colors';
 
 /** Details of the selected section or text: name, label, summary, notes (structure.md), status, date and arcs. */
 @Component({
   selector: 'wyon-node-details',
-  imports: [TranslocoPipe],
+  imports: [TranslocoPipe, StatusSelect],
   template: `
     <section class="box node-details" [attr.aria-label]="'structure.details' | transloco" data-testid="node-details">
       @if (section(); as s) {
@@ -43,15 +43,7 @@ import { arcColor, arcLetter } from './arc-colors';
         <div class="row wrap">
           <div class="field">
             <label for="nd-status">{{ 'sheet.status' | transloco }}</label>
-            <select id="nd-status" (change)="store.patchText(t.id, { status: nul($event) })" data-testid="detail-status">
-              <option value="" [selected]="!t.status">-</option>
-              @for (s of statuses(); track s.id) {
-                <option [value]="s.id" [selected]="t.status === s.id">{{ s.label }}</option>
-              }
-            </select>
-            @if (t.status) {
-              <span class="chip status" [attr.data-color]="statusStore.color(t.status)" data-testid="detail-status-chip">{{ statusStore.label(t.status) }}</span>
-            }
+            <wyon-status-select [value]="t.status" (valueChange)="store.patchText(t.id, { status: $event })" data-testid="detail-status" />
           </div>
           <div class="field">
             <label for="nd-date">{{ 'structure.date' | transloco }}</label>
@@ -99,7 +91,6 @@ import { arcColor, arcLetter } from './arc-colors';
 export class NodeDetails {
   protected readonly store = inject(StructureStore);
   private readonly router = inject(Router);
-  protected readonly statusStore = inject(StatusStore);
 
   protected readonly arcName = signal('');
 
@@ -115,7 +106,6 @@ export class NodeDetails {
     return this.store.details()[id] ?? null;
   });
   protected readonly placed = computed(() => this.store.selected() !== null);
-  protected readonly statuses = this.statusStore.options;
   protected readonly textArcs = computed(() => {
     const id = this.store.selectedId();
     return id === null ? [] : this.store.arcsOfText(id);
