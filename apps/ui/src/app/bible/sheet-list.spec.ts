@@ -26,6 +26,23 @@ describe('SheetList', () => {
     expect(titles(el)).toEqual(['Alice Martin', 'Robert Machin', 'Brindemer', 'A storm that never ends']);
     expect([...el.querySelectorAll('.group-toggle')].map((h) => h.lastElementChild!.textContent)).toEqual(['2', '1', '1']);
     expect(allByTestId(el, 'sheet-row')[0]!.querySelector('.avatar')!.textContent!.trim()).toBe('A');
+  });
+
+  it('draws each row avatar from the sheet: its color, else the default', async () => {
+    const h = await setupHarness({ project: true, routes });
+    const alice = (await h.api.listSheets()).find((s) => s.title === 'Alice Martin')!;
+    await h.api.setSheetAvatar(alice.id, { color: '#1c7ed6' });
+    const fixture = TestBed.createComponent(SheetList);
+    await fixture.whenStable();
+    await new Promise((r) => setTimeout(r, 15));
+    await fixture.whenStable();
+    const rows = allByTestId(fixture.nativeElement as HTMLElement, 'sheet-row');
+    expect((rows[0]!.querySelector('.avatar') as HTMLElement).style.background).toBe('rgb(28, 126, 214)');
+    expect((rows[1]!.querySelector('.avatar') as HTMLElement).style.background).toBe('');
+  });
+
+  it('counts the sheets', async () => {
+    const { fixture, el } = await render();
     expect(byTestId(el, 'sheet-count').textContent).toContain('4 sheets');
     byTestId(el, 'filter-types').click();
     await fixture.whenStable();
