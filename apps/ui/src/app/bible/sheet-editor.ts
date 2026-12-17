@@ -47,7 +47,10 @@ const AVATAR_DEFAULT = 'default';
       @if (original(); as sheet) {
         <header class="detail-head">
         <div class="title-row">
-          <input type="text" class="title-input" [attr.aria-label]="'sheet.title' | transloco" [placeholder]="'sheet.untitled' | transloco" [value]="title()" (input)="title.set(value($event))" data-testid="title" />
+          <div class="title-field" (click)="focusTitle($event, titleInput)">
+            <input #titleInput type="text" class="title-input" [attr.aria-label]="'sheet.title' | transloco" [placeholder]="'sheet.untitled' | transloco" [value]="title()" (input)="title.set(value($event))" data-testid="title" />
+            <svg class="nav-icon title-edit-icon" viewBox="0 0 24 24" aria-hidden="true" data-testid="title-edit-icon"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" /></svg>
+          </div>
           <a class="icon-btn" routerLink="/bible/map" [title]="'bible.map' | transloco" [attr.aria-label]="'bible.map' | transloco" data-testid="to-map">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="7" r="2.5" /><circle cx="18" cy="6" r="2.5" /><circle cx="12" cy="18" r="2.5" /><path d="M8 8l3 8M16.5 8l-3.5 8M8.5 7h7" /></svg>
           </a>
@@ -315,6 +318,14 @@ export class SheetEditor {
 
   protected textTitle(id: string): string {
     return this.store.texts().find((t) => t.id === id)?.title || id;
+  }
+
+  /** A click beside the title text (the field only is as wide as its text) still edits the title, caret at the end. */
+  protected focusTitle(event: MouseEvent, input: HTMLInputElement): void {
+    if (event.target !== input) {
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+    }
   }
 
   protected async chooseAvatarColor(color: string): Promise<void> {

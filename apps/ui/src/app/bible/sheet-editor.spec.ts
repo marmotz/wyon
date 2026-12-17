@@ -32,8 +32,7 @@ async function render(title = 'Alice Martin') {
 describe('SheetEditor', () => {
   it('has the link map button on the same line as the sheet title', async () => {
     const { el } = await render();
-    const row = byTestId(el, 'title').parentElement!;
-    expect(row.className).toContain('title-row');
+    const row = byTestId(el, 'title').closest('.title-row')!;
     expect(row.contains(byTestId(el, 'to-map'))).toBe(true);
   });
 
@@ -238,6 +237,24 @@ describe('SheetEditor', () => {
       expect(choiceValue(picker)).toBe(ARC_COLORS[2]);
       expect(el.querySelector('[data-testid="dirty"]')).toBeNull();
       expect(byTestId(el, 'avatar-editor').querySelector<HTMLElement>('[data-testid="avatar-initial"]')!.style.background).not.toBe('');
+    });
+
+    it('has a pencil icon beside the title, shown by CSS on hover and hidden on focus', async () => {
+      const { el } = await render();
+      const icon = byTestId(el, 'title-edit-icon');
+      expect(icon.parentElement!.classList.contains('title-field')).toBe(true);
+      expect(icon.parentElement!.querySelector('[data-testid="title"]')).not.toBeNull();
+      expect(icon.getAttribute('aria-hidden')).toBe('true');
+    });
+
+    it('focuses the title with the caret at the end when clicking beside its text', async () => {
+      const { el } = await render();
+      const input = byTestId<HTMLInputElement>(el, 'title');
+      input.value = 'Alice';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      byTestId(el, 'title-edit-icon').parentElement!.click();
+      expect(document.activeElement).toBe(input);
+      expect(input.selectionStart).toBe(input.value.length);
     });
 
     it('puts the avatar editor at the top of the fields, not in the header', async () => {

@@ -423,7 +423,7 @@ wyon-multi-select .type-select-list { left: auto; min-width: 100%; width: max-co
 .detail-bar { margin-bottom: 0.5rem; }
 .sheet-detail .kind { color: var(--accent); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
 .title-input { width: 100%; box-sizing: border-box; border: 0; border-bottom: 1px solid transparent; border-radius: 0; background: transparent; padding: 0.2rem 0; margin-bottom: 1.25rem; font-size: 2.4rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
-.title-input:hover, .title-input:focus { border-bottom-color: var(--border); }
+.title-input:focus { border-bottom-color: transparent; }
 .sheet-detail .field, .sheet-detail .field-editor { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.7rem 0.9rem; }
 .sheet-detail .field > span, .sheet-detail .field-editor > label { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .sheet-detail .field input, .sheet-detail .field select, .sheet-detail .field-editor input, .sheet-detail .field-editor select, .sheet-detail .field-editor textarea { border-color: transparent; background-color: transparent; padding-left: 0; }
@@ -502,6 +502,12 @@ wyon-bible-layout { display: block; height: 100%; }
 .save-state { white-space: nowrap; }
 .title-row { display: flex; align-items: center; gap: 0.5rem; }
 .title-row .title-input { flex: 1 1 auto; min-width: 0; }
+/* A pencil right after the title text shows on hover (it can be edited) and hides while editing. */
+.title-field { cursor: text; display: flex; align-items: center; gap: 0.4rem; flex: 1 1 auto; min-width: 0; }
+.title-field .title-input { width: auto; flex: 0 1 auto; field-sizing: content; min-width: 4ch; max-width: 100%; }
+.title-edit-icon { width: 1.3rem; height: 1.3rem; color: var(--muted); opacity: 0; pointer-events: none; transition: opacity 0.12s; }
+.title-field:hover .title-edit-icon { opacity: 0.8; }
+.title-field:focus-within .title-edit-icon { opacity: 0; }
 
 /* One focus ring for every control: the control itself, never two. */
 *:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
