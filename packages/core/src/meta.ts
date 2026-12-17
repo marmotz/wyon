@@ -4,7 +4,7 @@ import { withExtra, type ReadIssue } from './entity';
 import { autoColor } from './status-colors';
 
 /** Version of the file format this code writes. A project from the future is still opened (D23). */
-export const FORMAT_VERSION = 1;
+export const FORMAT_VERSION = 2;
 
 /** A progress status of the project (D84). Without `name`, the interface translates the id. */
 export interface ProjectStatus {

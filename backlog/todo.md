@@ -4,12 +4,12 @@
 
 ## Couleur dans les statuts d'avancement  ·  [overview](features/progress-status-colors/overview.md)
 
-_tâches créées — voir [technical.md](features/progress-status-colors/technical.md)_ — 5/7 tasks done
+_tâches créées — voir [technical.md](features/progress-status-colors/technical.md)_ — 6/7 tasks done
 
 | Done | Issue | Title | Blocked by |
 |------|-------|-------|------------|
 | [x] | [#17](https://github.com/marmotz/wyon/issues/17) | feat(core): store the progress statuses with a colour in the project | — |
-| [ ] | [#22](https://github.com/marmotz/wyon/issues/22) | feat(core): migrate the app statuses into existing projects (format 2) | #17, #24 |
+| [x] | [#22](https://github.com/marmotz/wyon/issues/22) | feat(core): migrate the app statuses into existing projects (format 2) | #17, #24 |
 | [x] | [#18](https://github.com/marmotz/wyon/issues/18) | feat(core): edit the project statuses through the project settings API | #17 |
 | [x] | [#19](https://github.com/marmotz/wyon/issues/19) | refactor(ui): read the statuses from the project instead of the app settings | #18 |
 | [x] | [#21](https://github.com/marmotz/wyon/issues/21) | feat(ui): show the status colour in the progress space, lists, tree, editor and selectors | #19 |

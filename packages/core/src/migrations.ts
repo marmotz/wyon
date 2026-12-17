@@ -1,9 +1,10 @@
 import type { StatusDef } from './app-settings';
 import { WyonError } from './errors';
 import { INBOX_DIR, TRASH_DIR } from './inbox';
-import { META_FILE, PLAN_FILE, SHEETS_DIR, TEXTS_DIR } from './loader';
-import { FORMAT_VERSION, parseMeta, serializeMeta } from './meta';
+import { META_FILE, PLAN_FILE, SHEETS_DIR, TEXTS_DIR, parseSheetFile, parseTextFile } from './loader';
+import { FORMAT_VERSION, parseMeta, serializeMeta, type ProjectMeta, type ProjectStatus } from './meta';
 import type { ProjectStore } from './ports';
+import { autoColor } from './status-colors';
 
 /** App data a migration may read (never write). Extensible. */
 export interface MigrationAppData {
@@ -23,8 +24,53 @@ export interface Migration {
   readonly run: (ctx: MigrationContext) => Promise<void>;
 }
 
-/** Every known migration. Empty until the first format change ships. */
-export const MIGRATIONS: readonly Migration[] = [];
+const DEFAULT_COLORS: Readonly<Record<string, string>> = { todo: 'orange', done: 'green' };
+
+/** Ids of the statuses carried by the texts and the sheets of the project, in path order. */
+async function carriedStatuses(store: ProjectStore): Promise<string[]> {
+  const ids: string[] = [];
+  for (const [dir, parse] of [
+    [SHEETS_DIR, parseSheetFile],
+    [TEXTS_DIR, parseTextFile],
+  ] as const) {
+    for (const name of (await store.list(dir)).filter((n) => n.endsWith('.md')).sort()) {
+      const parsed = parse(await store.read(`${dir}/${name}`));
+      if ('value' in parsed && parsed.value.status !== undefined && parsed.value.status !== '') {
+        ids.push(parsed.value.status);
+      }
+    }
+  }
+  return ids;
+}
+
+/** Format 1 to 2: the statuses (with a colour) move from the app settings into `wyon.yaml` (D84). */
+export const migrateStatuses: Migration = {
+  from: 1,
+  run: async ({ store, app }) => {
+    const meta = parseMeta(await store.read(META_FILE));
+    if (meta === null) {
+      throw new WyonError('not-a-project', `${META_FILE} is not readable`);
+    }
+    // Replayed after a crash: keep what is already there, only add what is missing.
+    const statuses: ProjectStatus[] = [...(meta.statuses ?? [])];
+    const wanted = ['todo', 'done', ...(await carriedStatuses(store))];
+    for (const id of wanted) {
+      if (statuses.some((s) => s.id === id)) {
+        continue;
+      }
+      const name = app.statuses.find((s) => s.id === id)?.name;
+      const defaultColor = DEFAULT_COLORS[id];
+      const color = defaultColor ?? autoColor(statuses.map((s) => s.color));
+      const label = name ?? (defaultColor === undefined ? id : undefined);
+      statuses.push({ id, ...(label === undefined ? {} : { name: label }), color });
+    }
+    const next: ProjectMeta = { ...meta, statuses };
+    await store.write(META_FILE, serializeMeta(next));
+  },
+};
+
+/** Every known migration. */
+export const MIGRATIONS: readonly Migration[] = [migrateStatuses];
 
 export interface MigrateOptions {
   /** Migrations to use instead of {@link MIGRATIONS} (tests). */
@@ -143,7 +189,9 @@ export async function migrateProject(
     for (const step of steps) {
       await step.run(ctx);
     }
-    await store.write(META_FILE, serializeMeta({ ...meta, format: target }));
+    // A step may have rewritten wyon.yaml: bump the format on what it left.
+    const current = parseMeta(await store.read(META_FILE)) ?? meta;
+    await store.write(META_FILE, serializeMeta({ ...current, format: target }));
   } catch (error) {
     try {
       await restore(store, before);

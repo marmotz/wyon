@@ -7,8 +7,8 @@ const app = { statuses: [{ id: 'todo' }] };
 const meta = (format: number): string => `format: ${format}\ntitle: T\nlanguage: fr\n`;
 
 describe('migrateProject', () => {
-  it('has no registered migration yet', () => {
-    expect(MIGRATIONS).toEqual([]);
+  it('registers the statuses migration from format 1', () => {
+    expect(MIGRATIONS.map((m) => m.from)).toEqual([1]);
   });
 
   it('chains the steps from the project format to the target, in order', async () => {

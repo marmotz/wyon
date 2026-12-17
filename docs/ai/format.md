@@ -46,7 +46,7 @@ and you must not remove others'.
 ## wyon.yaml
 
 ```yaml
-format: 1
+format: 2
 title: My novel
 language: fr        # language of the work: fr, en-GB, en-US
 ```
