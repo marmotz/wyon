@@ -53,10 +53,10 @@ describe('per-project settings (settings.md)', () => {
     expect(await service.getProjectSettings()).toEqual({ title: 'My novel', language: 'en-GB', footnotes: 'page' });
     const next = await service.updateProjectSettings({ language: 'fr', footnotes: 'book-end', author: ' Ann Smith ' });
     expect(next).toEqual({ title: 'My novel', language: 'fr', footnotes: 'book-end', author: 'Ann Smith' });
-    expect(store.files.get('wyon.yaml')).toBe('format: 1\ntitle: My novel\nlanguage: fr\nfootnotes: book-end\nauthor: Ann Smith\n');
+    expect(store.files.get('wyon.yaml')).toBe('format: 1\ntitle: My novel\nlanguage: fr\nfootnotes: book-end\nstatuses:\n  - id: todo\n    color: orange\n  - id: done\n    color: green\nauthor: Ann Smith\n');
     const back = await service.updateProjectSettings({ footnotes: 'page', author: null });
     expect(back).toEqual({ title: 'My novel', language: 'fr', footnotes: 'page' });
-    expect(store.files.get('wyon.yaml')).toBe('format: 1\ntitle: My novel\nlanguage: fr\n');
+    expect(store.files.get('wyon.yaml')).toBe('format: 1\ntitle: My novel\nlanguage: fr\nstatuses:\n  - id: todo\n    color: orange\n  - id: done\n    color: green\n');
   });
 
   it('refuses bad values and reads an older free-text footnote setting', async () => {

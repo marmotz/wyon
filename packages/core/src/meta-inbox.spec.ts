@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { noteExcerpt, noteTitle, parseNote, serializeNote } from './inbox';
-import { FORMAT_VERSION, parseMeta, serializeMeta } from './meta';
+import { DEFAULT_PROJECT_STATUSES, FORMAT_VERSION, parseMeta, projectStatuses, serializeMeta } from './meta';
 import { freshId, randomId } from './ids';
 import { WyonError } from './errors';
 
@@ -25,6 +25,43 @@ describe('wyon.yaml', () => {
     expect(meta.readIssues.map((i) => i.field).sort()).toEqual(['language', 'title', 'typographyProfile']);
     expect(meta.extra).toMatchObject({ title: ['x'], language: 4, typographyProfile: 'nope' });
     expect(serializeMeta(meta)).toContain('typographyProfile: nope');
+  });
+});
+
+describe('wyon.yaml statuses', () => {
+  const WITH = 'format: 1\ntitle: x\nlanguage: fr\nstatuses:\n  - id: todo\n    color: orange\n  - id: review\n    name: In review\n    color: blue\n';
+
+  it('round-trips the ordered statuses', () => {
+    const meta = parseMeta(WITH)!;
+    expect(meta.statuses).toEqual([
+      { id: 'todo', color: 'orange' },
+      { id: 'review', name: 'In review', color: 'blue' },
+    ]);
+    expect(meta.readIssues).toEqual([]);
+    expect(serializeMeta(meta)).toBe(WITH);
+  });
+
+  it('falls back on the defaults without the key, and does not write them back', () => {
+    const meta = parseMeta('format: 1\ntitle: x\nlanguage: fr\n')!;
+    expect(meta.statuses).toBeUndefined();
+    expect(projectStatuses(meta)).toBe(DEFAULT_PROJECT_STATUSES);
+    expect(serializeMeta(meta)).not.toContain('statuses');
+  });
+
+  it('reports invalid values and keeps the usable entries', () => {
+    const meta = parseMeta('title: x\nstatuses:\n  - nope\n  - id: ""\n    color: red\n  - id: a\n    color: red\n  - id: a\n    color: blue\n  - id: b\n')!;
+    expect(meta.statuses).toEqual([
+      { id: 'a', color: 'red' },
+      { id: 'b', color: 'orange' },
+    ]);
+    expect(meta.readIssues.map((i) => i.field)).toEqual(['statuses[0]', 'statuses[1]', 'statuses[3]', 'statuses[4]']);
+  });
+
+  it('keeps a value that is not a list', () => {
+    const meta = parseMeta('title: x\nstatuses: nope\n')!;
+    expect(meta.statuses).toBeUndefined();
+    expect(meta.readIssues.map((i) => i.field)).toEqual(['statuses']);
+    expect(serializeMeta(meta)).toContain('statuses: nope');
   });
 });
 

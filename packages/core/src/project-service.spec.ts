@@ -10,7 +10,7 @@ const frontOf = (source: string): Record<string, unknown> => readFrontMatter(sou
 describe('create and open', () => {
   it('creates wyon.yaml and an empty plan', async () => {
     const { store } = await newProject('My novel');
-    expect(store.files.get('wyon.yaml')).toBe('format: 1\ntitle: My novel\nlanguage: fr\n');
+    expect(store.files.get('wyon.yaml')).toBe('format: 1\ntitle: My novel\nlanguage: fr\nstatuses:\n  - id: todo\n    color: orange\n  - id: done\n    color: green\n');
     expect(store.files.get('plan.yaml')).toBe('version: 1\nitems: []\n');
   });
 

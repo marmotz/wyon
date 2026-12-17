@@ -61,7 +61,7 @@ import {
   type Loaded,
   type LoadedProject,
 } from './loader';
-import { DEFAULT_LANGUAGE, FORMAT_VERSION, parseMeta, serializeMeta, type ProjectMeta } from './meta';
+import { DEFAULT_LANGUAGE, DEFAULT_PROJECT_STATUSES, FORMAT_VERSION, parseMeta, serializeMeta, type ProjectMeta } from './meta';
 import type {
   ClassifyResult,
   ClassifyTarget,
@@ -267,7 +267,7 @@ export class ProjectService implements ProjectOps {
     if (await store.exists(META_FILE)) {
       throw new WyonError('project-exists', `${META_FILE} already exists here`);
     }
-    const meta: ProjectMeta = { format: FORMAT_VERSION, title, language, extra: {}, readIssues: [] };
+    const meta: ProjectMeta = { format: FORMAT_VERSION, title, language, statuses: DEFAULT_PROJECT_STATUSES, extra: {}, readIssues: [] };
     await store.write(PLAN_FILE, serializePlan(emptyPlan()));
     await store.write(META_FILE, serializeMeta(meta));
     return new ProjectService(store, deps);
