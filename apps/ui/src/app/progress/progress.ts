@@ -4,7 +4,7 @@ import type { DayEntry, GoalState, GoalsPatch, ProgressGoalsView, ProgressNode, 
 import { NO_STATUS } from '@wyon/core';
 import { WYON_API } from '../core/api/wyon-api';
 import { ProjectState } from '../core/project/project-state';
-import { AppSettingsService } from '../core/settings/app-settings.service';
+import { StatusStore } from '../core/project/status-store';
 import { Notifier } from '../core/util/notifier';
 import { WritingCalendar } from './writing-calendar';
 
@@ -156,7 +156,7 @@ export class Progress {
   private readonly api = inject(WYON_API);
   private readonly notifier = inject(Notifier);
   private readonly project = inject(ProjectState);
-  private readonly settings = inject(AppSettingsService);
+  private readonly statusStore = inject(StatusStore);
   private readonly transloco = inject(TranslocoService);
 
   protected readonly view = signal<ProgressView | null>(null);
@@ -169,7 +169,7 @@ export class Progress {
     if (!v) {
       return [];
     }
-    const known = this.settings.settings().statuses.map((s) => s.id);
+    const known = this.statusStore.statuses().map((s) => s.id);
     const ids = [...known, ...Object.keys(v.byStatus).filter((id) => id !== NO_STATUS && !known.includes(id)), NO_STATUS];
     return ids
       .filter((id) => id !== NO_STATUS || (v.byStatus[NO_STATUS] ?? 0) > 0)
@@ -203,7 +203,7 @@ export class Progress {
     if (id === NO_STATUS) {
       return this.transloco.translate('progress.no-status');
     }
-    return this.settings.settings().statuses.find((s) => s.id === id)?.name ?? this.transloco.translate(`status.${id}`);
+    return this.statusStore.label(id);
   }
 
   /** "120 / 500 words", with the gap and nothing more once reached: no penalty (progress.md). */

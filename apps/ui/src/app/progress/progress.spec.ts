@@ -116,4 +116,15 @@ describe('Progress', () => {
     expect(chips).toContain('Done: 1 / 1');
     expect(chips).toContain('To do: 0 / 1');
   });
+
+  it('reads the status names from the project, not from the app settings', async () => {
+    const { api, el, text, reload } = await render();
+    await api.updateProjectSettings({ statuses: [{ id: 'todo', color: 'orange' }, { id: 'done', name: 'Finished', color: 'green' }] });
+    await api.updateText(text.id, { status: 'done' });
+    TestBed.inject(ProjectState).touch();
+    await reload();
+    await reload();
+    const chips = allByTestId(el, 'status-breakdown')[0]!.textContent!.replace(/\s+/g, ' ');
+    expect(chips).toContain('Finished: 1 / 1');
+  });
 });

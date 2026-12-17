@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { AppSettingsService } from '../core/settings/app-settings.service';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { StatusStore } from '../core/project/status-store';
 import { StructureStore } from './structure-store';
 import { arcColor, arcLetter } from './arc-colors';
 
@@ -96,8 +96,7 @@ import { arcColor, arcLetter } from './arc-colors';
 export class NodeDetails {
   protected readonly store = inject(StructureStore);
   private readonly router = inject(Router);
-  private readonly settings = inject(AppSettingsService);
-  private readonly transloco = inject(TranslocoService);
+  private readonly statusStore = inject(StatusStore);
 
   protected readonly arcName = signal('');
 
@@ -113,9 +112,7 @@ export class NodeDetails {
     return this.store.details()[id] ?? null;
   });
   protected readonly placed = computed(() => this.store.selected() !== null);
-  protected readonly statuses = computed(() =>
-    this.settings.settings().statuses.map((s) => ({ id: s.id, label: s.name ?? this.transloco.translate(`status.${s.id}`) })),
-  );
+  protected readonly statuses = this.statusStore.options;
   protected readonly textArcs = computed(() => {
     const id = this.store.selectedId();
     return id === null ? [] : this.store.arcsOfText(id);

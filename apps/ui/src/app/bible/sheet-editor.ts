@@ -15,7 +15,7 @@ import {
 } from '@wyon/core';
 import { CommandRegistry } from '../core/commands/command-registry';
 import { ProjectState } from '../core/project/project-state';
-import { AppSettingsService } from '../core/settings/app-settings.service';
+import { StatusStore } from '../core/project/status-store';
 import { Notifier } from '../core/util/notifier';
 import { ARC_COLORS } from '../structure/arc-colors';
 import { LastSheet } from './last-sheet';
@@ -185,7 +185,7 @@ export class SheetEditor {
   protected readonly panel = inject(SheetPanelService);
   private readonly lastSheet = inject(LastSheet);
   private readonly project = inject(ProjectState);
-  private readonly settings = inject(AppSettingsService);
+  private readonly statusStore = inject(StatusStore);
   private readonly registry = inject(CommandRegistry);
   private readonly transloco = inject(TranslocoService);
   private readonly router = inject(Router);
@@ -212,9 +212,7 @@ export class SheetEditor {
     const type = this.type();
     return isSheetType(type) ? SHEET_FIELDS[type] : [];
   });
-  protected readonly statuses = computed(() =>
-    this.settings.settings().statuses.map((s) => ({ id: s.id, label: s.name ?? this.transloco.translate(`status.${s.id}`) })),
-  );
+  protected readonly statuses = this.statusStore.options;
   /** The sheet as the list sees it: the avatar changes at once, outside the draft. */
   protected readonly avatarSheet = computed<Pick<SheetSummary, 'id' | 'title' | 'avatar'>>(() => {
     const id = this.id();
