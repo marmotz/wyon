@@ -118,6 +118,51 @@ describe('fs store (the shell side of the ProjectStore port)', () => {
     expect(await store.exists('fiches/sub/b.md')).toBe(true);
   });
 
+  it('round-trips binary content, creating the folders', async () => {
+    const dir = await project({});
+    const store = createFsStore(dir);
+    const bytes = new Uint8Array(Array.from({ length: 256 }, (_, i) => i)); // every byte value, not valid UTF-8
+    await store.writeBytes('avatars/x.png', bytes);
+    expect(new Uint8Array(await readFile(join(dir, 'avatars/x.png')))).toEqual(bytes);
+    expect(await store.readBytes('avatars/x.png')).toEqual(bytes);
+    expect(await store.exists('avatars/x.png')).toBe(true);
+    expect(await store.list('avatars')).toEqual(['x.png']);
+    await store.writeBytes('avatars/x.png', new Uint8Array([7]));
+    expect(await store.readBytes('avatars/x.png')).toEqual(new Uint8Array([7]));
+    expect(await readdir(join(dir, 'avatars'))).toEqual(['x.png']);
+    await expect(store.readBytes('avatars/missing.png')).rejects.toBeDefined();
+  });
+
+  it('refuses binary paths that leave the project folder, symbolic links included', async () => {
+    const outside = await project({ 'secret.bin': 'top secret' });
+    const dir = await project({});
+    await symlink(outside, join(dir, 'escape'));
+    const store = createFsStore(dir);
+    const bytes = new Uint8Array([1, 2]);
+    await expect(store.writeBytes('../evil.png', bytes)).rejects.toThrow(/leaves the project folder/);
+    await expect(store.writeBytes('/evil.png', bytes)).rejects.toThrow(/leaves the project folder/);
+    await expect(store.writeBytes('escape/new.png', bytes)).rejects.toThrow(/leaves the project folder/);
+    await expect(store.readBytes('../secret.bin')).rejects.toThrow(/leaves the project folder/);
+    await expect(store.readBytes('escape/secret.bin')).rejects.toThrow(/leaves the project folder/);
+    await expect(store.writeBytes('', bytes)).rejects.toThrow();
+    await expect(readdir(outside)).resolves.toEqual(['secret.bin']);
+  });
+
+  it('writes binary content atomically: a failed write keeps the old bytes and cleans up', async () => {
+    const dir = await project({});
+    const store = createFsStore(dir);
+    await store.writeBytes('avatars/a.png', new Uint8Array([1, 2, 3]));
+    await mkdir(join(dir, 'avatars', 'dir.png'));
+    await expect(store.writeBytes('avatars/dir.png', new Uint8Array([9]))).rejects.toBeDefined();
+    expect(await readdir(join(dir, 'avatars'))).toEqual(['a.png', 'dir.png']);
+    expect(await store.readBytes('avatars/a.png')).toEqual(new Uint8Array([1, 2, 3]));
+    const contents = Array.from({ length: 20 }, (_, i) => new Uint8Array(5000).fill(i));
+    await Promise.all(contents.map((c) => store.writeBytes('avatars/c.png', c)));
+    const final = await store.readBytes('avatars/c.png');
+    expect(contents.some((c) => c.length === final.length && c.every((b, i) => b === final[i]))).toBe(true);
+    expect(await store.list('avatars')).toEqual(['a.png', 'c.png']);
+  });
+
   it('runs the legacy core check on a real folder', async () => {
     const dir = await project({
       'fiches/a.md': '---\nid: a\nlinks: [{to: b}]\n---\nA\n',
