@@ -236,6 +236,15 @@ describe('SheetEditor', () => {
       expect(byTestId(el, 'avatar-editor').querySelector<HTMLElement>('[data-testid="avatar-initial"]')!.style.background).not.toBe('');
     });
 
+    it('puts the avatar editor at the top of the fields, not in the header', async () => {
+      const { el } = await render();
+      const editor = byTestId(el, 'avatar-editor');
+      expect(editor.closest('header')).toBeNull();
+      const body = editor.closest('.detail-body')!;
+      expect(body).not.toBeNull();
+      expect(editor.compareDocumentPosition(byTestId(el, 'type')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
     it('imports an image as a thumbnail and shows it', async () => {
       stubImageDecoding();
       const { api, sheet, fixture, el } = await render();

@@ -47,18 +47,6 @@ const AUTOSAVE_MS = 1500;
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="7" r="2.5" /><circle cx="18" cy="6" r="2.5" /><circle cx="12" cy="18" r="2.5" /><path d="M8 8l3 8M16.5 8l-3.5 8M8.5 7h7" /></svg>
           </a>
         </div>
-        <div class="avatar-edit" role="group" [attr.aria-label]="'sheet.avatar' | transloco" data-testid="avatar-editor">
-          <wyon-sheet-avatar [sheet]="avatarSheet()" />
-          <div class="swatches">
-            <button type="button" class="swatch default" [class.selected]="avatarColor() === null" [attr.aria-pressed]="avatarColor() === null" [title]="'sheet.avatar-default' | transloco" [attr.aria-label]="'sheet.avatar-default' | transloco" (click)="clearAvatar()" data-testid="avatar-default"></button>
-            @for (color of colors; track color) {
-              <button type="button" class="swatch" [style.background]="color" [class.selected]="avatarColor() === color" [attr.aria-pressed]="avatarColor() === color" [title]="'sheet.avatar-color' | transloco: { color: color }" [attr.aria-label]="'sheet.avatar-color' | transloco: { color: color }" (click)="setAvatarColor(color)" data-testid="avatar-color"></button>
-            }
-          </div>
-          <button type="button" class="btn" (click)="avatarFile.click()" data-testid="avatar-image-button">{{ 'sheet.avatar-image' | transloco }}</button>
-          <input #avatarFile type="file" accept="image/*" hidden tabindex="-1" (change)="pickAvatarImage($event)" data-testid="avatar-file" />
-          <button type="button" class="btn ghost" [disabled]="avatarSheet().avatar === undefined" (click)="clearAvatar()" data-testid="avatar-remove">{{ 'sheet.avatar-remove' | transloco }}</button>
-        </div>
         <div class="row wrap detail-bar">
           <span class="kind grow">{{ knownType() ? ('sheet.type.' + type() | transloco) : type() }}</span>
           <span class="muted small save-state" aria-live="polite" data-testid="save-state">
@@ -82,6 +70,19 @@ const AUTOSAVE_MS = 1500;
             }
           </ul>
         }
+
+        <div class="avatar-edit" role="group" [attr.aria-label]="'sheet.avatar' | transloco" data-testid="avatar-editor">
+          <wyon-sheet-avatar [sheet]="avatarSheet()" />
+          <div class="swatches">
+            <button type="button" class="swatch default" [class.selected]="avatarColor() === null" [attr.aria-pressed]="avatarColor() === null" [title]="'sheet.avatar-default' | transloco" [attr.aria-label]="'sheet.avatar-default' | transloco" (click)="clearAvatar()" data-testid="avatar-default"></button>
+            @for (color of colors; track color) {
+              <button type="button" class="swatch" [style.background]="color" [class.selected]="avatarColor() === color" [attr.aria-pressed]="avatarColor() === color" [title]="'sheet.avatar-color' | transloco: { color: color }" [attr.aria-label]="'sheet.avatar-color' | transloco: { color: color }" (click)="setAvatarColor(color)" data-testid="avatar-color"></button>
+            }
+          </div>
+          <button type="button" class="btn" (click)="avatarFile.click()" data-testid="avatar-image-button">{{ 'sheet.avatar-image' | transloco }}</button>
+          <input #avatarFile type="file" accept="image/*" hidden tabindex="-1" (change)="pickAvatarImage($event)" data-testid="avatar-file" />
+          <button type="button" class="btn ghost" [disabled]="avatarSheet().avatar === undefined" (click)="clearAvatar()" data-testid="avatar-remove">{{ 'sheet.avatar-remove' | transloco }}</button>
+        </div>
 
         <div class="grid2 meta">
           <label class="field">
