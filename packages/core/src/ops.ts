@@ -10,7 +10,7 @@ import type { Note } from './inbox';
 import type { ProjectMeta } from './meta';
 import type { PlanSection } from './plan';
 import type { GoalsPatch, GoalState, ProgressDisplay, ProgressView, DayEntry } from './progress';
-import type { Appearance, Sheet } from './sheet';
+import type { Appearance, Sheet, SheetAvatar } from './sheet';
 import type { SheetType } from './sheet-types';
 import type { TimelineIssue } from './timeline';
 import type { WyonText } from './text';
@@ -46,6 +46,7 @@ export interface SheetSummary {
   readonly title: string;
   readonly status?: string;
   readonly tags: readonly string[];
+  readonly avatar?: SheetAvatar;
   readonly path: string;
 }
 

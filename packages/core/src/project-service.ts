@@ -452,7 +452,7 @@ export class ProjectService implements ProjectOps {
     return this.serial(async () => {
       const sheets = await loadFolder(this.store, SHEETS_DIR, parseSheetFile, []);
       return sortByTitle(
-        sheets.map(({ path, value }) => ({ id: value.id, type: value.type, title: value.title, ...(value.status === undefined ? {} : { status: value.status }), tags: value.tags, path })),
+        sheets.map(({ path, value }) => ({ id: value.id, type: value.type, title: value.title, ...(value.status === undefined ? {} : { status: value.status }), tags: value.tags, ...(value.avatar === undefined ? {} : { avatar: value.avatar }), path })),
       );
     });
   }

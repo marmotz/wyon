@@ -18,11 +18,11 @@ _tâches créées — voir [technical.md](features/progress-status-colors/techni
 
 ## Custom avatar for sheets in the bible  ·  [overview](features/sheet-custom-avatar/overview.md)
 
-_tâches créées — voir [technical.md](features/sheet-custom-avatar/technical.md)_ — 0/5 tasks done
+_tâches créées — voir [technical.md](features/sheet-custom-avatar/technical.md)_ — 1/5 tasks done
 
 | Done | Issue | Title | Blocked by |
 |------|-------|-------|------------|
-| [ ] | [#36](https://github.com/marmotz/wyon/issues/36) | Avatar de fiche : modèle de données et lecture/écriture du front matter | — |
+| [x] | [#36](https://github.com/marmotz/wyon/issues/36) | Avatar de fiche : modèle de données et lecture/écriture du front matter | — |
 | [ ] | [#37](https://github.com/marmotz/wyon/issues/37) | Avatar de fiche : lecture et écriture binaires dans ProjectStore | — |
 | [ ] | [#39](https://github.com/marmotz/wyon/issues/39) | Avatar de fiche : opérations core setSheetAvatar et getSheetAvatarImage | #36, #37 |
 | [ ] | [#40](https://github.com/marmotz/wyon/issues/40) | Avatar de fiche : composant d'avatar, cache d'images et liste de la bible | #39 |

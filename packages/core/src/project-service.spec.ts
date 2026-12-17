@@ -231,6 +231,18 @@ describe('sheets', () => {
     await expect(service.getSheet('')).rejects.toMatchObject({ code: 'invalid' });
   });
 
+  it('exposes the avatar in the summaries and keeps it through an update', async () => {
+    const { store, service } = await newProject();
+    await service.createSheet({ type: 'idea', title: 'a' });
+    await service.createSheet({ type: 'idea', title: 'b' });
+    store.files.set('fiches/a.md', store.files.get('fiches/a.md')!.replace('type: idea', 'type: idea\navatar:\n  color: "#1c7ed6"'));
+    const list = await service.listSheets();
+    expect(list[0]!.avatar).toEqual({ color: '#1c7ed6' });
+    expect(list[1]).not.toHaveProperty('avatar');
+    await service.updateSheet('p1', { body: 'Hello' });
+    expect(store.files.get('fiches/a.md')).toContain('#1c7ed6');
+  });
+
   it('finds a sheet again after its file was renamed or moved outside WYON', async () => {
     const { store, service } = await newProject();
     await service.createSheet({ type: 'idea', title: 'Old' });
