@@ -64,6 +64,20 @@ describe('ProjectHome', () => {
     expect(el.querySelectorAll('[data-testid="status-row"]').length).toBe(2);
   });
 
+  it('keeps the project settings folded until the title is clicked', async () => {
+    await setupHarness({ project: true });
+    const fixture = TestBed.createComponent(ProjectHome);
+    await fixture.whenStable();
+    await new Promise((r) => setTimeout(r, 25));
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const details = el.querySelector('details[data-testid="home-settings"]') as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    expect(el.querySelector('[data-testid="home-settings-icon"] path')?.getAttribute('d')).toBeTruthy();
+    byTestId(el, 'home-settings-toggle').click();
+    expect(details.open).toBe(true);
+  });
+
   it('shows the shortcuts as cards with an icon each', async () => {
     await setupHarness({ project: true });
     const fixture = TestBed.createComponent(ProjectHome);
@@ -73,6 +87,20 @@ describe('ProjectHome', () => {
     for (const card of cards) {
       expect(card.querySelector('svg path')?.getAttribute('d')).toBeTruthy();
     }
+  });
+
+  it('centres the project title and the quick access title, and stacks the shortcuts in one centred column, half the page wide', async () => {
+    await setupHarness({ project: true });
+    const fixture = TestBed.createComponent(ProjectHome);
+    await fixture.whenStable();
+    const container = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="shortcuts"]')!;
+    const style = getComputedStyle(container);
+    expect(style.flexDirection).toBe('column');
+    expect(style.width).toBe('50%');
+    expect(style.marginLeft).toBe('auto');
+    expect(style.marginRight).toBe('auto');
+    expect(getComputedStyle((fixture.nativeElement as HTMLElement).querySelector('[data-testid="shortcuts-title"]')!).textAlign).toBe('center');
+    expect(getComputedStyle((fixture.nativeElement as HTMLElement).querySelector('h1')!).textAlign).toBe('center');
   });
 
   it('shows the opening report without blocking, and lets the author skip it', async () => {
