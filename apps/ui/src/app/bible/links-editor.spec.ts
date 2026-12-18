@@ -55,7 +55,10 @@ describe('LinksEditor', () => {
 
   it('opens a linked sheet in the panel', async () => {
     const { fixture, el } = await render();
-    allByTestId(el, 'link-panel')[0]!.click();
+    const open = allByTestId(el, 'link-panel')[0]!;
+    expect(open.querySelector('svg')).toBeTruthy();
+    expect(open.getAttribute('aria-label')).toBe('Open in the panel');
+    open.click();
     await fixture.whenStable();
     expect(TestBed.inject(SheetPanelService).entries()).toHaveLength(1);
   });

@@ -438,7 +438,7 @@
   "sheet.link-add": "Link to a sheet…",
   "sheet.link-create": "Link",
   "sheet.link-label": "Label (e.g. father of)",
-  "sheet.link-open-panel": "Panel",
+  "sheet.link-open-panel": "Open in the panel",
   "sheet.link-remove": "Remove",
   "sheet.links": "Links",
   "sheet.missing": "This sheet cannot be found.",

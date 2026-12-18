@@ -23,8 +23,17 @@ import { BibleStore } from './bible-store';
               (change)="relabel(link.to, $event)"
               data-testid="link-label"
             />
-            <button type="button" class="btn ghost" (click)="panel.open(link.to)" data-testid="link-panel">{{ 'sheet.link-open-panel' | transloco }}</button>
             <button type="button" class="btn danger" (click)="remove(link.to)" data-testid="link-remove">{{ 'sheet.link-remove' | transloco }}</button>
+            <button
+              type="button"
+              class="btn ghost icon-btn"
+              [title]="'sheet.link-open-panel' | transloco"
+              [attr.aria-label]="'sheet.link-open-panel' | transloco"
+              (click)="panel.open(link.to)"
+              data-testid="link-panel"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5h6v6M19 5l-8 8M17 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h4" /></svg>
+            </button>
           </li>
         } @empty {
           <li class="muted">{{ 'sheet.no-links' | transloco }}</li>
