@@ -2,6 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { SHEET_TYPES } from '@wyon/core';
+import { Select, type SelectOption } from '../../shared/ui/select';
 import { SheetPanelService } from '../../shell/panel/sheet-panel.service';
 import { LinkMapCanvas } from './link-map-canvas';
 import { LinkMapStore } from './link-map.store';
@@ -9,7 +10,7 @@ import { LinkMapStore } from './link-map.store';
 /** Link map space (D60, D65): all sheets as cards, lines for links, filters, and a small inspector. */
 @Component({
   selector: 'wyon-link-map-page',
-  imports: [RouterLink, TranslocoPipe, LinkMapCanvas],
+  imports: [RouterLink, TranslocoPipe, LinkMapCanvas, Select],
   template: `
     <section class="map-page" data-testid="link-map">
       <div class="filters row wrap" role="group" [attr.aria-label]="'bible.filters' | transloco">
@@ -20,12 +21,7 @@ import { LinkMapStore } from './link-map.store';
           </button>
         }
         <input type="search" [attr.aria-label]="'bible.search' | transloco" [placeholder]="'bible.search' | transloco" [value]="store.filters().text" (input)="store.setText(value($event))" data-testid="map-filter-text" />
-        <select [attr.aria-label]="'map.linked-to' | transloco" (change)="onLinkedTo($event)" data-testid="map-filter-linked">
-          <option value="">{{ 'map.linked-any' | transloco }}</option>
-          @for (c of store.cards(); track c.id) {
-            <option [value]="c.id" [selected]="store.filters().linkedTo === c.id">{{ c.title }}</option>
-          }
-        </select>
+        <wyon-select [label]="'map.linked-to' | transloco" [options]="cardOptions()" [emptyLabel]="'map.linked-any' | transloco" [value]="store.filters().linkedTo ?? ''" (picked)="onLinkedTo($event)" testId="map-filter-linked" />
         <button type="button" class="btn ghost" (click)="store.resetFilters()" data-testid="map-filter-reset">{{ 'bible.reset' | transloco }}</button>
         <span class="muted small" data-testid="map-summary">
           {{ 'map.summary' | transloco: { cards: store.visibleCards().length, total: store.cards().length, links: store.visibleLinks().length } }}
@@ -52,12 +48,7 @@ import { LinkMapStore } from './link-map.store';
                 <li class="muted">{{ 'sheet.no-links' | transloco }}</li>
               }
             </ul>
-            <select [attr.aria-label]="'sheet.link-add' | transloco" (change)="onLinkTo($event, card.id)" data-testid="map-link-to">
-              <option value="">{{ 'sheet.link-add' | transloco }}</option>
-              @for (c of linkable(); track c.id) {
-                <option [value]="c.id">{{ c.title }}</option>
-              }
-            </select>
+            <wyon-select [label]="'sheet.link-add' | transloco" [options]="linkableOptions()" value="" [placeholder]="'sheet.link-add' | transloco" (picked)="onLinkTo($event, card.id)" testId="map-link-to" />
             <button type="button" class="btn ghost" (click)="store.select(null)">{{ 'panel.close' | transloco }}</button>
           </aside>
         }
@@ -75,6 +66,9 @@ export class LinkMapPage {
     return this.store.cards().filter((c) => c.id !== id && !this.store.hasLink(id ?? '', c.id));
   });
 
+  protected readonly cardOptions = computed<SelectOption[]>(() => this.store.cards().map((c) => ({ id: c.id, label: c.title })));
+  protected readonly linkableOptions = computed<SelectOption[]>(() => this.linkable().map((c) => ({ id: c.id, label: c.title })));
+
   constructor() {
     void this.store.load();
   }
@@ -87,16 +81,13 @@ export class LinkMapPage {
     return this.store.cards().find((c) => c.id === id)?.title ?? id;
   }
 
-  protected onLinkedTo(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
+  protected onLinkedTo(value: string): void {
     this.store.setLinkedTo(value === '' ? null : value);
   }
 
-  protected onLinkTo(event: Event, from: string): void {
-    const select = event.target as HTMLSelectElement;
-    if (select.value !== '') {
-      void this.store.connect(from, select.value);
-      select.value = '';
+  protected onLinkTo(to: string, from: string): void {
+    if (to !== '') {
+      void this.store.connect(from, to);
     }
   }
 }

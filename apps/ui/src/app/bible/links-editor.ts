@@ -1,13 +1,14 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { Select, type SelectOption } from '../shared/ui/select';
 import { SheetPanelService } from '../shell/panel/sheet-panel.service';
 import { BibleStore } from './bible-store';
 
 /** Links of one sheet: create (written on both sides, T16), name, remove, follow. */
 @Component({
   selector: 'wyon-links-editor',
-  imports: [RouterLink, TranslocoPipe],
+  imports: [RouterLink, TranslocoPipe, Select],
   template: `
     <section class="links-editor" [attr.aria-label]="'sheet.links' | transloco" data-testid="links-editor">
       <h2>{{ 'sheet.links' | transloco }}</h2>
@@ -49,12 +50,7 @@ import { BibleStore } from './bible-store';
         }
       </ul>
       <div class="row wrap link-add">
-        <select [attr.aria-label]="'sheet.link-add' | transloco" (change)="target.set(value($event))" data-testid="link-target">
-          <option value="">{{ 'sheet.link-add' | transloco }}</option>
-          @for (s of candidates(); track s.id) {
-            <option [value]="s.id" [selected]="target() === s.id">{{ s.title || s.id }}</option>
-          }
-        </select>
+        <wyon-select [label]="'sheet.link-add' | transloco" [options]="candidateOptions()" [value]="target()" [placeholder]="'sheet.link-add' | transloco" (picked)="target.set($event)" testId="link-target" />
         <input type="text" [attr.aria-label]="'sheet.link-label' | transloco" [placeholder]="'sheet.link-label' | transloco" [value]="newLabel()" (input)="newLabel.set(value($event))" data-testid="link-new-label" />
         <button type="button" class="btn" [disabled]="target() === ''" (click)="add()" data-testid="link-add">{{ 'sheet.link-create' | transloco }}</button>
       </div>
@@ -75,8 +71,10 @@ export class LinksEditor {
     return this.store.sheets().filter((s) => s.id !== this.sheetId() && !linked.has(s.id));
   });
 
+  protected readonly candidateOptions = computed<SelectOption[]>(() => this.candidates().map((s) => ({ id: s.id, label: s.title || s.id })));
+
   protected value(event: Event): string {
-    return (event.target as HTMLInputElement | HTMLSelectElement).value;
+    return (event.target as HTMLInputElement).value;
   }
 
   protected titleOf(id: string): string {

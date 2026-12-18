@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 import { SheetPanelService } from '../shell/panel/sheet-panel.service';
-import { allByTestId, byTestId, fill, setupHarness } from '../../testing/harness';
+import { allByTestId, byTestId, chooseOption, fill, setupHarness } from '../../testing/harness';
 import { BibleStore } from './bible-store';
 import { LinksEditor } from './links-editor';
 
@@ -28,7 +28,7 @@ describe('LinksEditor', () => {
   it('creates a link with a label, written on both sides', async () => {
     const { api, sheet, store, fixture, el } = await render();
     const idea = store.sheets().find((s) => s.type === 'idea')!;
-    fill(byTestId(el, 'link-target'), idea.id, 'change');
+    await chooseOption(fixture, el, 'link-target', idea.id);
     fill(byTestId(el, 'link-new-label'), 'dreams of');
     await fixture.whenStable();
     byTestId(el, 'link-add').click();

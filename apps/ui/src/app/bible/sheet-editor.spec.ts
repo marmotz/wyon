@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CommandRegistry } from '../core/commands/command-registry';
 import { ProjectState } from '../core/project/project-state';
-import { allByTestId, byTestId, chooseOption, fill, setupHarness, waitFor } from '../../testing/harness';
+import { allByTestId, byTestId, chooseOption, fill, selectedValue, setupHarness, waitFor } from '../../testing/harness';
 import { stubObjectUrls } from '../../testing/object-urls';
 import { Notifier } from '../core/util/notifier';
 import { ARC_COLORS } from '../structure/arc-colors';
@@ -80,7 +80,7 @@ describe('SheetEditor', () => {
   it('shows the common fields and the fields of the type, all optional', async () => {
     const { el } = await render();
     expect(byTestId<HTMLInputElement>(el, 'title').value).toBe('Alice Martin');
-    expect(byTestId<HTMLSelectElement>(el, 'type').value).toBe('character');
+    expect(selectedValue(el, 'type')).toBe('character');
     const names = allByTestId(el, 'type-fields').flatMap((f) => [...f.querySelectorAll('[data-testid^="field-"]')].map((e) => e.getAttribute('data-testid')));
     expect(names).toEqual(expect.arrayContaining(['field-identities', 'field-role', 'field-birthDate', 'field-voice']));
     expect(el.querySelector('[data-testid="save"]')).toBeNull();
@@ -170,8 +170,7 @@ describe('SheetEditor', () => {
 
   it('changes the type, keeping the values', async () => {
     const { api, sheet, fixture, el } = await render();
-    fill(byTestId(el, 'type'), 'idea', 'change');
-    await fixture.whenStable();
+    await chooseOption(fixture, el, 'type', 'idea');
     blur(el);
     await wait();
     const saved = await api.getSheet(sheet.id);
@@ -194,8 +193,7 @@ describe('SheetEditor', () => {
   it('plans an appearance in a text, then removes it', async () => {
     const { api, sheet, fixture, el } = await render();
     const text = (await api.listTexts())[0]!;
-    fill(byTestId(el, 'appearance-add'), text.id, 'change');
-    await fixture.whenStable();
+    await chooseOption(fixture, el, 'appearance-add', text.id);
     blur(el);
     await wait();
     await fixture.whenStable();

@@ -33,7 +33,8 @@ test('creates a project, captures a note that becomes a sheet, then links two sh
     await page.getByTestId('create-title').fill('Le phare');
     await page.getByTestId('create-submit').click();
     await expect(page.getByTestId('sheet-editor')).toBeVisible();
-    await page.getByTestId('link-target').selectOption({ label: 'Marie' });
+    const marieId = /id: (\S+)/.exec(sheet)![1]!;
+    await chooseOption(page, 'link-target', marieId);
     await page.getByTestId('link-new-label').fill('gardienne');
     await page.getByTestId('link-add').click();
     await expect(page.getByTestId('link-row')).toHaveCount(1);

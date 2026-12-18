@@ -1,4 +1,5 @@
 import { Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { LanguageService } from '../core/i18n/i18n';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
@@ -17,7 +18,7 @@ import {
 import { CommandRegistry } from '../core/commands/command-registry';
 import { ProjectState } from '../core/project/project-state';
 import { ColorSelect } from '../shared/ui/color-select';
-import type { SelectOption } from '../shared/ui/select';
+import { Select, type SelectOption } from '../shared/ui/select';
 import { StatusSelect } from '../shared/ui/status-select';
 import { Notifier } from '../core/util/notifier';
 import { ARC_COLORS } from '../structure/arc-colors';
@@ -42,7 +43,7 @@ const AVATAR_DEFAULT = 'default';
 
 @Component({
   selector: 'wyon-sheet-editor',
-  imports: [RouterLink, TranslocoPipe, FieldEditor, LinksEditor, SheetAvatar, TagsInput, StatusSelect, ColorSelect],
+  imports: [RouterLink, TranslocoPipe, FieldEditor, LinksEditor, SheetAvatar, TagsInput, StatusSelect, ColorSelect, Select],
   template: `
     <section class="sheet-detail" data-testid="sheet-editor" (focusout)="flush()">
       @if (original(); as sheet) {
@@ -115,21 +116,14 @@ const AVATAR_DEFAULT = 'default';
         </div>
 
         <div class="grid2 meta">
-          <label class="field">
+          <div class="field">
             <span>{{ 'sheet.type-label' | transloco }}</span>
-            <select (change)="type.set(value($event))" data-testid="type">
-              @for (t of types; track t) {
-                <option [value]="t" [selected]="t === type()">{{ 'sheet.type.' + t | transloco }}</option>
-              }
-              @if (!knownType()) {
-                <option [value]="type()" selected>{{ type() }}</option>
-              }
-            </select>
-          </label>
-          <label class="field">
+            <wyon-select [label]="'sheet.type-label' | transloco" [options]="typeOptions()" [value]="type()" [block]="true" (picked)="type.set($event)" testId="type" />
+          </div>
+          <div class="field">
             <span>{{ 'sheet.status' | transloco }}</span>
             <wyon-status-select [value]="status()" (valueChange)="status.set($event ?? '')" testId="status" />
-          </label>
+          </div>
           <div class="field">
             <span>{{ 'sheet.tags' | transloco }}</span>
             <wyon-tags-input [tags]="tagList()" [suggestions]="allTags()" (tagsChange)="tags.set($event.join(', '))" />
@@ -175,12 +169,7 @@ const AVATAR_DEFAULT = 'default';
               </li>
             }
           </ul>
-          <select [attr.aria-label]="'sheet.appearance-add' | transloco" (change)="addAppearance($event)" data-testid="appearance-add">
-            <option value="">{{ 'sheet.appearance-add' | transloco }}</option>
-            @for (t of freeTexts(); track t.id) {
-              <option [value]="t.id">{{ t.title || t.id }}</option>
-            }
-          </select>
+          <wyon-select [label]="'sheet.appearance-add' | transloco" [options]="freeTextOptions()" value="" [placeholder]="'sheet.appearance-add' | transloco" (picked)="addAppearance($event)" testId="appearance-add" />
         </section>
 
         <wyon-links-editor [sheetId]="sheet.id" />
@@ -207,7 +196,13 @@ export class SheetEditor {
   private readonly language = inject(LanguageService);
   private readonly notifier = inject(Notifier);
 
-  protected readonly types = SHEET_TYPES;
+  private readonly lang = toSignal(this.transloco.langChanges$);
+  /** The known types, plus the stored one when it is not (it stays selectable as it is). */
+  protected readonly typeOptions = computed<SelectOption[]>(() => {
+    this.lang();
+    const options = SHEET_TYPES.map((t) => ({ id: t, label: this.transloco.translate(`sheet.type.${t}`) }));
+    return this.knownType() ? options : [...options, { id: this.type(), label: this.type() }];
+  });
   protected readonly hasAvatarImage = computed(() => {
     const avatar = this.avatarSheet().avatar;
     return avatar !== undefined && 'image' in avatar;
@@ -251,9 +246,9 @@ export class SheetEditor {
     return avatar && 'color' in avatar ? avatar.color : null;
   });
   protected readonly extraFields = computed(() => Object.keys(this.original()?.extra ?? {}));
-  protected readonly freeTexts = computed(() => {
+  protected readonly freeTextOptions = computed<SelectOption[]>(() => {
     const used = new Set(this.appearances().map((a) => a.text));
-    return this.store.texts().filter((t) => !used.has(t.id));
+    return this.store.texts().filter((t) => !used.has(t.id)).map((t) => ({ id: t.id, label: t.title || t.id }));
   });
 
   /** Problems of the consistency check that concern this sheet. */
@@ -394,11 +389,9 @@ export class SheetEditor {
     await this.store.setAvatar(this.id(), { image });
   }
 
-  protected addAppearance(event: Event): void {
-    const select = event.target as HTMLSelectElement;
-    if (select.value !== '') {
-      this.appearances.update((list) => [...list, { text: select.value, planned: true }]);
-      select.value = '';
+  protected addAppearance(text: string): void {
+    if (text !== '') {
+      this.appearances.update((list) => [...list, { text, planned: true }]);
     }
   }
 

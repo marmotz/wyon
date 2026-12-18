@@ -2,7 +2,7 @@ import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { SHEET_FIELDS, type FieldDef, type SheetSummary, type TextSummary } from '@wyon/core';
 import { describe, expect, it } from 'vitest';
-import { allByTestId, byTestId, fill, setupHarness } from '../../testing/harness';
+import { allByTestId, byTestId, chooseOption, fill, setupHarness } from '../../testing/harness';
 import { FieldEditor } from './field-editor';
 
 const def = (type: 'character' | 'place' | 'organization' | 'documentation' | 'event', name: string): FieldDef => SHEET_FIELDS[type].find((f) => f.name === name)!;
@@ -11,6 +11,9 @@ const sheets: SheetSummary[] = [
   { id: 's2', type: 'character', title: 'Eve', tags: [], path: 'b' },
   { id: 's3', type: 'character', title: 'Cat', tags: [], path: 'd' },
 ];
+/** Labels of the options of the open drop-down with that test id. */
+const optionLabels = (el: HTMLElement, testId: string): (string | undefined)[] =>
+  [...el.querySelectorAll(`[data-testid^="${testId}-"]`)].map((o) => o.textContent?.trim());
 const texts: TextSummary[] = [{ id: 't1', title: 'Chapter', placed: true, path: 'c' }];
 
 @Component({
@@ -89,10 +92,12 @@ describe('FieldEditor', () => {
 
   it('picks one sheet, without offering the sheet being edited', async () => {
     const { host, fixture, el } = await render(def('place', 'parent'));
-    const options = [...el.querySelectorAll('option')].map((o) => o.textContent?.trim());
+    byTestId(el, 'f-parent').click();
+    await fixture.whenStable();
+    const options = optionLabels(el, 'f-parent');
     expect(options).toContain('Town');
     expect(options).not.toContain('Eve');
-    fill(el.querySelector('select')!, 's1', 'change');
+    byTestId(el, 'f-parent-s1').click();
     await fixture.whenStable();
     expect(host.emitted).toEqual(['s1']);
   });
@@ -100,8 +105,7 @@ describe('FieldEditor', () => {
   it('manages a list of sheets: add, then remove', async () => {
     const { host, fixture, el } = await render(def('organization', 'members'), ['s1']);
     expect(el.querySelector('.chip')?.textContent).toContain('Town');
-    fill(byTestId(el, 'multi-add'), 's3', 'change');
-    await fixture.whenStable();
+    await chooseOption(fixture, el, 'multi-add', 's3');
     expect(host.emitted.at(-1)).toEqual(['s1', 's3']);
     byTestId(el, 'multi-remove').click();
     await fixture.whenStable();
@@ -111,15 +115,16 @@ describe('FieldEditor', () => {
   });
 
   it('offers sheets and texts for timeline relations', async () => {
-    const { el } = await render(def('event', 'after'));
-    const options = [...el.querySelectorAll('option')].map((o) => o.textContent?.trim());
+    const { fixture, el } = await render(def('event', 'after'));
+    byTestId(el, 'multi-add').click();
+    await fixture.whenStable();
+    const options = optionLabels(el, 'multi-add');
     expect(options).toEqual(expect.arrayContaining(['Town', 'Chapter']));
   });
 
   it('picks a value of an enum', async () => {
     const { host, fixture, el } = await render(def('documentation', 'docType'));
-    fill(el.querySelector('select')!, 'research', 'change');
-    await fixture.whenStable();
+    await chooseOption(fixture, el, 'f-docType', 'research');
     expect(host.emitted).toEqual(['research']);
   });
 

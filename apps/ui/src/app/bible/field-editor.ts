@@ -1,7 +1,9 @@
 import { Component, computed, inject, input, output } from '@angular/core';
-import { TranslocoPipe } from '@jsverse/transloco';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import type { FieldDef, SheetSummary, TextSummary } from '@wyon/core';
 import { LanguageService } from '../core/i18n/i18n';
+import { Select, type SelectOption } from '../shared/ui/select';
 import { datePlaceholder, formatDate, parseDate } from './date-format';
 
 interface Nickname {
@@ -29,7 +31,7 @@ const clean = <T extends object>(obj: T): T => Object.fromEntries(Object.entries
  */
 @Component({
   selector: 'wyon-field-editor',
-  imports: [TranslocoPipe],
+  imports: [TranslocoPipe, Select],
   template: `
     <div class="field-editor" [class.invalid]="problem()" [attr.data-testid]="'field-' + def().name">
       <label [for]="'f-' + def().name">{{ 'sheet.field.' + def().name | transloco }}</label>
@@ -47,28 +49,13 @@ const clean = <T extends object>(obj: T): T => Object.fromEntries(Object.entries
           </div>
         }
         @case ('enum') {
-          <select [id]="'f-' + def().name" (change)="emitText($event)">
-            <option value="" [selected]="asText() === ''"></option>
-            @for (v of def().values ?? []; track v) {
-              <option [value]="v" [selected]="asText() === v">{{ 'sheet.enum.' + def().name + '.' + v | transloco }}</option>
-            }
-          </select>
+          <wyon-select [label]="'sheet.field.' + def().name | transloco" [inputId]="'f-' + def().name" [invalid]="!!problem()" [block]="true" [options]="enumOptions()" emptyLabel="" [value]="asText()" (picked)="emitId($event)" [testId]="'f-' + def().name" />
         }
         @case ('sheet') {
-          <select [id]="'f-' + def().name" (change)="emitText($event)">
-            <option value="" [selected]="asText() === ''"></option>
-            @for (o of sheetOptions(); track o.id) {
-              <option [value]="o.id" [selected]="asText() === o.id">{{ o.label }}</option>
-            }
-          </select>
+          <wyon-select [label]="'sheet.field.' + def().name | transloco" [inputId]="'f-' + def().name" [invalid]="!!problem()" [block]="true" [options]="sheetOptions()" emptyLabel="" [value]="asText()" (picked)="emitId($event)" [testId]="'f-' + def().name" />
         }
         @case ('text-ref') {
-          <select [id]="'f-' + def().name" (change)="emitText($event)">
-            <option value="" [selected]="asText() === ''"></option>
-            @for (o of textOptions(); track o.id) {
-              <option [value]="o.id" [selected]="asText() === o.id">{{ o.label }}</option>
-            }
-          </select>
+          <wyon-select [label]="'sheet.field.' + def().name | transloco" [inputId]="'f-' + def().name" [invalid]="!!problem()" [block]="true" [options]="textOptions()" emptyLabel="" [value]="asText()" (picked)="emitId($event)" [testId]="'f-' + def().name" />
         }
         @case ('paths') {
           <textarea [id]="'f-' + def().name" rows="2" [value]="asList().join('\\n')" (input)="emitLines($event)"></textarea>
@@ -112,12 +99,7 @@ const clean = <T extends object>(obj: T): T => Object.fromEntries(Object.entries
                 </li>
               }
             </ul>
-            <select [id]="'f-' + def().name" [attr.aria-label]="'sheet.add-value' | transloco" (change)="addId($event)" data-testid="multi-add">
-              <option value="">{{ 'sheet.add-value' | transloco }}</option>
-              @for (o of multiOptions(); track o.id) {
-                <option [value]="o.id">{{ o.label }}</option>
-              }
-            </select>
+            <wyon-select [label]="'sheet.add-value' | transloco" [inputId]="'f-' + def().name" [invalid]="!!problem()" [options]="multiOptions()" value="" [placeholder]="'sheet.add-value' | transloco" (picked)="addId($event)" testId="multi-add" />
           </div>
         }
       }
@@ -141,6 +123,10 @@ export class FieldEditor {
   protected readonly sheetOptions = computed<Option[]>(() =>
     this.sheets().filter((s) => s.id !== this.selfId()).map((s) => ({ id: s.id, label: s.title || s.id })),
   );
+  protected readonly enumOptions = computed<SelectOption[]>(() => {
+    this.lang();
+    return (this.def().values ?? []).map((v) => ({ id: v, label: this.transloco.translate(`sheet.enum.${this.def().name}.${v}`) }));
+  });
   protected readonly textOptions = computed<Option[]>(() => this.texts().map((t) => ({ id: t.id, label: t.title || t.id })));
   protected readonly multiOptions = computed<Option[]>(() => {
     const kind = this.def().kind;
@@ -151,6 +137,8 @@ export class FieldEditor {
   protected readonly identities = computed<Identity[]>(() => (Array.isArray(this.value()) ? (this.value() as Identity[]) : []));
 
   private readonly language = inject(LanguageService);
+  private readonly transloco = inject(TranslocoService);
+  private readonly lang = toSignal(this.transloco.langChanges$);
   protected readonly placeholder = computed(() => datePlaceholder(this.language.active()));
 
   /** The stored date written the way the interface language does. */
@@ -204,11 +192,13 @@ export class FieldEditor {
     this.valueChange.emit(lines.length === 0 ? undefined : lines);
   }
 
-  protected addId(event: Event): void {
-    const select = event.target as HTMLSelectElement;
-    if (select.value !== '') {
-      this.valueChange.emit([...this.asList(), select.value]);
-      select.value = '';
+  protected emitId(id: string): void {
+    this.valueChange.emit(id === '' ? undefined : id);
+  }
+
+  protected addId(id: string): void {
+    if (id !== '') {
+      this.valueChange.emit([...this.asList(), id]);
     }
   }
 

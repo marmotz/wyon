@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 import { SheetPanelService } from '../../shell/panel/sheet-panel.service';
-import { allByTestId, byTestId, fill, setupHarness } from '../../../testing/harness';
+import { allByTestId, byTestId, chooseOption, fill, selectedValue, setupHarness } from '../../../testing/harness';
 import { LinkMapCanvas } from './link-map-canvas';
 import { LinkMapPage } from './link-map-page';
 import { LinkMapStore } from './link-map.store';
@@ -42,8 +42,8 @@ describe('LinkMapPage', () => {
     expect(store.visibleCards()).toHaveLength(1);
     byTestId(el, 'map-filter-reset').click();
     const alice = store.cards().find((c) => c.title === 'Alice Martin')!;
-    fill(byTestId(el, 'map-filter-linked'), alice.id, 'change');
-    await fixture.whenStable();
+    await chooseOption(fixture, el, 'map-filter-linked', alice.id);
+    expect(selectedValue(el, 'map-filter-linked')).toBe(alice.id);
     expect(store.visibleCards()).toHaveLength(3);
   });
 
@@ -55,7 +55,7 @@ describe('LinkMapPage', () => {
     await fixture.whenStable();
     expect(allByTestId(el, 'map-links')[0]!.querySelectorAll('li')).toHaveLength(2);
     const idea = store.cards().find((c) => c.type === 'idea')!;
-    fill(byTestId(el, 'map-link-to'), idea.id, 'change');
+    await chooseOption(fixture, el, 'map-link-to', idea.id);
     await wait();
     await fixture.whenStable();
     expect(allByTestId(el, 'map-links')[0]!.querySelectorAll('li')).toHaveLength(3);

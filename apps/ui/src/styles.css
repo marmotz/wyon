@@ -128,7 +128,7 @@ pre { white-space: pre-wrap; }
 .stats strong { font-size: 1.8rem; letter-spacing: -0.02em; }
 .field { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.5rem; }
 .field-editor { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.75rem; }
-.field-editor.invalid input, .field-editor.invalid textarea, .field-editor.invalid select { border-color: var(--danger); }
+.field-editor.invalid input, .field-editor.invalid textarea { border-color: var(--danger); }
 .field-editor.invalid > label { color: var(--danger); }
 .identity { border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 0.4rem; }
 .table { border-collapse: collapse; width: 100%; }
