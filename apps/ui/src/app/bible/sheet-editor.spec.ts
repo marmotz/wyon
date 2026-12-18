@@ -39,6 +39,28 @@ describe('SheetEditor', () => {
     expect(row.contains(byTestId(el, 'to-map'))).toBe(true);
   });
 
+  it('puts the delete icon in the title row, after the map button, and asks to confirm', async () => {
+    const { el, fixture, sheet } = await render();
+    TestBed.inject(SheetPanelService).hide();
+    fixture.detectChanges();
+    const row = byTestId(el, 'title').closest('.title-row')!;
+    const del = byTestId(el, 'delete');
+    expect(row.contains(del)).toBe(true);
+    expect(del.querySelector('svg')).toBeTruthy();
+    expect(del.getAttribute('aria-label')).toBe(`Delete the sheet "${sheet.title}"`);
+    expect(del.title).toBe(`Delete the sheet "${sheet.title}"`);
+    expect(del.classList.contains('danger-icon')).toBe(true);
+    expect(byTestId(el, 'to-map').compareDocumentPosition(del) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const popover = el.querySelector<HTMLElement>('.delete-popover')!;
+    expect(popover.getAttribute('popover')).toBe('auto');
+    expect(popover.contains(byTestId(el, 'delete-confirm'))).toBe(true);
+    expect(del.getAttribute('aria-expanded')).toBe('false');
+    del.click();
+    fixture.detectChanges();
+    expect(del.getAttribute('aria-expanded')).toBe('true');
+    expect(popover.style.top).not.toBe('');
+  });
+
   it('hides that button while the panel is open', async () => {
     const { el, fixture } = await render();
     TestBed.inject(SheetPanelService).show();

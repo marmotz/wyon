@@ -46,7 +46,14 @@ describe('LinksEditor', () => {
     await new Promise((r) => setTimeout(r, 20));
     expect((await api.getSheet(sheet.id)).links.find((l) => l.label === 'enemy of')).toBeTruthy();
     await fixture.whenStable();
-    allByTestId(el, 'link-remove')[0]!.click();
+    const remove = allByTestId(el, 'link-remove')[0]!;
+    expect(remove.querySelector('svg')).toBeTruthy();
+    expect(remove.getAttribute('aria-label')).toBe('Delete the link');
+    expect(remove.classList.contains('danger-icon')).toBe(true);
+    expect(remove.parentElement!.lastElementChild).toBe(remove);
+    expect(remove.parentElement!.firstElementChild).toBe(allByTestId(el, 'link-panel')[0]);
+    expect(byTestId(el, 'link-add').textContent?.trim()).toBe('Link');
+    remove.click();
     await new Promise((r) => setTimeout(r, 20));
     await fixture.whenStable();
     expect(allByTestId(el, 'link-row')).toHaveLength(1);

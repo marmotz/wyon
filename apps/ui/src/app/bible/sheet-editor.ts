@@ -56,6 +56,26 @@ const AVATAR_DEFAULT = 'default';
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="7" r="2.5" /><circle cx="18" cy="6" r="2.5" /><circle cx="12" cy="18" r="2.5" /><path d="M8 8l3 8M16.5 8l-3.5 8M8.5 7h7" /></svg>
             </a>
           }
+          <button
+            #deleteButton
+            type="button"
+            class="icon-btn danger-icon"
+            [title]="'sheet.delete-named' | transloco: { title: sheetName() }"
+            [attr.aria-label]="'sheet.delete-named' | transloco: { title: sheetName() }"
+            aria-haspopup="dialog"
+            [attr.aria-expanded]="confirmDelete()"
+            (click)="openDeletePopover(deletePopover, deleteButton)"
+            data-testid="delete"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>
+          </button>
+        </div>
+        <div #deletePopover popover="auto" class="delete-popover" role="alertdialog" (toggle)="confirmDelete.set($any($event).newState === 'open')">
+          <p class="delete-message">{{ 'sheet.delete-confirm' | transloco }}</p>
+          <div class="delete-actions">
+            <button type="button" class="btn" (click)="closeDeletePopover(deletePopover)">{{ 'common.cancel' | transloco }}</button>
+            <button type="button" class="btn danger" (click)="remove()" data-testid="delete-confirm">{{ 'sheet.delete' | transloco }}</button>
+          </div>
         </div>
         <div class="row wrap detail-bar">
           <span class="kind grow">{{ knownType() ? ('sheet.type.' + type() | transloco) : type() }}</span>
@@ -160,15 +180,6 @@ const AVATAR_DEFAULT = 'default';
 
         <wyon-links-editor [sheetId]="sheet.id" />
 
-        <div class="row danger-zone">
-          @if (confirmDelete()) {
-            <span>{{ 'sheet.delete-confirm' | transloco }}</span>
-            <button type="button" class="btn danger" (click)="remove()" data-testid="delete-confirm">{{ 'sheet.delete' | transloco }}</button>
-            <button type="button" class="btn" (click)="confirmDelete.set(false)">{{ 'common.cancel' | transloco }}</button>
-          } @else {
-            <button type="button" class="btn danger" (click)="confirmDelete.set(true)" data-testid="delete">{{ 'sheet.delete' | transloco }}</button>
-          }
-        </div>
         </div>
       } @else if (missing()) {
         <p class="muted" data-testid="sheet-missing">{{ 'sheet.missing' | transloco }}</p>
@@ -216,6 +227,8 @@ export class SheetEditor {
   protected readonly fields = signal<Readonly<Record<string, unknown>>>({});
   protected readonly appearances = signal<readonly Appearance[]>([]);
 
+  /** Title shown in the delete help: the title being typed, else the untitled placeholder. */
+  protected readonly sheetName = computed(() => this.title().trim() || this.transloco.translate('sheet.untitled'));
   protected readonly knownType = computed(() => isSheetType(this.type()));
   protected readonly defs = computed(() => {
     const type = this.type();
@@ -399,6 +412,24 @@ export class SheetEditor {
       }
     } finally {
       this.saving.set(false);
+    }
+  }
+
+  /** Opens the confirmation popover under the delete icon (top layer, so the header never clips it). */
+  protected openDeletePopover(popover: HTMLElement, anchor: HTMLElement): void {
+    const rect = anchor.getBoundingClientRect();
+    popover.style.top = `${rect.bottom + 6}px`;
+    popover.style.right = `${Math.max(8, window.innerWidth - rect.right)}px`;
+    this.confirmDelete.set(true);
+    if (typeof popover.showPopover === 'function' && !popover.matches(':popover-open')) {
+      popover.showPopover();
+    }
+  }
+
+  protected closeDeletePopover(popover: HTMLElement): void {
+    this.confirmDelete.set(false);
+    if (typeof popover.hidePopover === 'function' && popover.matches(':popover-open')) {
+      popover.hidePopover();
     }
   }
 
