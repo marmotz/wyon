@@ -445,6 +445,7 @@
   "sheet.open-in-panel": "Ouvrir dans le panneau",
   "sheet.pick-date": "Choisir une date",
   "sheet.remove-value": "Retirer",
+  "sheet.saved-at": "Enregistré le {date} à {hour}h{minute}",
   "sheet.saved": "Enregistré",
   "sheet.saving": "Enregistrement…",
   "sheet.status": "Statut",

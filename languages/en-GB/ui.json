@@ -445,6 +445,7 @@
   "sheet.open-in-panel": "Open in the panel",
   "sheet.pick-date": "Pick a date",
   "sheet.remove-value": "Remove",
+  "sheet.saved-at": "Saved on {date} at {hour}:{minute}",
   "sheet.saved": "Saved",
   "sheet.saving": "Saving…",
   "sheet.status": "Status",

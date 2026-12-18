@@ -86,6 +86,19 @@ describe('SheetEditor', () => {
     expect(byTestId(el, 'save-state').textContent).toContain('Saved');
   });
 
+  it('shows the last save date and time next to "Saved" once the sheet has been saved', async () => {
+    const { el, fixture } = await render();
+    const editor = fixture.debugElement.children[0]!.componentInstance as { original: { update(f: (s: unknown) => unknown): void } };
+    editor.original.update((s) => ({ ...(s as object), updatedAt: '2026-12-15T10:30:00.000Z' }));
+    fixture.detectChanges();
+    const at = byTestId(el, 'saved-at');
+    expect(at.getAttribute('datetime')).toBe('2026-12-15T10:30:00.000Z');
+    const d = new Date('2026-12-15T10:30:00.000Z');
+    const pad = (n: number): string => String(n).padStart(2, '0');
+    expect(at.textContent).toMatch(/^Saved on .*2026 at \d{2}:\d{2}$/);
+    expect(at.textContent).toContain(`at ${pad(d.getHours())}:${pad(d.getMinutes())}`);
+  });
+
   it('shows another set of fields for another type', async () => {
     const { el } = await render('Brindemer');
     expect(el.querySelector('[data-testid="field-placeType"]')).not.toBeNull();

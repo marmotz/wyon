@@ -1,4 +1,5 @@
 import { Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { LanguageService } from '../core/i18n/i18n';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
@@ -85,7 +86,11 @@ const AVATAR_DEFAULT = 'default';
             } @else if (dirty()) {
               <span data-testid="dirty">{{ 'sheet.unsaved' | transloco }}</span>
             } @else {
-              {{ 'sheet.saved' | transloco }}
+              @if (savedAt(); as at) {
+                <time [attr.datetime]="at.iso" data-testid="saved-at">{{ 'sheet.saved-at' | transloco: at.params }}</time>
+              } @else {
+                {{ 'sheet.saved' | transloco }}
+              }
             }
           </span>
         </div>
@@ -199,6 +204,7 @@ export class SheetEditor {
   private readonly registry = inject(CommandRegistry);
   private readonly transloco = inject(TranslocoService);
   private readonly router = inject(Router);
+  private readonly language = inject(LanguageService);
   private readonly notifier = inject(Notifier);
 
   protected readonly types = SHEET_TYPES;
@@ -271,6 +277,16 @@ export class SheetEditor {
 
   protected readonly patch = computed<SheetPatch | null>(() => this.buildPatch());
   protected readonly dirty = computed(() => this.patch() !== null);
+
+  /** When the file was last saved, in the interface language; null when the store does not know it. */
+  protected readonly savedAt = computed(() => {
+    const iso = this.original()?.updatedAt;
+    const date = iso === undefined ? null : new Date(iso);
+    if (iso === undefined || date === null || Number.isNaN(date.getTime())) return null;
+    const pad = (n: number): string => String(n).padStart(2, '0');
+    const params = { date: date.toLocaleDateString(this.language.active(), { dateStyle: 'medium' }), hour: pad(date.getHours()), minute: pad(date.getMinutes()) };
+    return { iso, params };
+  });
 
   constructor() {
     effect(() => {
