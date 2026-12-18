@@ -124,8 +124,13 @@ app.whenReady().then(() => {
     app: new AppService({
       // settings and global profiles live in the user's data folder
       config: createFsStore(app.getPath('userData')),
-      // the build copies `languages/` next to this script
-      languages: createLanguagePackSource(join(__dirname, 'languages')),
+      // the build copies `languages/` next to this script; in dev the repository folder is read directly, so an edited
+      // pack shows up after a window reload (Ctrl+R) with no restart
+      languages: createLanguagePackSource(
+        devServerUrl(process.env['WYON_DEV_URL'], app.isPackaged)
+          ? join(__dirname, '..', '..', '..', 'languages')
+          : join(__dirname, 'languages'),
+      ),
       // a project whose folder is gone is dropped from the recent list
       folderExists: directoryExists,
     }),
