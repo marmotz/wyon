@@ -25,7 +25,7 @@ let nextId = 0;
       display: flex; align-items: center; gap: 0.5rem; width: 100%; box-sizing: border-box; text-align: left; cursor: pointer;
       padding: 0.5rem 0.7rem; background: var(--surface); color: inherit; border: 1px solid var(--border); border-radius: var(--radius); font-weight: 400;
     }
-    .trigger:focus-visible { border-color: var(--accent); outline: none; }
+    .trigger:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); outline: none; }
     .trigger:disabled { opacity: 0.55; cursor: not-allowed; }
     .trigger.invalid { border-color: var(--danger); }
     .trigger.bare { width: 2.4rem; height: 2.4rem; padding: 0; justify-content: center; background: transparent; border-color: transparent; color: inherit; }
@@ -42,8 +42,10 @@ let nextId = 0;
     }
     .option { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.6rem; border-radius: calc(var(--radius) - 2px); cursor: pointer; white-space: nowrap; }
     .option + .option { margin-top: 0.1rem; }
-    .option.active { background: var(--surface); }
-    .option[aria-selected='true'] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+    .list:has(.chip.status) { padding: 0.4rem; }
+    .list:has(.chip.status) .option + .option { margin-top: 0.15rem; }
+    .option:hover, .option.active { background: var(--surface); }
+    .option[aria-selected='true'], .option[aria-selected='true']:hover { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
   `,
   template: `
     <button

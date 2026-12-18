@@ -478,6 +478,8 @@ wyon-field-editor > .field-editor { flex: 1 1 auto; min-width: 0; }
 .sheet-detail .field input:focus-visible, .sheet-detail .field-editor > input:focus-visible, .sheet-detail .field-editor textarea:focus-visible {
   outline: none; border-color: transparent; padding-left: 0;
 }
+/* inside a field card the card shows the focus, the drop-down trigger stays bare (same as the inputs) */
+.sheet-detail :is(.field, .field-editor) wyon-select .trigger:not(.chip) { border-color: transparent; background-color: transparent; padding-left: 0; box-shadow: none; }
 .sheet-detail .title-input:focus-visible { outline: none; }
 
 /* identities */
