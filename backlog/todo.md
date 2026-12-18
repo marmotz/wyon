@@ -1,14 +1,15 @@
-<!-- backlog-sync 2026-12-17T22:29Z — GENERATED, do not hand-edit. Regenerate: skill backlog-sync -->
+<!-- backlog-sync 2026-12-18T20:49Z — GENERATED, do not hand-edit. Regenerate: skill backlog-sync -->
 
 # Backlog
 
-## Sheet panel redesign  ·  [overview](features/sheet-panel-redesign/overview.md)
+## Boîte de réception fusionnée dans la bible  ·  [overview](features/inbox-merged-into-bible/overview.md)
 
-_terminé — voir [technical.md](features/sheet-panel-redesign/technical.md)_ — 4/4 tasks done
+_tâches créées — voir [technical.md](features/inbox-merged-into-bible/technical.md)_ — 0/5 tasks done
 
 | Done | Issue | Title | Blocked by |
 |------|-------|-------|------------|
-| [x] | [#49](https://github.com/marmotz/wyon/issues/49) | feat(ui): shared sheet identity component (avatar, name, status) | — |
-| [x] | [#50](https://github.com/marmotz/wyon/issues/50) | feat(ui): redesign the sheet card of the panel | #49 |
-| [x] | [#51](https://github.com/marmotz/wyon/issues/51) | feat(ui): drag and drop reordering in the sheet panel | #50 |
-| [x] | [#52](https://github.com/marmotz/wyon/issues/52) | feat(ui): full-width link map button at the top of the sheet panel | — |
+| [ ] | [#54](https://github.com/marmotz/wyon/issues/54) | feat(core): convert leftover inbox notes to idea sheets when a project opens | — |
+| [ ] | [#55](https://github.com/marmotz/wyon/issues/55) | feat(ui): classify a quick capture as text or sheet type when saving it | — |
+| [ ] | [#56](https://github.com/marmotz/wyon/issues/56) | feat(ui): remove the inbox space and show a notice for converted notes | #54, #55 |
+| [ ] | [#57](https://github.com/marmotz/wyon/issues/57) | refactor(core): remove the unused inbox, trash and note-split API | #56 |
+| [ ] | [#58](https://github.com/marmotz/wyon/issues/58) | docs: replace the inbox documentation with classification at capture | #55, #56 |
