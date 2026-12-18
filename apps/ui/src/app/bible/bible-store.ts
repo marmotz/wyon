@@ -88,9 +88,15 @@ export class BibleStore {
     }
   }
 
+  /** Loads the sheets that are not cached yet. Cached sheets keep their identity, so watchers do not see a change. */
   async loadAllDetails(): Promise<void> {
-    const loaded = await Promise.all(this.sheets().map((s) => this.notifier.attempt(() => this.api.getSheet(s.id))));
-    this.details.set(Object.fromEntries(loaded.filter((s): s is Sheet => s !== undefined).map((s) => [s.id, s])));
+    const missing = this.sheets().filter((s) => this.details()[s.id] === undefined);
+    if (missing.length === 0) {
+      return;
+    }
+    const loaded = await Promise.all(missing.map((s) => this.notifier.attempt(() => this.api.getSheet(s.id))));
+    const fresh = loaded.filter((s): s is Sheet => s !== undefined);
+    this.details.update((d) => ({ ...Object.fromEntries(fresh.map((s) => [s.id, s])), ...d }));
   }
 
   /** A sheet by id, from the cache or the project. Undefined when it cannot be read. */

@@ -490,11 +490,10 @@ wyon-field-editor > .field-editor { flex: 1 1 auto; min-width: 0; }
 /* identities */
 .identities { display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; }
 .identity { min-width: 0; margin: 0; padding: 0.6rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); display: flex; flex-direction: column; gap: 0.4rem; }
-.identity .row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; align-items: center; }
+.identity .row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; align-items: center; }
 .identity .row .btn { justify-self: start; }
 .identity input, .sheet-detail .identity input { width: 100%; box-sizing: border-box; border-color: var(--border); background: var(--surface); padding: 0.35rem 0.5rem; }
 .identity input:focus, .sheet-detail .identity input:focus { border-color: var(--accent); padding-left: 0.5rem; outline: none; }
-.identity .row > input:nth-child(3) { grid-column: 1 / -1; }
 .identity .nick { padding-left: 0.8rem; border-left: 2px solid var(--accent-soft); }
 .identity .btn { padding: 0.2rem 0.6rem; font-size: 0.8rem; }
 .identities > .btn { align-self: flex-start; }

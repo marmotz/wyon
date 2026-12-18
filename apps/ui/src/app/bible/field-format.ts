@@ -6,6 +6,19 @@ export interface DisplayField {
   readonly text: string;
 }
 
+interface IdentityValue {
+  firstName?: string;
+  lastName?: string;
+  nicknames?: { name?: string }[];
+}
+
+/** `Robert JEAN (Bob, Connard)`: the names, then the nicknames without their context. */
+export function formatIdentity(identity: IdentityValue): string {
+  const name = [identity.firstName, identity.lastName].filter(Boolean).join(' ');
+  const nicknames = (identity.nicknames ?? []).map((n) => n.name).filter(Boolean);
+  return [name, nicknames.length > 0 ? `(${nicknames.join(', ')})` : ''].filter(Boolean).join(' ');
+}
+
 /** Readable form of a field value; ids are replaced by titles when `titleOf` knows them. */
 export function formatFieldValue(def: FieldDef, value: unknown, titleOf: (id: string) => string, locale = 'en-GB'): string {
   switch (def.kind) {
@@ -20,12 +33,7 @@ export function formatFieldValue(def: FieldDef, value: unknown, titleOf: (id: st
     case 'paths':
       return Array.isArray(value) ? value.map((v) => titleOf(String(v))).join(', ') : '';
     case 'identities':
-      return Array.isArray(value)
-        ? value
-            .map((i: { firstName?: string; lastName?: string }) => [i.firstName, i.lastName].filter(Boolean).join(' '))
-            .filter(Boolean)
-            .join(' / ')
-        : '';
+      return Array.isArray(value) ? value.map(formatIdentity).filter(Boolean).join(' / ') : '';
     default:
       return typeof value === 'string' ? value : '';
   }
