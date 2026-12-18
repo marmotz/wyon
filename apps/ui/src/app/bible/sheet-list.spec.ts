@@ -16,7 +16,7 @@ async function render(inputs: Record<string, unknown> = {}) {
   return { ...h, fixture, el: fixture.nativeElement as HTMLElement };
 }
 
-const titles = (el: HTMLElement): string[] => allByTestId(el, 'sheet-row').map((r) => r.querySelector('a')!.textContent!.trim());
+const titles = (el: HTMLElement): string[] => allByTestId(el, 'sheet-row').map((r) => r.querySelector('[data-testid="identity-name"]')!.textContent!.trim());
 
 describe('SheetList', () => {
   beforeEach(() => localStorage.clear());
