@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { BibleStore } from '../../bible/bible-store';
 import { fold } from '../palette/command-palette';
@@ -12,9 +13,18 @@ import { SheetPanelService } from './sheet-panel.service';
  */
 @Component({
   selector: 'wyon-sheet-panel',
-  imports: [SheetCard, TranslocoPipe],
+  imports: [RouterLink, SheetCard, TranslocoPipe],
   template: `
     <section class="sheet-panel" [attr.aria-label]="'panel.title' | transloco" data-testid="sheet-panel">
+      <a class="btn panel-map" routerLink="/bible/map" data-testid="panel-map">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="5" cy="6" r="2" />
+          <circle cx="19" cy="6" r="2" />
+          <circle cx="12" cy="18" r="2" />
+          <path d="M7 6h10M6.5 7.7l4.5 8.6M17.5 7.7l-4.5 8.6" />
+        </svg>
+        {{ 'bible.map' | transloco }}
+      </a>
       <div class="row">
         <h2 class="grow">{{ 'panel.title' | transloco }}</h2>
         <button type="button" class="btn ghost" (click)="panel.hide()" [attr.aria-label]="'panel.hide' | transloco" data-testid="panel-hide">&times;</button>

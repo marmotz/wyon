@@ -166,6 +166,7 @@ pre { white-space: pre-wrap; }
 /* Sheet panel */
 .sheet-panel { padding: 0.75rem; }
 .sheet-panel h2 { margin: 0; }
+.sheet-panel .panel-map { display: flex; align-items: center; justify-content: center; gap: 0.5rem; width: 100%; box-sizing: border-box; }
 .sheet-panel { display: flex; flex-direction: column; gap: 0.6rem; }
 .sheet-card { min-width: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); overflow-wrap: anywhere; }
 .sheet-card.pinned { border-color: var(--accent); }

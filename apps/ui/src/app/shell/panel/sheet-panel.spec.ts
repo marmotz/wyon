@@ -15,6 +15,17 @@ async function render() {
 }
 
 describe('SheetPanel', () => {
+  it('has a full-width link map button before the title', async () => {
+    const { fixture, el } = await render();
+    await fixture.whenStable();
+    const map = byTestId(el, 'panel-map') as HTMLAnchorElement;
+    expect(map.getAttribute('href')).toBe('/bible/map');
+    expect(map.textContent?.trim()).toBe('Link map');
+    expect(map.querySelector('svg')).toBeTruthy();
+    const title = el.querySelector('h2')!;
+    expect(map.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('shows an empty state', async () => {
     const { fixture, el } = await render();
     await fixture.whenStable();
