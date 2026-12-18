@@ -492,6 +492,16 @@ wyon-field-editor > .field-editor { flex: 1 1 auto; min-width: 0; }
 .identity { min-width: 0; margin: 0; padding: 0.6rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); display: flex; flex-direction: column; gap: 0.4rem; }
 .identity .row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; align-items: center; }
 .identity .row .btn { justify-self: start; }
+.identity .identity-actions { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.identity .btn.danger-icon { display: inline-grid; place-items: center; align-self: center; justify-self: end; width: 2rem; height: 2rem; padding: 0; line-height: 0; color: var(--danger); }
+.identity .btn.danger-icon svg { display: block; width: 1.2rem; height: 1.2rem; }
+.identity .nick { grid-template-columns: minmax(0, 1fr) auto; }
+.identity .nick > input:nth-child(2) { grid-column: 1 / -1; }
+.identity .nick > .danger-icon { grid-column: 2; grid-row: 1; }
+/* What a delete button would remove turns red while it is hovered or focused. */
+.identity, .identity .nick { transition: background-color 0.12s; }
+.identity:has(> .identity-actions .danger-icon:is(:hover, :focus-visible)), .identity .nick:has(> .danger-icon:is(:hover, :focus-visible)) { background: color-mix(in srgb, var(--danger) 16%, var(--bg)); }
+.identity .nick { padding-block: 0.3rem; padding-right: 0.3rem; border-radius: calc(var(--radius) - 2px); }
 .identity input, .sheet-detail .identity input { width: 100%; box-sizing: border-box; border-color: var(--border); background: var(--surface); padding: 0.35rem 0.5rem; }
 .identity input:focus, .sheet-detail .identity input:focus { border-color: var(--accent); padding-left: 0.5rem; outline: none; }
 .identity .nick { padding-left: 0.8rem; border-left: 2px solid var(--accent-soft); }

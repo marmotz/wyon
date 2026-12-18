@@ -137,7 +137,7 @@ describe('FieldEditor', () => {
     await fixture.whenStable();
     fill(byTestId(el, 'identity-first'), 'Robert');
     await fixture.whenStable();
-    el.querySelector<HTMLButtonElement>('fieldset > button')!.click();
+    byTestId(el, 'nickname-add').click();
     await fixture.whenStable();
     const nick = el.querySelectorAll<HTMLInputElement>('.nick input');
     fill(nick[0]!, 'Bobby');
@@ -146,6 +146,19 @@ describe('FieldEditor', () => {
     await fixture.whenStable();
     expect(host.emitted.at(-1)).toEqual([{ firstName: 'Robert', nicknames: [{ name: 'Bobby', context: 'close friends' }] }]);
     expect(allByTestId(el, 'identity')).toHaveLength(1);
+    const nickRemove = byTestId(el, 'nickname-remove');
+    expect(nickRemove.querySelector('svg')).toBeTruthy();
+    expect(nickRemove.getAttribute('aria-label')).toBe('Delete the nickname');
+    expect(nickRemove.title).toBe('Delete the nickname');
+    expect(byTestId(el, 'identity-remove').getAttribute('aria-label')).toBe('Delete the identity');
+    expect(byTestId(el, 'identity-remove').title).toBe('Delete the identity');
+    expect(byTestId(el, 'identity-remove').textContent?.trim()).toBe('');
+    nickRemove.click();
+    await fixture.whenStable();
+    expect(host.emitted.at(-1)).toEqual([{ firstName: 'Robert' }]);
+    const actions = byTestId(el, 'identity-remove').parentElement!;
+    expect(actions.classList.contains('identity-actions')).toBe(true);
+    expect(actions.lastElementChild).toBe(byTestId(el, 'identity-remove'));
     byTestId(el, 'identity-remove').click();
     await fixture.whenStable();
     expect(host.emitted.at(-1)).toBeUndefined();

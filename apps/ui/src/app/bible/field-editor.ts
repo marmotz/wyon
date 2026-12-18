@@ -81,16 +81,22 @@ const clean = <T extends object>(obj: T): T => Object.fromEntries(Object.entries
                   <input type="text" [attr.aria-label]="'sheet.identity.first-name' | transloco" [placeholder]="'sheet.identity.first-name' | transloco" [value]="identity.firstName ?? ''" (input)="setIdentity(i, 'firstName', $event)" data-testid="identity-first" />
                   <input type="text" [attr.aria-label]="'sheet.identity.last-name' | transloco" [placeholder]="'sheet.identity.last-name' | transloco" [value]="identity.lastName ?? ''" (input)="setIdentity(i, 'lastName', $event)" />
                   <input type="text" [attr.aria-label]="'sheet.identity.context' | transloco" [placeholder]="'sheet.identity.context' | transloco" [value]="identity.context ?? ''" (input)="setIdentity(i, 'context', $event)" />
-                  <button type="button" class="btn ghost" (click)="removeIdentity(i)" data-testid="identity-remove">{{ 'sheet.identity.remove' | transloco }}</button>
                 </div>
                 @for (nick of identity.nicknames ?? []; track $index; let j = $index) {
                   <div class="row wrap nick">
                     <input type="text" [attr.aria-label]="'sheet.identity.nickname' | transloco" [placeholder]="'sheet.identity.nickname' | transloco" [value]="nick.name" (input)="setNickname(i, j, 'name', $event)" />
                     <input type="text" [attr.aria-label]="'sheet.identity.context' | transloco" [placeholder]="'sheet.identity.context' | transloco" [value]="nick.context ?? ''" (input)="setNickname(i, j, 'context', $event)" />
-                    <button type="button" class="btn ghost" (click)="removeNickname(i, j)">{{ 'sheet.identity.remove' | transloco }}</button>
+                    <button type="button" class="btn ghost icon-btn danger-icon" [title]="'sheet.identity.delete-nickname' | transloco" [attr.aria-label]="'sheet.identity.delete-nickname' | transloco" (click)="removeNickname(i, j)" data-testid="nickname-remove">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>
+                    </button>
                   </div>
                 }
-                <button type="button" class="btn ghost" (click)="addNickname(i)">{{ 'sheet.identity.add-nickname' | transloco }}</button>
+                <div class="identity-actions">
+                  <button type="button" class="btn ghost" (click)="addNickname(i)" data-testid="nickname-add">{{ 'sheet.identity.add-nickname' | transloco }}</button>
+                  <button type="button" class="btn ghost icon-btn danger-icon" [title]="'sheet.identity.delete' | transloco" [attr.aria-label]="'sheet.identity.delete' | transloco" (click)="removeIdentity(i)" data-testid="identity-remove">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>
+                  </button>
+                </div>
               </fieldset>
             }
             <button type="button" class="btn" (click)="addIdentity()" data-testid="identity-add">{{ 'sheet.identity.add' | transloco }}</button>
