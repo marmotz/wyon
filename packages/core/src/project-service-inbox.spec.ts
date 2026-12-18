@@ -36,13 +36,29 @@ describe('quick capture buffer', () => {
 });
 
 describe('classifying a note (D17, D92)', () => {
-  it('turns a note into a new sheet: the first line becomes the title, the rest is kept as the body, the note is gone', async () => {
+  it('cuts the title of a sheet at the word holding the 20th character and keeps the whole text as notes', async () => {
+    const { service } = await newProject();
+    const text = 'un super perso qui fait des trucs trop bien !';
+    const note = await service.captureNote(text);
+    const result = await service.classifyNote(note.id, { kind: 'sheet', type: 'character' });
+    expect(await service.getSheet(result.id)).toMatchObject({ title: 'un super perso qui fait', body: `${text}\n` });
+  });
+
+  it('a text keeps taking its first line as the title and the rest as its prose', async () => {
+    const { service } = await newProject();
+    const note = await service.captureNote('A long first line that is well over twenty characters\nThen the prose.');
+    const result = await service.classifyNote(note.id, { kind: 'text' });
+    const item = (await service.getPlan()).items.find((i) => i.kind === 'text' && i.id === result.id);
+    expect(item).toMatchObject({ title: 'A long first line that is well over twenty characters' });
+  });
+
+  it('turns a note into a new sheet: everything typed is kept as the notes, a short title comes from the first words, the note is gone', async () => {
     const { service, store } = await newProject();
     const note = await service.captureNote('Captain Vane\nOne eye, a red scarf.\n\nAfraid of water.');
     const result = await service.classifyNote(note.id, { kind: 'sheet', type: 'character' });
     expect(result).toEqual({ kind: 'sheet', id: 'p2' });
     expect(store.files.has(`inbox/${note.id}.md`)).toBe(false);
-    expect(await service.getSheet(result.id)).toMatchObject({ type: 'character', title: 'Captain Vane', body: 'One eye, a red scarf.\n\nAfraid of water.\n', fields: {} });
+    expect(await service.getSheet(result.id)).toMatchObject({ type: 'character', title: 'Captain Vane', body: 'Captain Vane\nOne eye, a red scarf.\n\nAfraid of water.\n', fields: {} });
     expect(inboxNotes(store)).toEqual([]);
   });
 
@@ -103,7 +119,7 @@ describe('adopting the notes left in the inbox when a project opens', () => {
       ['idea', 'First thought'],
       ['idea', 'Second thought'],
     ]);
-    expect((await reopened.service.getSheet(sheets.find((s) => s.title === 'First thought')!.id)).body).toBe('About a lighthouse.\n');
+    expect((await reopened.service.getSheet(sheets.find((s) => s.title === 'First thought')!.id)).body).toBe('First thought\nAbout a lighthouse.\n');
     expect(inboxNotes(store)).toEqual([]);
   });
 

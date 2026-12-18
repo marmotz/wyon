@@ -1,4 +1,4 @@
-# Capture rapide
+# Note rapide
 
 Besoin : une idée arrive, il faut l'écrire tout de suite, sans se demander où la ranger.
 
@@ -24,7 +24,7 @@ Besoin : une idée arrive, il faut l'écrire tout de suite, sans se demander où
 
 ## Après classement
 
-La page devient simplement l'élément visé, par exemple une fiche personnage, avec la forme et les champs propres à ce type de fiche. Le texte écrit est conservé dans la fiche. Les champs restent optionnels (voir [../decisions.md](../decisions.md), D10). La première ligne devient le titre.
+La page devient simplement l'élément visé, par exemple une fiche personnage, avec la forme et les champs propres à ce type de fiche. Le texte écrit est conservé en entier dans les notes (texte libre) de la fiche. Le titre est tiré des premiers mots de la première ligne : on prend les mots entiers jusqu'à celui qui contient le 20e caractère (« un super perso qui fait des trucs » donne « un super perso qui fait »). Pour un texte, la première ligne devient le titre et le reste le corps. Les champs restent optionnels (voir [../decisions.md](../decisions.md), D10).
 
 ## Notes déjà en attente
 

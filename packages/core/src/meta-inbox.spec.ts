@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseNote, serializeNote } from './inbox';
+import { parseNote, serializeNote, shortTitle } from './inbox';
 import { DEFAULT_PROJECT_STATUSES, FORMAT_VERSION, parseMeta, projectStatuses, serializeMeta } from './meta';
 import { freshId, randomId } from './ids';
 import { WyonError } from './errors';
@@ -97,5 +97,29 @@ describe('identifiers and errors', () => {
     const error = new WyonError('not-found', 'nope');
     expect(error).toBeInstanceOf(Error);
     expect(error).toMatchObject({ code: 'not-found', message: 'nope', name: 'WyonError' });
+  });
+});
+
+describe('shortTitle', () => {
+  it('keeps the words up to the one holding the 20th character', () => {
+    expect(shortTitle('un super perso qui fait des trucs trop bien !')).toBe('un super perso qui fait');
+  });
+
+  it('takes a whole word when the 20th character falls inside it', () => {
+    expect(shortTitle('Extraordinarily-long-single-word and more')).toBe('Extraordinarily-long-single-word');
+  });
+
+  it('stops before a word that starts after the 20th character', () => {
+    expect(shortTitle('exactly nineteen ch and then more')).toBe('exactly nineteen ch');
+  });
+
+  it('keeps a short first line whole, ignores blank lines and heading marks, and only reads the first line', () => {
+    expect(shortTitle('\n\n## Captain Vane\nOne eye, a red scarf.')).toBe('Captain Vane');
+  });
+
+  it('drops trailing separators and gives an empty title for an empty text', () => {
+    expect(shortTitle('Marie, Pierre; and Joseph went away')).toBe('Marie, Pierre; and Joseph');
+    expect(shortTitle('Marie, Pierre; and')).toBe('Marie, Pierre; and');
+    expect(shortTitle('   \n  ')).toBe('');
   });
 });

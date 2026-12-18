@@ -46,7 +46,7 @@ import { buildTimelineEntries, checkLoaded, type ConsistencyReport } from './con
 import { WyonError } from './errors';
 import { normalizeBody } from './front-matter';
 import { freshId, randomId } from './ids';
-import { INBOX_DIR, TRASH_DIR, serializeNote, type Note } from './inbox';
+import { INBOX_DIR, TRASH_DIR, serializeNote, shortTitle, type Note } from './inbox';
 import { repairLinks, type LinkedSheet, type SheetLink } from './links';
 import {
   META_FILE,
@@ -1079,9 +1079,12 @@ export class ProjectService implements ProjectOps {
       if (note.body.trim() === '') {
         throw invalid('there is nothing to classify in an empty note');
       }
+      const named = target.title !== undefined && target.title.trim() !== '';
+      // A sheet keeps everything that was typed in its notes and gets a short title from the first words; a
+      // text takes its first line as its title and the rest as its prose.
       const { title: firstLine, rest } = splitTitle(note.body);
-      const title = target.title !== undefined && target.title.trim() !== '' ? target.title.trim() : firstLine;
-      const body = target.title !== undefined && target.title.trim() !== '' ? note.body : rest;
+      const title = named ? target.title!.trim() : target.kind === 'sheet' ? shortTitle(note.body) : firstLine;
+      const body = named || target.kind === 'sheet' ? note.body : rest;
       const created = await this.createFromNote(target, title, body);
       // The element exists: now the note can go. Nothing is lost if a step fails.
       await this.store.remove(path);

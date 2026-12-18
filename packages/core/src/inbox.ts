@@ -35,3 +35,22 @@ export function parseNote(source: string): { note: Note } | { error: string } {
 export function serializeNote(note: Note): string {
   return writeFrontMatter(withExtra({ id: note.id, created: note.created === '' ? undefined : note.created, deleted: note.deleted }, note.extra), note.body);
 }
+
+/** Length after which {@link shortTitle} stops looking for the end of the title. */
+export const SHORT_TITLE_LENGTH = 20;
+
+/**
+ * Title taken from the start of a text: its first non-empty line (heading marks removed), cut at the word
+ * that holds the 20th character, so a word is never split. A line of 20 characters or less is kept whole.
+ */
+export function shortTitle(text: string, length = SHORT_TITLE_LENGTH): string {
+  const line = text.split(/\r?\n/).map((l) => l.replace(/^\s*#+\s*/, '').trim()).find((l) => l !== '') ?? '';
+  let end = 0;
+  for (const word of line.matchAll(/\S+/g)) {
+    if (word.index >= length) {
+      break;
+    }
+    end = word.index + word[0].length;
+  }
+  return line.slice(0, end).replace(/[\s,;:]+$/, '');
+}
