@@ -1,6 +1,10 @@
 import { Service, inject, signal } from '@angular/core';
+import { TranslocoService } from '@jsverse/transloco';
+import type { SheetType } from '@wyon/core';
+import { BibleStore } from '../../bible/bible-store';
 import { WYON_API } from '../../core/api/wyon-api';
 import { ProjectState } from '../../core/project/project-state';
+import { UiPrefs, type CaptureKind } from '../../core/settings/ui-prefs';
 import { debounced } from '../../core/util/debounce';
 import { Notifier } from '../../core/util/notifier';
 
@@ -8,19 +12,26 @@ export const CAPTURE_SAVE_DELAY_MS = 400;
 
 /**
  * Quick capture (D5, D91): a blank page above any screen. Nothing is created until the author types, and
- * every keystroke is saved (debounced), so nothing can be lost. The note lands in the inbox.
+ * every keystroke is saved (debounced) in a note, so nothing can be lost. Closing the page classifies the
+ * note as a text (root of the plan) or as a sheet of the chosen type; the last choice is preselected.
  */
 @Service()
 export class CaptureService {
   private readonly api = inject(WYON_API);
   private readonly project = inject(ProjectState);
   private readonly notifier = inject(Notifier);
+  private readonly prefs = inject(UiPrefs);
+  private readonly bible = inject(BibleStore);
+  private readonly transloco = inject(TranslocoService);
 
   readonly isOpen = signal(false);
   readonly body = signal('');
   /** Id of the note being written, once something has been typed. */
   readonly noteId = signal<string | null>(null);
   readonly saving = signal(false);
+  /** Where the capture goes when the page is closed (last choice, kept per device). */
+  readonly kind = signal<CaptureKind>(this.prefs.prefs().captureKind);
+  readonly sheetType = signal<SheetType>(this.prefs.prefs().captureSheetType);
   /** Number of notes captured since the app started, for the "saved" hint. */
   readonly savedCount = signal(0);
 
@@ -44,10 +55,41 @@ export class CaptureService {
     this.save.call();
   }
 
-  /** Writes what is pending, then hides the overlay. */
+  setKind(kind: CaptureKind): void {
+    this.kind.set(kind);
+    this.prefs.set({ captureKind: kind });
+  }
+
+  setSheetType(type: SheetType): void {
+    this.sheetType.set(type);
+    this.prefs.set({ captureSheetType: type });
+  }
+
+  /** Writes what is pending, hides the overlay, then turns the note into a text or a sheet. A blank page creates nothing. */
   async close(): Promise<void> {
     this.isOpen.set(false);
     await this.flush();
+    const id = this.noteId();
+    if (id === null || this.body().trim() === '') {
+      return;
+    }
+    const sheet = this.kind() === 'sheet';
+    const type = this.sheetType();
+    const result = await this.notifier.attempt(() => this.api.classifyNote(id, sheet ? { kind: 'sheet', type } : { kind: 'text' }));
+    if (!result) {
+      return;
+    }
+    this.noteId.set(null);
+    await this.project.refreshInboxCount();
+    this.project.touch();
+    if (this.bible.loaded()) {
+      await this.bible.load();
+    }
+    if (sheet) {
+      this.notifier.info('capture.classified.sheet', { type: this.transloco.translate(`sheet.type.${type}`) });
+    } else {
+      this.notifier.info('capture.classified.text');
+    }
   }
 
   /** Resolves when everything typed so far is stored. */
