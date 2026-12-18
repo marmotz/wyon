@@ -65,14 +65,13 @@ describe('shell commands', () => {
     await waitFor(() => TestBed.inject(Router).url === '/bible?new=1');
   });
 
-  it('toggles the theme and the panel side', async () => {
+  it('toggles the theme and no longer offers a panel side command', async () => {
     localStorage.clear(); // preferences of another test file must not leak in
     const r = await registry();
     const prefs = TestBed.inject(UiPrefs);
     await r.run('theme.toggle');
     expect(prefs.prefs().theme).toBe('dark');
-    await r.run('panel.side');
-    expect(prefs.prefs().panelSide).toBe('left');
+    expect(await r.run('panel.side')).toBe(false);
   });
 
   it('re-checks consistency and repairs from the palette', async () => {

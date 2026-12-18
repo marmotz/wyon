@@ -9,24 +9,24 @@ describe('UiPrefs', () => {
     delete document.documentElement.dataset['palette'];
   });
 
-  it('defaults to the honey palette in a light theme with the panel on the right', () => {
+  it('defaults to the honey palette in a light theme', () => {
     const prefs = TestBed.inject(UiPrefs);
-    expect(prefs.prefs()).toEqual({ theme: 'light', palette: 'honey', panelSide: 'right', navCollapsed: false });
+    expect(prefs.prefs()).toEqual({ theme: 'light', palette: 'honey', navCollapsed: false });
   });
 
   it('applies the theme to the document and remembers the choice', async () => {
     const prefs = TestBed.inject(UiPrefs);
-    prefs.set({ theme: 'dark', palette: 'sage', panelSide: 'left' });
+    prefs.set({ theme: 'dark', palette: 'sage' });
     await TestBed.inject(UiPrefs) && (await Promise.resolve());
     TestBed.tick();
     expect(document.documentElement.dataset['theme']).toBe('dark');
     expect(document.documentElement.dataset['palette']).toBe('sage');
-    expect(JSON.parse(localStorage.getItem(UI_PREFS_KEY) ?? '{}')).toMatchObject({ theme: 'dark', palette: 'sage', panelSide: 'left' });
+    expect(JSON.parse(localStorage.getItem(UI_PREFS_KEY) ?? '{}')).toMatchObject({ theme: 'dark', palette: 'sage' });
   });
 
   it('reads stored preferences and ignores garbage', () => {
     localStorage.setItem(UI_PREFS_KEY, JSON.stringify({ theme: 'dark', panelSide: 'left', navCollapsed: true }));
-    expect(TestBed.inject(UiPrefs).prefs()).toEqual({ theme: 'dark', palette: 'honey', panelSide: 'left', navCollapsed: true });
+    expect(TestBed.inject(UiPrefs).prefs()).toEqual({ theme: 'dark', palette: 'honey', navCollapsed: true });
     TestBed.resetTestingModule();
     localStorage.setItem(UI_PREFS_KEY, '{not json');
     expect(TestBed.inject(UiPrefs).prefs().theme).toBe('light');

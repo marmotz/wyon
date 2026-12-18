@@ -54,6 +54,5 @@ export function shellCommands(): readonly Command[] {
     { id: 'consistency.recheck', labelKey: 'cmd.consistency.recheck', groupKey: 'cmd.group.project', enabled: hasProject, run: () => project.recheck() },
     { id: 'consistency.repair', labelKey: 'cmd.consistency.repair', groupKey: 'cmd.group.project', enabled: hasProject, run: async () => { await project.repair(); } },
     { id: 'theme.toggle', labelKey: 'cmd.theme.toggle', groupKey: 'cmd.group.display', keywords: ['dark', 'light'], run: () => prefs.set({ theme: prefs.prefs().theme === 'dark' ? 'light' : 'dark' }) },
-    { id: 'panel.side', labelKey: 'cmd.panel.side', groupKey: 'cmd.group.display', run: () => prefs.set({ panelSide: prefs.prefs().panelSide === 'right' ? 'left' : 'right' }) },
   ];
 }

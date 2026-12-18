@@ -4,6 +4,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { BibleStore } from '../../bible/bible-store';
 import { fold } from '../palette/command-palette';
 import { SheetCard } from './sheet-card';
+import { matchSegments } from './match-segments';
 import { SheetPanelService } from './sheet-panel.service';
 
 /**
@@ -45,11 +46,16 @@ import { SheetPanelService } from './sheet-panel.service';
           data-testid="panel-search"
         />
         @if (suggestions().length) {
-          <ul class="plain suggestions" data-testid="panel-suggestions">
+          <ul class="plain type-select-list suggestions" role="listbox" [attr.aria-label]="'panel.search' | transloco" data-testid="panel-suggestions">
             @for (s of suggestions(); track s.id) {
-              <li>
-                <button type="button" class="btn link" (click)="pick(s.id)" data-testid="panel-suggestion">
-                  {{ s.title }} <span class="muted small">{{ 'sheet.type.' + s.type | transloco }}</span>
+              <li role="option">
+                <button type="button" class="btn ghost suggestion" (click)="pick(s.id)" data-testid="panel-suggestion">
+                  <span class="grow suggestion-title">
+                    @for (seg of segments(s.title); track $index) {
+                      @if (seg.match) {<strong data-testid="suggestion-match">{{ seg.text }}</strong>} @else {<span>{{ seg.text }}</span>}
+                    }
+                  </span>
+                  <span class="muted small">{{ 'sheet.type.' + s.type | transloco }}</span>
                 </button>
               </li>
             }
@@ -90,6 +96,10 @@ export class SheetPanel {
       .filter((s) => !open.has(s.id) && fold(s.title).includes(needle))
       .slice(0, 8);
   });
+
+  protected segments(title: string) {
+    return matchSegments(title, this.query());
+  }
 
   protected onQuery(event: Event): void {
     this.query.set((event.target as HTMLInputElement).value);

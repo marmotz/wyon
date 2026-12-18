@@ -63,15 +63,12 @@ describe('AppShell', () => {
     expect(TestBed.inject(Router).url).not.toBe('/inbox');
   });
 
-  it('shows the sheet panel on the side the author chose', async () => {
+  it('shows the sheet panel on the right, with no side switch', async () => {
     const { fixture, el } = await render();
     TestBed.inject(SheetPanelService).show();
     await fixture.whenStable();
     expect(el.querySelector('[data-testid="sheet-panel"]')).not.toBeNull();
-    expect(el.getAttribute('data-panel-side')).toBe('right');
-    TestBed.inject(UiPrefs).set({ panelSide: 'left' });
-    await fixture.whenStable();
-    expect(el.getAttribute('data-panel-side')).toBe('left');
+    expect(el.hasAttribute('data-panel-side')).toBe(false);
   });
 
   it('has a panel toggle button in the central block, with the right labels', async () => {

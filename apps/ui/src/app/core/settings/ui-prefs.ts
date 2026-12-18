@@ -2,7 +2,6 @@ import { DOCUMENT } from '@angular/common';
 import { Service, effect, inject, signal } from '@angular/core';
 
 export type Theme = 'light' | 'dark';
-export type PanelSide = 'left' | 'right';
 
 /** Colour palettes of the interface (each exists in a light and a dark theme). Honey is the default. */
 export const PALETTES = ['honey', 'terracotta', 'sage', 'plum', 'rose'] as const;
@@ -11,13 +10,11 @@ export type Palette = (typeof PALETTES)[number];
 export interface UiPrefsData {
   readonly theme: Theme;
   readonly palette: Palette;
-  /** Side of the sheet panel (screens.md): the author chooses. */
-  readonly panelSide: PanelSide;
   readonly navCollapsed: boolean;
 }
 
 export const UI_PREFS_KEY = 'wyon.ui-prefs';
-export const DEFAULT_UI_PREFS: UiPrefsData = { theme: 'light', palette: 'honey', panelSide: 'right', navCollapsed: false };
+export const DEFAULT_UI_PREFS: UiPrefsData = { theme: 'light', palette: 'honey', navCollapsed: false };
 
 function read(): UiPrefsData {
   try {
@@ -26,7 +23,6 @@ function read(): UiPrefsData {
     return {
       theme: data.theme === 'dark' ? 'dark' : 'light',
       palette: PALETTES.find((p) => p === data.palette) ?? DEFAULT_UI_PREFS.palette,
-      panelSide: data.panelSide === 'left' ? 'left' : 'right',
       navCollapsed: data.navCollapsed === true,
     };
   } catch {

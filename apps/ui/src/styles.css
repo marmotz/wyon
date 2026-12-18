@@ -102,13 +102,10 @@ pre { white-space: pre-wrap; }
 .center { position: relative; flex: 1 1 auto; min-width: 0; display: flex; }
 .center .main { flex: 1 1 auto; }
 .panel-toggle { position: absolute; top: 0.4rem; right: 0.9rem; z-index: 5; }
-[data-panel-side='left'] .panel-toggle { right: auto; left: 0.9rem; }
 .icon-btn { padding: 0.25rem 0.4rem; line-height: 0; }
 .icon-btn svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .icon-btn svg .fill { fill: currentColor; fill-opacity: 0.25; stroke: none; }
 .shell { display: flex; height: 100vh; }
-[data-panel-side='left'] .shell .side { order: 1; }
-[data-panel-side='left'] .shell .center { order: 2; }
 .main { flex: 1 1 auto; min-width: 0; overflow: auto; }
 .side { flex: 0 0 22rem; max-width: 40vw; overflow: auto; border-inline: 1px solid var(--border); background: var(--side); }
 .page { max-width: 64rem; margin: 0 auto; padding: 2.25rem 2.5rem 4rem; }
@@ -167,6 +164,12 @@ pre { white-space: pre-wrap; }
 .sheet-panel { padding: 0.75rem; }
 .sheet-panel h2 { margin: 0; }
 .sheet-panel .panel-map { display: flex; min-height: 2.8rem; align-items: center; justify-content: center; gap: 0.5rem; width: 100%; box-sizing: border-box; }
+.sheet-panel .search { position: relative; }
+.sheet-panel .search .suggestions { padding: 0.25rem; overflow-wrap: anywhere; }
+.sheet-panel .search .suggestions li { padding: 0; }
+.sheet-panel .suggestion { justify-content: space-between; }
+.sheet-panel .suggestion strong { font-weight: 700; }
+.sheet-panel .search input { display: block; width: 100%; box-sizing: border-box; }
 .sheet-panel { display: flex; flex-direction: column; gap: 0.6rem; }
 .sheet-card { min-width: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); overflow-wrap: anywhere; }
 .sheet-card.pinned { border-color: var(--accent); }
@@ -356,10 +359,8 @@ wyon-color-select, wyon-status-select, wyon-choice-select { position: relative; 
 .choice-trigger { border: 1px solid var(--border); border-radius: var(--radius); }
 .choice-trigger:focus-visible { border-color: var(--accent); }
 .choice-trigger.chip { border-radius: 999px; font-size: 0.85rem; font-weight: 600; padding: 0.4rem 2rem 0.4rem 0.9rem; }
-.choice-option.chip { width: auto; border-radius: 999px; padding: 0.1rem 0.65rem; }
-.type-select-list .choice-option.chip { width: auto; }
 wyon-choice-select .type-select-list { padding: 0.4rem; right: auto; min-width: 100%; width: max-content; max-width: calc(100vw - 2rem); }
-wyon-choice-select .type-select-list li + li { margin-top: 0.4rem; }
+wyon-choice-select .type-select-list li + li { margin-top: 0.15rem; }
 
 /* ---------- Polish ---------- */
 .list a, .tree a, .page li > a { text-decoration: none; color: var(--text); font-weight: 500; }
@@ -381,7 +382,10 @@ wyon-type-select, wyon-multi-select { position: relative; display: block; }
 .type-select-list { position: absolute; z-index: 20; left: 0; right: 0; margin-top: 0.2rem; padding: 0.25rem; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12); }
 wyon-multi-select .type-select-list { left: auto; min-width: 100%; width: max-content; max-width: calc(100vw - 2rem); }
 .type-select-list .btn { width: 100%; display: flex; align-items: center; gap: 0.5rem; text-align: left; }
-.type-select-list [aria-selected='true'] .btn { background: var(--surface); }
+.type-select-list .btn { padding: 0.4rem 0.6rem; border-radius: calc(var(--radius) - 2px); }
+/* Same states as the options of a native select: hover = surface, selected = soft accent. */
+.type-select-list .btn:hover:not(:disabled), .type-select-list .btn:focus-visible { background: var(--surface); outline: none; }
+.type-select-list [aria-selected='true'] .btn { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .multi-check { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 1rem; height: 1rem; border: 1px solid var(--muted); border-radius: 3px; background: var(--bg); }
 .multi-check svg { width: 0.8rem; height: 0.8rem; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 [aria-selected='true'] .multi-check { border-color: var(--text); background: var(--surface-2); }

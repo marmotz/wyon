@@ -7,7 +7,7 @@ import { LanguageService } from '../core/i18n/i18n';
 import type { ChoiceOption } from '../shared/choice-select';
 import { ColorSelect } from '../shared/color-select';
 import { AppSettingsService } from '../core/settings/app-settings.service';
-import { PALETTES, UiPrefs, type Palette, type PanelSide, type Theme } from '../core/settings/ui-prefs';
+import { PALETTES, UiPrefs, type Palette, type Theme } from '../core/settings/ui-prefs';
 
 /** Application-wide settings (all projects); the project settings live on the project home. Sensible defaults everywhere (D9). */
 @Component({
@@ -53,13 +53,6 @@ import { PALETTES, UiPrefs, type Palette, type PanelSide, type Theme } from '../
           <span>{{ 'settings.palette' | transloco }}</span>
           <wyon-color-select [options]="paletteOptions()" [label]="'settings.palette' | transloco" [theme]="prefs.prefs().theme" [value]="prefs.prefs().palette" (valueChange)="setPalette($any($event))" data-testid="palette" />
         </div>
-        <label class="field">
-          <span>{{ 'settings.panel-side' | transloco }}</span>
-          <select (change)="setSide($event)" data-testid="panel-side">
-            <option value="right" [selected]="prefs.prefs().panelSide === 'right'">{{ 'settings.side.right' | transloco }}</option>
-            <option value="left" [selected]="prefs.prefs().panelSide === 'left'">{{ 'settings.side.left' | transloco }}</option>
-          </select>
-        </label>
       </div>
 
       <h2>{{ 'settings.shortcuts' | transloco }}</h2>
@@ -129,10 +122,6 @@ export class Settings {
 
   protected setPalette(palette: Palette): void {
     this.prefs.set({ palette });
-  }
-
-  protected setSide(event: Event): void {
-    this.prefs.set({ panelSide: this.value(event) as PanelSide });
   }
 
   protected async captureShortcut(event: KeyboardEvent, id: string): Promise<void> {

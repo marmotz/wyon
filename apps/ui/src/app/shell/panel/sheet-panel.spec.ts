@@ -131,6 +131,8 @@ describe('SheetPanel', () => {
     await fixture.whenStable();
     const suggestion = byTestId(el, 'panel-suggestion');
     expect(suggestion.textContent).toContain('Brindemer');
+    expect(byTestId(suggestion, 'suggestion-match').textContent).toBe('Brind');
+    expect(byTestId(el, 'panel-suggestions').getAttribute('role')).toBe('listbox');
     suggestion.click();
     await fixture.whenStable();
     expect(panel.entries().map((e) => e.id)).toEqual([sheets.find((s) => s.title === 'Brindemer')!.id]);
