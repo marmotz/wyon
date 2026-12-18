@@ -1,6 +1,8 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import type { FieldDef, SheetSummary, TextSummary } from '@wyon/core';
+import { LanguageService } from '../core/i18n/i18n';
+import { datePlaceholder, formatDate, parseDate } from './date-format';
 
 interface Nickname {
   name: string;
@@ -37,7 +39,7 @@ const clean = <T extends object>(obj: T): T => Object.fromEntries(Object.entries
         }
         @case ('date') {
           <div class="date-field">
-            <input [id]="'f-' + def().name" type="text" placeholder="YYYY-MM-DD" [value]="asText()" (input)="emitText($event)" />
+            <input [id]="'f-' + def().name" type="text" [placeholder]="placeholder()" [value]="shownDate()" (input)="emitDate($event)" />
             <button type="button" class="date-pick" [attr.aria-label]="'sheet.pick-date' | transloco" (click)="openPicker(picker)" data-testid="date-pick">
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></svg>
             </button>
@@ -141,6 +143,19 @@ export class FieldEditor {
     return all.filter((o) => !taken.has(o.id));
   });
   protected readonly identities = computed<Identity[]>(() => (Array.isArray(this.value()) ? (this.value() as Identity[]) : []));
+
+  private readonly language = inject(LanguageService);
+  protected readonly placeholder = computed(() => datePlaceholder(this.language.active()));
+
+  /** The stored date written the way the interface language does. */
+  protected shownDate(): string {
+    return formatDate(this.asText(), this.language.active());
+  }
+
+  protected emitDate(event: Event): void {
+    const text = parseDate((event.target as HTMLInputElement).value, this.language.active());
+    this.valueChange.emit(text === '' ? undefined : text);
+  }
 
   protected asText(): string {
     return typeof this.value() === 'string' ? (this.value() as string) : '';

@@ -1,4 +1,5 @@
 import { SHEET_FIELDS, isSheetType, type FieldDef, type Sheet } from '@wyon/core';
+import { formatDate } from './date-format';
 
 export interface DisplayField {
   readonly def: FieldDef;
@@ -6,8 +7,10 @@ export interface DisplayField {
 }
 
 /** Readable form of a field value; ids are replaced by titles when `titleOf` knows them. */
-export function formatFieldValue(def: FieldDef, value: unknown, titleOf: (id: string) => string): string {
+export function formatFieldValue(def: FieldDef, value: unknown, titleOf: (id: string) => string, locale = 'en-GB'): string {
   switch (def.kind) {
+    case 'date':
+      return typeof value === 'string' ? formatDate(value, locale) : '';
     case 'sheet':
     case 'text-ref':
       return typeof value === 'string' ? titleOf(value) : '';
@@ -29,12 +32,12 @@ export function formatFieldValue(def: FieldDef, value: unknown, titleOf: (id: st
 }
 
 /** The fields of a sheet that have a value, in the order of its type. */
-export function filledFields(sheet: Sheet, titleOf: (id: string) => string): DisplayField[] {
+export function filledFields(sheet: Sheet, titleOf: (id: string) => string, locale = 'en-GB'): DisplayField[] {
   if (!isSheetType(sheet.type)) {
     return [];
   }
   return SHEET_FIELDS[sheet.type]
-    .map((def) => ({ def, text: formatFieldValue(def, sheet.fields[def.name], titleOf) }))
+    .map((def) => ({ def, text: formatFieldValue(def, sheet.fields[def.name], titleOf, locale) }))
     .filter((f) => f.text !== '');
 }
 

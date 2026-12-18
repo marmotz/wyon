@@ -54,7 +54,7 @@ describe('FieldEditor', () => {
     const { host, fixture, el } = await render(def('character', 'birthDate'), '1987-04');
     const text = el.querySelector<HTMLInputElement>('input[type="text"]')!;
     const native = byTestId<HTMLInputElement>(el, 'date-native');
-    expect(text.value).toBe('1987-04');
+    expect(text.value).toBe('04/1987');
     expect(native.value).toBe('');
     fill(text, '1987');
     await fixture.whenStable();
@@ -63,9 +63,22 @@ describe('FieldEditor', () => {
     native.dispatchEvent(new Event('change', { bubbles: true }));
     await fixture.whenStable();
     expect(host.emitted).toEqual(['1987', '1987-04-12']);
-    expect(text.value).toBe('1987-04-12');
+    expect(text.value).toBe('12/04/1987');
     expect(native.value).toBe('1987-04-12');
     expect(byTestId(el, 'date-pick')).toBeTruthy();
+  });
+
+  it('shows and reads dates in the order of the interface language', async () => {
+    const { host, fixture, el } = await render(def('character', 'birthDate'), '1987-04-12');
+    const text = el.querySelector<HTMLInputElement>('input[type="text"]')!;
+    expect(text.placeholder).toBe('31/12/2026');
+    expect(text.value).toBe('12/04/1987');
+    fill(text, '03/05/1990');
+    await fixture.whenStable();
+    expect(host.emitted).toEqual(['1990-05-03']);
+    fill(text, 'soon');
+    await fixture.whenStable();
+    expect(host.emitted).toEqual(['1990-05-03', 'soon']);
   });
 
   it('shows a problem in red on the field', async () => {

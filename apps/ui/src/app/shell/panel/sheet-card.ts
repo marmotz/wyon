@@ -6,6 +6,7 @@ import { BibleStore } from '../../bible/bible-store';
 import { SheetAvatar } from '../../bible/sheet-avatar';
 import { SheetIdentity } from '../../bible/sheet-identity';
 import { filledFields } from '../../bible/field-format';
+import { LanguageService } from '../../core/i18n/i18n';
 import { SheetPanelService, type PanelEntry } from './sheet-panel.service';
 
 /** One sheet of the panel: identity header with hover actions, then what the sheet says. Links are followable. */
@@ -133,11 +134,12 @@ export class SheetCard {
   readonly dragEnded = output<void>();
   protected readonly panel = inject(SheetPanelService);
   private readonly bible = inject(BibleStore);
+  private readonly language = inject(LanguageService);
   protected readonly sheet = signal<Sheet | undefined>(undefined);
   protected readonly summary = computed(() => this.bible.byId().get(this.entry().id));
   protected readonly fields = computed(() => {
     const s = this.sheet();
-    return s ? filledFields(s, (id) => this.titleOf(id)) : [];
+    return s ? filledFields(s, (id) => this.titleOf(id), this.language.active()) : [];
   });
 
   constructor() {
