@@ -78,7 +78,58 @@ Une seule entrée `testId` : le déclencheur porte `data-testid="<testId>"`, cha
 
 ## Conception : reste du catalogue
 
-Pas de conception figée avant l'inventaire. Livrable de la première tâche : un tableau (composant, motif répété, nombre d'usages, écart de rendu) pour boutons, champs, cartes et listes, puis la liste des composants à créer, avec leur ordre. Les tâches de ce volet sont créées après cet inventaire (`backlog-tasks` sera relancé).
+Inventaire réalisé sur `apps/ui/src` (fichiers `.ts` hors specs et hors `testing/`, 100 fichiers ; les templates sont inline). Les chiffres comptent les attributs `class` dans les templates ; les styles globaux sont dans `apps/ui/src/styles.css`.
+
+### Inventaire
+
+| Famille | Motif répété | Usages | Écart de rendu constaté |
+|---|---|---|---|
+| Boutons | `.btn` seul | 40 | Bordure et fond neutres ; seule base commune. |
+| Boutons | `.btn.ghost` (+ `small`, `left block`, `danger`, `icon-btn`) | 28 + 6 + 4 + 3 + 6 | Fond et bordure transparents. `small` (classe de texte globale, `font-size` seul) et `small-btn` (padding et `font-size`, `styles.css:429`) coexistent pour la même idée de taille. |
+| Boutons | `.btn.primary` (+ `small-btn`) | 15 | Seul bouton d'action principale, mais jamais la même taille que les `ghost`. |
+| Boutons | `.btn.link` (+ `grow left`) | 8 | Bouton rendu comme un lien souligné, padding nul. |
+| Boutons | `.btn.danger` | 6 (3 `danger` seuls, 3 `ghost danger`) | Couleur et bordure danger ; le ghost danger perd la bordure. |
+| Boutons | `.icon-btn` (+ `danger-icon`, `panel-toggle`, `card-pin`) | 10 usages dans `class`, 2 sans `.btn` | Quand `.btn` est absent, le bouton n'a ni fond ni bordure : `.title-row button.icon-btn` le force à part. |
+| Boutons | Boutons à classe propre sans `.btn` (`kind-card`, `group-toggle`, `filter-chip`, `date-pick`, `fold`, `suggestion`, `chip-btn`, `toggle-all`, `type-select-button`, `choice-option`, `tab-label`, `tab-close`, `panel-map`, `lane-name`) | 14 classes, une quinzaine d'usages | Chacun redéfinit padding, bordure, hover et focus dans le composant : états `:hover` et `[aria-pressed]` incohérents. |
+| Boutons | `<button>` sans aucune classe | 12 | Rendu navigateur par défaut, sauf `font`/`color` hérités. |
+| Champs | `<input type="text">` | 25 | Style global `input, select, textarea` (padding, bordure, focus). |
+| Champs | `<input>` sans `type` | 13 | Même style ; type implicite text. |
+| Champs | `type="checkbox"` | 14 | Case native, non stylée, alignée à la main avec son libellé. |
+| Champs | `type="number"` | 5 | Même style que text, flèches natives. |
+| Champs | `type="date"` | 2 | Sélecteur natif, doublé par un bouton `date-pick` dans `sheet-editor`. |
+| Champs | `type="range"` | 2 | Curseur natif non stylé. |
+| Champs | `type="search"` | 2 | Style text, croix native selon le navigateur. |
+| Champs | `type="file"` | 1 | Bouton natif. |
+| Champs | `<textarea>` | 9 | `width: 100%` global, resize vertical. |
+| Champs | Enveloppe `.field` | 40 usages dans 9 fichiers | Colonne, `gap: 0.25rem`, marge basse 0.5rem. |
+| Champs | Enveloppe `.field-editor` | 1 (dans `field-editor.ts`, qui rend tous les champs de fiche) | Même colonne mais marge 0.75rem et état `.invalid` ; les écrans hors fiche n'ont pas d'état d'erreur de champ. |
+| Cartes et blocs | `.box` | 14 dans 7 fichiers | Bordure, `radius-lg`, padding 1rem 1.25rem. |
+| Cartes et blocs | `.banner` (+ `.warn`, `.column`) | 9 dans 8 fichiers | Fond `surface-2` sans bordure, alors que `.notice` a bordure et ombre pour le même rôle (message). |
+| Cartes et blocs | `.notice` (+ `.error`) | 1 | Toast fixe en bas à droite ; seul bloc de message avec bordure. |
+| Cartes et blocs | `.sheet-card` | 1 (`panel/sheet-card.ts`) | Carte avec états `pinned`, `dragging`, `drop-*`, actions au survol ; aucune base partagée avec `.box`. |
+| Cartes et blocs | `.identity` | 1 | Bordure et `radius` simples, `radius` différent de `.box`. |
+| Cartes et blocs | `.classify` | 0 dans les templates | Règle CSS morte dans `styles.css:166` (le sélecteur de type de capture utilise `.kind-card`). |
+| Cartes et blocs | Cartes locales (`.kind-card`, `.shortcut-card`, `.diff`) | 3 | Re-déclarent bordure, radius et padding dans leur composant. |
+| Listes | `<ul class="plain">` | 38 `.plain` dans 25 fichiers (dont 10 `plain` seul) | Retire seulement les puces ; chaque écran ajoute ses séparateurs. |
+| Listes | `<ul class="plain list">` | 12 dans 12 fichiers | Séparateur bas, padding de ligne, état `li.selected`. |
+| Listes | Variantes locales (`type-select-list`, `palette-results`, `chips`, `card-links`, `rows`, `tree`, `nav-footer`, `stats`) | 12 | Chacune réécrit l'espacement des lignes. |
+| Listes | `<ul>` sans classe | 1 | Puces natives. |
+| Listes | `.table` | 1 (`table`) | Seul tableau ; en-têtes sans poids, pas de ligne de séparation. |
+| Puces | `.chip` (+ `status`, `tag`, `danger`) | non inventorié en détail | Déjà un style global unique ; hors lot. |
+
+Écarts transverses : (a) les états de focus (anneau `focus-visible`) sont définis globalement pour `input`/`select`/`textarea` seulement, pas pour les boutons à classe propre ; (b) trois tailles de bouton exprimées de trois façons (`small`, `small-btn`, `icon-btn`) ; (c) les cartes n'ont pas de base commune (`.box`, `.identity`, `.sheet-card`, `.kind-card`, `.shortcut-card` répètent bordure et radius) ; (d) aucun composant de champ ne gère libellé, aide et erreur de façon uniforme.
+
+### Composants proposés, dans l'ordre
+
+1. `wyon-button` (variantes `primary`, `ghost`, `danger`, `link` ; tailles `md`, `sm` ; mode icône seule). Absorbe `.btn`, `.icon-btn`, `small`/`small-btn` et les boutons à classe propre simples (`filter-chip`, `fold`, `suggestion`, `chip-btn`, `group-toggle`). Premier lot : le plus gros nombre d'usages (132) et le plus grand écart.
+2. `wyon-field` (libellé, aide, erreur ; projette `input`, `textarea` ou `wyon-select`) et `wyon-checkbox`. Absorbe `.field`, `.field-editor` et les 13 checkboxes ; les `<input>` restent natifs mais stylés par le champ. Dépend de rien, à faire après `wyon-button` pour partager les tokens de focus.
+3. `wyon-card` (base : bordure, radius, fond, padding ; variantes `box`, `interactive`). `.sheet-card` et `.kind-card` s'y appuient ; `.identity` et `.shortcut-card` disparaissent.
+4. `wyon-callout` (`info`, `warn`, `error`, `toast`) : unifie `.banner` et `.notice`.
+5. `wyon-list` (liste simple avec séparateurs, ligne sélectionnable) et `wyon-table`. Reportable : les listes ont le moins d'écart visuel.
+
+Hors périmètre de ces composants : `.chip` (déjà unifié), `date`/`range`/`file` natifs (à traiter dans le composant `wyon-field` seulement si un écart visuel est confirmé).
+
+Les tâches de création de ces composants et de migration des écrans seront créées après lecture de cet inventaire (`backlog-tasks` sera relancé).
 
 ## Garde-fou (décision utilisateur)
 
