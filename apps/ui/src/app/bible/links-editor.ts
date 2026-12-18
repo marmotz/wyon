@@ -1,6 +1,7 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { DeleteButton } from '../shared/ui/delete-button';
 import { Select, type SelectOption } from '../shared/ui/select';
 import { SheetPanelService } from '../shell/panel/sheet-panel.service';
 import { BibleStore } from './bible-store';
@@ -8,7 +9,7 @@ import { BibleStore } from './bible-store';
 /** Links of one sheet: create (written on both sides, T16), name, remove, follow. */
 @Component({
   selector: 'wyon-links-editor',
-  imports: [RouterLink, TranslocoPipe, Select],
+  imports: [RouterLink, TranslocoPipe, Select, DeleteButton],
   template: `
     <section class="links-editor" [attr.aria-label]="'sheet.links' | transloco" data-testid="links-editor">
       <h2>{{ 'sheet.links' | transloco }}</h2>
@@ -34,16 +35,7 @@ import { BibleStore } from './bible-store';
               (change)="relabel(link.to, $event)"
               data-testid="link-label"
             />
-            <button
-              type="button"
-              class="btn ghost icon-btn danger-icon"
-              [title]="'sheet.link-remove' | transloco"
-              [attr.aria-label]="'sheet.link-remove' | transloco"
-              (click)="remove(link.to)"
-              data-testid="link-remove"
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>
-            </button>
+            <wyon-delete-button [label]="'sheet.link-remove' | transloco" (pressed)="remove(link.to)" testId="link-remove" />
           </li>
         } @empty {
           <li class="muted">{{ 'sheet.no-links' | transloco }}</li>

@@ -50,8 +50,9 @@ describe('LinksEditor', () => {
     expect(remove.querySelector('svg')).toBeTruthy();
     expect(remove.getAttribute('aria-label')).toBe('Delete the link');
     expect(remove.classList.contains('danger-icon')).toBe(true);
-    expect(remove.parentElement!.lastElementChild).toBe(remove);
-    expect(remove.parentElement!.firstElementChild).toBe(allByTestId(el, 'link-panel')[0]);
+    const linkRow = remove.closest('li')!;
+    expect(linkRow.lastElementChild).toBe(remove.closest('wyon-delete-button'));
+    expect(linkRow.firstElementChild).toBe(allByTestId(el, 'link-panel')[0]);
     expect(byTestId(el, 'link-add').textContent?.trim()).toBe('Link');
     remove.click();
     await new Promise((r) => setTimeout(r, 20));

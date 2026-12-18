@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import type { FieldDef, SheetSummary, TextSummary } from '@wyon/core';
 import { LanguageService } from '../core/i18n/i18n';
+import { DeleteButton } from '../shared/ui/delete-button';
 import { Select, type SelectOption } from '../shared/ui/select';
 import { datePlaceholder, formatDate, parseDate } from './date-format';
 
@@ -31,7 +32,7 @@ const clean = <T extends object>(obj: T): T => Object.fromEntries(Object.entries
  */
 @Component({
   selector: 'wyon-field-editor',
-  imports: [TranslocoPipe, Select],
+  imports: [TranslocoPipe, Select, DeleteButton],
   template: `
     <div class="field-editor" [class.invalid]="problem()" [attr.data-testid]="'field-' + def().name">
       <label [for]="'f-' + def().name">{{ 'sheet.field.' + def().name | transloco }}</label>
@@ -73,16 +74,12 @@ const clean = <T extends object>(obj: T): T => Object.fromEntries(Object.entries
                   <div class="row wrap nick">
                     <input type="text" [attr.aria-label]="'sheet.identity.nickname' | transloco" [placeholder]="'sheet.identity.nickname' | transloco" [value]="nick.name" (input)="setNickname(i, j, 'name', $event)" />
                     <input type="text" [attr.aria-label]="'sheet.identity.context' | transloco" [placeholder]="'sheet.identity.context' | transloco" [value]="nick.context ?? ''" (input)="setNickname(i, j, 'context', $event)" />
-                    <button type="button" class="btn ghost icon-btn danger-icon" [title]="'sheet.identity.delete-nickname' | transloco" [attr.aria-label]="'sheet.identity.delete-nickname' | transloco" (click)="removeNickname(i, j)" data-testid="nickname-remove">
-                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>
-                    </button>
+                    <wyon-delete-button [label]="'sheet.identity.delete-nickname' | transloco" (pressed)="removeNickname(i, j)" testId="nickname-remove" />
                   </div>
                 }
                 <div class="identity-actions">
                   <button type="button" class="btn ghost" (click)="addNickname(i)" data-testid="nickname-add">{{ 'sheet.identity.add-nickname' | transloco }}</button>
-                  <button type="button" class="btn ghost icon-btn danger-icon" [title]="'sheet.identity.delete' | transloco" [attr.aria-label]="'sheet.identity.delete' | transloco" (click)="removeIdentity(i)" data-testid="identity-remove">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>
-                  </button>
+                  <wyon-delete-button [label]="'sheet.identity.delete' | transloco" (pressed)="removeIdentity(i)" testId="identity-remove" />
                 </div>
               </fieldset>
             }

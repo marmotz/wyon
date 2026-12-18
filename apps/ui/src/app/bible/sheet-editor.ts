@@ -18,6 +18,7 @@ import {
 import { CommandRegistry } from '../core/commands/command-registry';
 import { ProjectState } from '../core/project/project-state';
 import { ColorSelect } from '../shared/ui/color-select';
+import { DeleteButton } from '../shared/ui/delete-button';
 import { Select, type SelectOption } from '../shared/ui/select';
 import { StatusSelect } from '../shared/ui/status-select';
 import { Notifier } from '../core/util/notifier';
@@ -43,7 +44,7 @@ const AVATAR_DEFAULT = 'default';
 
 @Component({
   selector: 'wyon-sheet-editor',
-  imports: [RouterLink, TranslocoPipe, FieldEditor, LinksEditor, SheetAvatar, TagsInput, StatusSelect, ColorSelect, Select],
+  imports: [RouterLink, TranslocoPipe, FieldEditor, LinksEditor, SheetAvatar, TagsInput, StatusSelect, ColorSelect, Select, DeleteButton],
   template: `
     <section class="sheet-detail" data-testid="sheet-editor" (focusout)="flush()">
       @if (original(); as sheet) {
@@ -165,7 +166,7 @@ const AVATAR_DEFAULT = 'default';
                   <input type="checkbox" [checked]="a.planned === true" (change)="togglePlanned(a.text)" data-testid="appearance-planned" />
                   {{ 'sheet.appearance-planned' | transloco }}
                 </label>
-                <button type="button" class="btn ghost" (click)="removeAppearance(a.text)" data-testid="appearance-remove">{{ 'sheet.link-remove' | transloco }}</button>
+                <wyon-delete-button [label]="'sheet.link-remove' | transloco" (pressed)="removeAppearance(a.text)" testId="appearance-remove" />
               </li>
             }
           </ul>

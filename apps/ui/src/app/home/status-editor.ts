@@ -5,6 +5,7 @@ import { WYON_API } from '../core/api/wyon-api';
 import { StatusStore } from '../core/project/status-store';
 import { Notifier } from '../core/util/notifier';
 import { ColorSelect } from '../shared/ui/color-select';
+import { DeleteButton } from '../shared/ui/delete-button';
 import type { SelectOption } from '../shared/ui/select';
 
 interface StatusDraft {
@@ -18,7 +19,7 @@ interface StatusDraft {
 /** Progress statuses of the open project: id, name and colour, edited from the project home. */
 @Component({
   selector: 'wyon-status-editor',
-  imports: [TranslocoPipe, ColorSelect],
+  imports: [TranslocoPipe, ColorSelect, DeleteButton],
   template: `
     <div class="status-editor" data-testid="status-editor">
       <h3>{{ 'settings.statuses' | transloco }}</h3>
@@ -48,7 +49,7 @@ interface StatusDraft {
             />
             <wyon-color-select [options]="colorOptions()" [label]="'settings.status-color' | transloco" [value]="s.color" (valueChange)="setColor(i, $event)" testId="status-color" />
             <span class="chip status" [attr.data-color]="s.color" data-testid="status-preview">{{ s.name || starterName(s.id) || s.id }}</span>
-            <button type="button" class="btn ghost" (click)="remove(i)" data-testid="status-remove">{{ 'sheet.link-remove' | transloco }}</button>
+            <wyon-delete-button [label]="'sheet.link-remove' | transloco" (pressed)="remove(i)" testId="status-remove" />
           </li>
         }
       </ul>

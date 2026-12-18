@@ -161,9 +161,9 @@ describe('FieldEditor', () => {
     nickRemove.click();
     await fixture.whenStable();
     expect(host.emitted.at(-1)).toEqual([{ firstName: 'Robert' }]);
-    const actions = byTestId(el, 'identity-remove').parentElement!;
-    expect(actions.classList.contains('identity-actions')).toBe(true);
-    expect(actions.lastElementChild).toBe(byTestId(el, 'identity-remove'));
+    const actions = byTestId(el, 'identity-remove').closest('.identity-actions')!;
+    expect(actions).toBeTruthy();
+    expect(actions.lastElementChild).toBe(byTestId(el, 'identity-remove').closest('wyon-delete-button'));
     byTestId(el, 'identity-remove').click();
     await fixture.whenStable();
     expect(host.emitted.at(-1)).toBeUndefined();

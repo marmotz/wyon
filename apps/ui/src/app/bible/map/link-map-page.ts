@@ -2,6 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { SHEET_TYPES } from '@wyon/core';
+import { DeleteButton } from '../../shared/ui/delete-button';
 import { Select, type SelectOption } from '../../shared/ui/select';
 import { SheetPanelService } from '../../shell/panel/sheet-panel.service';
 import { LinkMapCanvas } from './link-map-canvas';
@@ -10,7 +11,7 @@ import { LinkMapStore } from './link-map.store';
 /** Link map space (D60, D65): all sheets as cards, lines for links, filters, and a small inspector. */
 @Component({
   selector: 'wyon-link-map-page',
-  imports: [RouterLink, TranslocoPipe, LinkMapCanvas, Select],
+  imports: [RouterLink, TranslocoPipe, LinkMapCanvas, Select, DeleteButton],
   template: `
     <section class="map-page" data-testid="link-map">
       <div class="filters row wrap" role="group" [attr.aria-label]="'bible.filters' | transloco">
@@ -42,7 +43,7 @@ import { LinkMapStore } from './link-map.store';
               @for (l of store.selectedLinks(); track l.id) {
                 <li class="row">
                   <span class="grow">{{ titleOf(l.otherId) }} @if (l.label) { <span class="muted small">({{ l.label }})</span> }</span>
-                  <button type="button" class="btn danger" (click)="store.disconnect(l.source, l.target)" data-testid="map-unlink">{{ 'sheet.link-remove' | transloco }}</button>
+                  <wyon-delete-button [label]="'sheet.link-remove' | transloco" (pressed)="store.disconnect(l.source, l.target)" testId="map-unlink" />
                 </li>
               } @empty {
                 <li class="muted">{{ 'sheet.no-links' | transloco }}</li>

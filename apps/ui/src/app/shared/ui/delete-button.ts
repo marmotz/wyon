@@ -1,0 +1,20 @@
+import { Component, input, output } from '@angular/core';
+
+/**
+ * Icon-only delete button (red trash can, background on hover). `label` is both the tooltip and the accessible name,
+ * `testId` goes on the inner button. Use it for every "remove this row" action instead of a text button.
+ */
+@Component({
+  selector: 'wyon-delete-button',
+  template: `
+    <button type="button" class="btn ghost icon-btn danger-icon" [title]="label()" [attr.aria-label]="label()" [disabled]="disabled()" [attr.data-testid]="testId() || null" (click)="pressed.emit()">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>
+    </button>
+  `,
+})
+export class DeleteButton {
+  readonly label = input.required<string>();
+  readonly testId = input('');
+  readonly disabled = input(false);
+  readonly pressed = output<void>();
+}
