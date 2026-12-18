@@ -89,3 +89,16 @@ export async function pickChoice(fixture: { whenStable(): Promise<unknown> }, ho
   host.querySelector<HTMLElement>(`[data-testid="choice-option"][data-value="${value}"]`)!.click();
   await fixture.whenStable();
 }
+
+/** Value currently chosen in a `wyon-select` family drop-down, read from its trigger (`data-testid="<testId>"`). */
+export function selectedValue(host: HTMLElement, testId: string): string {
+  return byTestId(host, testId).dataset['value'] ?? '';
+}
+
+/** Opens the drop-down with that test id and clicks the option with that id (`<testId>-<id>`). */
+export async function chooseOption(fixture: { whenStable(): Promise<unknown> }, host: HTMLElement, testId: string, id: string): Promise<void> {
+  byTestId(host, testId).click();
+  await fixture.whenStable();
+  byTestId(host, `${testId}-${id}`).click();
+  await fixture.whenStable();
+}

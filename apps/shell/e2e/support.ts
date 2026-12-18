@@ -90,3 +90,9 @@ export async function read(folder: string, file: string): Promise<string> {
 export function noErrors(session: Session): void {
   expect(session.errors).toEqual([]);
 }
+
+/** Opens the drop-down with that test id and clicks the option with that id (`<testId>-<id>`). */
+export async function chooseOption(page: Page, testId: string, id: string): Promise<void> {
+  await page.getByTestId(testId).click();
+  await page.getByTestId(`${testId}-${id}`).click();
+}
