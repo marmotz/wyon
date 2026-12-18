@@ -32,6 +32,19 @@ describe('SheetPanelService', () => {
     expect(ids(panel)).toEqual(['a', 'b']);
   });
 
+  it('toggleAll folds every card when one is open, then unfolds them all', async () => {
+    await setupHarness({ project: true });
+    const panel = TestBed.inject(SheetPanelService);
+    panel.setAutomatic(['a', 'b', 'c'], 't1');
+    panel.toggleCollapse('a');
+    expect(panel.anyExpanded()).toBe(true);
+    panel.toggleAll();
+    expect(panel.entries().every((e) => e.collapsed)).toBe(true);
+    expect(panel.anyExpanded()).toBe(false);
+    panel.toggleAll();
+    expect(panel.entries().every((e) => !e.collapsed)).toBe(true);
+  });
+
   it('setAutomatic keeps the collapsed state of an automatic entry that is still wanted', async () => {
     await setupHarness({ project: true });
     const panel = TestBed.inject(SheetPanelService);

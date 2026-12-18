@@ -74,6 +74,15 @@ export class SheetPanelService {
     this.patch(id, (e) => ({ ...e, collapsed: !e.collapsed }));
   }
 
+  /** True when at least one card is open (so the global toggle would fold them). */
+  readonly anyExpanded = computed(() => this.entries().some((e) => !e.collapsed));
+
+  /** Folds every card when one is open, else unfolds them all. */
+  toggleAll(): void {
+    const collapsed = this.anyExpanded();
+    this.entries.update((list) => list.map((e) => ({ ...e, collapsed })));
+  }
+
   /** Moves an entry next to `targetId`. Same or unknown target: nothing changes. */
   moveTo(id: string, targetId: string, edge: 'before' | 'after'): void {
     if (id === targetId) {

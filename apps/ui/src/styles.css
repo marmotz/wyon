@@ -449,7 +449,10 @@ wyon-multi-select .type-select-list { left: auto; min-width: 100%; width: max-co
 .group-toggle > span:nth-child(2) { flex: 1 1 auto; text-align: left; }
 .group-toggle .chevron { width: 0.8rem; height: 0.8rem; flex: none; fill: none; stroke: currentColor; stroke-width: 2; transition: transform 0.15s; }
 .group-toggle[aria-expanded='false'] .chevron { transform: rotate(-90deg); }
-.list-toggle-all { display: flex; justify-content: flex-end; padding: 0 0.3rem; }
+.list-summary { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0 0.3rem; }
+.list-summary .list-count { padding: 0; white-space: nowrap; }
+.toggle-all { white-space: nowrap; display: inline-flex; flex-direction: row-reverse; align-items: center; gap: 0.35rem; }
+.toggle-all svg { width: 1.1rem; height: 1.1rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .sheet-row { position: relative; display: flex; align-items: center; gap: 0.7rem; padding: 0.45rem 0.5rem; border-radius: var(--radius); border-bottom: 0; }
 .sheet-row:hover { background: var(--surface-2); }
 .sheet-row:has(a.active) { background: var(--surface); box-shadow: var(--shadow); }

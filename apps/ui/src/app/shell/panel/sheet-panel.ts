@@ -34,7 +34,16 @@ import { SheetPanelService } from './sheet-panel.service';
       </a>
       <div class="row">
         <h2 class="grow">{{ 'panel.title' | transloco }}</h2>
-        <button type="button" class="btn ghost" (click)="panel.hide()" [attr.aria-label]="'panel.hide' | transloco" data-testid="panel-hide">&times;</button>
+        @if (panel.entries().length > 0) {
+          <button type="button" class="btn ghost small-btn toggle-all" (click)="panel.toggleAll()" data-testid="panel-toggle-all">
+            @if (panel.anyExpanded()) {
+              <svg viewBox="0 0 24 24" aria-hidden="true" data-testid="icon-collapse-all"><path d="M7 4l5 5 5-5M7 20l5-5 5 5" /></svg>
+            } @else {
+              <svg viewBox="0 0 24 24" aria-hidden="true" data-testid="icon-expand-all"><path d="M7 9l5-5 5 5M7 15l5 5 5-5" /></svg>
+            }
+            {{ (panel.anyExpanded() ? 'bible.collapse-all' : 'bible.expand-all') | transloco }}
+          </button>
+        }
       </div>
       <div class="search">
         <input

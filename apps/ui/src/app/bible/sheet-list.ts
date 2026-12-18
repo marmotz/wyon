@@ -74,15 +74,21 @@ const TEXT_ICON = 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4';
         </div>
       </div>
 
-      @if (filtered().length > 0) {
-        <p class="muted small list-count" data-testid="sheet-count">{{ 'bible.count' | transloco: { count: filtered().length } }}</p>
-      }
-
-      @if (groups().length > 0) {
-        <div class="list-toggle-all">
-          <button type="button" class="btn ghost small-btn" (click)="toggleAll()" data-testid="toggle-all-groups">
-            {{ (anyExpanded() ? 'bible.collapse-all' : 'bible.expand-all') | transloco }}
-          </button>
+      @if (filtered().length > 0 || groups().length > 0) {
+        <div class="list-summary">
+          @if (filtered().length > 0) {
+            <p class="muted small list-count" data-testid="sheet-count">{{ 'bible.count' | transloco: { count: filtered().length } }}</p>
+          }
+          @if (groups().length > 0) {
+            <button type="button" class="btn ghost small-btn toggle-all" (click)="toggleAll()" data-testid="toggle-all-groups">
+              @if (anyExpanded()) {
+                <svg viewBox="0 0 24 24" aria-hidden="true" data-testid="icon-collapse-all"><path d="M7 4l5 5 5-5M7 20l5-5 5 5" /></svg>
+              } @else {
+                <svg viewBox="0 0 24 24" aria-hidden="true" data-testid="icon-expand-all"><path d="M7 9l5-5 5 5M7 15l5 5 5-5" /></svg>
+              }
+              {{ (anyExpanded() ? 'bible.collapse-all' : 'bible.expand-all') | transloco }}
+            </button>
+          }
         </div>
       }
 

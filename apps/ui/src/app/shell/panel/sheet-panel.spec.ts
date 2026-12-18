@@ -138,12 +138,32 @@ describe('SheetPanel', () => {
     expect(panel.entries().map((e) => e.id)).toEqual([sheets.find((s) => s.title === 'Brindemer')!.id]);
   });
 
-  it('the hide button hides the panel', async () => {
+  it('has a toggle-all button, only when cards are open, with the same icon and text as the sheet list', async () => {
+    const { fixture, panel, sheets, el } = await render();
+    await fixture.whenStable();
+    expect(el.querySelector('[data-testid="panel-toggle-all"]')).toBeNull();
+    panel.open(sheets[0]!.id);
+    panel.open(sheets[1]!.id);
+    await fixture.whenStable();
+    const toggle = byTestId(el, 'panel-toggle-all');
+    expect(toggle.textContent?.trim()).toBe('Collapse all');
+    expect(toggle.querySelector('[data-testid="icon-collapse-all"]')).toBeTruthy();
+    toggle.click();
+    await fixture.whenStable();
+    expect(panel.entries().every((e) => e.collapsed)).toBe(true);
+    expect(toggle.textContent?.trim()).toBe('Expand all');
+    expect(toggle.querySelector('[data-testid="icon-expand-all"]')).toBeTruthy();
+    toggle.click();
+    await fixture.whenStable();
+    expect(panel.entries().every((e) => !e.collapsed)).toBe(true);
+  });
+
+  it('has no close button: the panel is shown and hidden from the layout toggle', async () => {
     const { fixture, panel, el } = await render();
     panel.show();
     await fixture.whenStable();
-    byTestId(el, 'panel-hide').click();
-    expect(panel.visible()).toBe(false);
+    expect(el.querySelector('[data-testid="panel-hide"]')).toBeNull();
+    expect(panel.visible()).toBe(true);
   });
   describe('drag and drop', () => {
     function fire(target: Element, type: string, clientY = 0): Event {
