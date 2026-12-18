@@ -132,6 +132,7 @@ pre { white-space: pre-wrap; }
 .table th { text-align: left; font-weight: 400; padding: 0.25rem 0.5rem; }
 .problem.error-row { border-left: 3px solid var(--danger); padding-left: 0.5rem; }
 .icon-btn.danger-icon { color: var(--danger); }
+wyon-delete-button { display: inline-flex; }
 .title-row button.icon-btn { background: none; border: 0; cursor: pointer; }
 .delete-popover { position: fixed; inset: auto; margin: 0; max-width: min(22rem, calc(100vw - 1rem)); padding: 0.9rem 1rem; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); }
 .delete-popover .delete-message { margin: 0 0 0.8rem; }
@@ -491,7 +492,7 @@ wyon-field-editor > .field-editor { flex: 1 1 auto; min-width: 0; }
 .identity .btn.danger-icon svg { display: block; width: 1.2rem; height: 1.2rem; }
 .identity .nick { grid-template-columns: minmax(0, 1fr) auto; }
 .identity .nick > input:nth-child(2) { grid-column: 1 / -1; }
-.identity .nick > .danger-icon { grid-column: 2; grid-row: 1; }
+.identity .nick > wyon-delete-button { grid-column: 2; grid-row: 1; align-self: center; justify-self: end; }
 /* What a delete button would remove turns red while it is hovered or focused. */
 .deletable, .identity { border-radius: calc(var(--radius) - 2px); transition: background-color 0.12s; }
 /* A row (`.deletable`) with a `wyon-delete-button` as direct child; an identity has it in its actions bar. */
