@@ -3,6 +3,7 @@ import { Component, input, output } from '@angular/core';
 /**
  * Icon-only delete button (red trash can, background on hover). `label` is both the tooltip and the accessible name,
  * `testId` goes on the inner button. Use it for every "remove this row" action instead of a text button.
+ * Put it as a direct child of a row with the `deletable` class: the row then turns red while the button is hovered or focused.
  */
 @Component({
   selector: 'wyon-delete-button',

@@ -19,6 +19,6 @@
 | `wyon-status-select` | Status choice (colour dot). |
 | `wyon-color-select` | Colour choice. |
 | `wyon-type-select` | Sheet type choice (also used with the `bare` trigger). |
-| `wyon-delete-button` | Icon-only red trash button (hover background) for every "remove this row" action; never a text "Supprimer" button. |
+| `wyon-delete-button` | Icon-only red trash button (hover background) for every "remove this row" action; never a text "Supprimer" button. Put it as a direct child of a row with the `deletable` class so the row turns red on hover. |
 
 In tests, use `chooseOption` and `selectedValue` from `apps/ui/src/testing/harness.ts` (and `chooseOption` from `apps/shell/e2e/support.ts` for e2e).

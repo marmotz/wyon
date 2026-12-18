@@ -41,7 +41,7 @@ import { LinkMapStore } from './link-map.store';
             </div>
             <ul class="plain list" data-testid="map-links">
               @for (l of store.selectedLinks(); track l.id) {
-                <li class="row">
+                <li class="row deletable">
                   <span class="grow">{{ titleOf(l.otherId) }} @if (l.label) { <span class="muted small">({{ l.label }})</span> }</span>
                   <wyon-delete-button [label]="'sheet.link-remove' | transloco" (pressed)="store.disconnect(l.source, l.target)" testId="map-unlink" />
                 </li>

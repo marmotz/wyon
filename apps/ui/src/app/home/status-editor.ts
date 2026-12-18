@@ -28,7 +28,7 @@ interface StatusDraft {
       }
       <ul class="plain list" data-testid="status-list">
         @for (s of drafts(); track $index; let i = $index) {
-          <li class="row wrap" data-testid="status-row">
+          <li class="row wrap deletable" data-testid="status-row">
             <input
               type="text"
               [attr.aria-label]="'settings.status-id' | transloco"

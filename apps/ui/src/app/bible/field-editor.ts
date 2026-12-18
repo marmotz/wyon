@@ -71,7 +71,7 @@ const clean = <T extends object>(obj: T): T => Object.fromEntries(Object.entries
                   <input type="text" [attr.aria-label]="'sheet.identity.context' | transloco" [placeholder]="'sheet.identity.context' | transloco" [value]="identity.context ?? ''" (input)="setIdentity(i, 'context', $event)" />
                 </div>
                 @for (nick of identity.nicknames ?? []; track $index; let j = $index) {
-                  <div class="row wrap nick">
+                  <div class="row wrap nick deletable">
                     <input type="text" [attr.aria-label]="'sheet.identity.nickname' | transloco" [placeholder]="'sheet.identity.nickname' | transloco" [value]="nick.name" (input)="setNickname(i, j, 'name', $event)" />
                     <input type="text" [attr.aria-label]="'sheet.identity.context' | transloco" [placeholder]="'sheet.identity.context' | transloco" [value]="nick.context ?? ''" (input)="setNickname(i, j, 'context', $event)" />
                     <wyon-delete-button [label]="'sheet.identity.delete-nickname' | transloco" (pressed)="removeNickname(i, j)" testId="nickname-remove" />

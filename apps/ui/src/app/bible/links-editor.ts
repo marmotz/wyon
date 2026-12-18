@@ -15,7 +15,7 @@ import { BibleStore } from './bible-store';
       <h2>{{ 'sheet.links' | transloco }}</h2>
       <ul class="plain list" data-testid="link-rows">
         @for (link of links(); track link.to) {
-          <li class="row wrap link-row" data-testid="link-row">
+          <li class="row wrap link-row deletable" data-testid="link-row">
             <button
               type="button"
               class="btn ghost icon-btn"

@@ -160,7 +160,7 @@ const AVATAR_DEFAULT = 'default';
           <h2>{{ 'sheet.appearances' | transloco }}</h2>
           <ul class="plain list">
             @for (a of appearances(); track a.text) {
-              <li class="row">
+              <li class="row deletable">
                 <span class="grow">{{ textTitle(a.text) }}</span>
                 <label class="small">
                   <input type="checkbox" [checked]="a.planned === true" (change)="togglePlanned(a.text)" data-testid="appearance-planned" />

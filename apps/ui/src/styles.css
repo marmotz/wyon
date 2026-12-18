@@ -136,8 +136,7 @@ pre { white-space: pre-wrap; }
 .delete-popover { position: fixed; inset: auto; margin: 0; max-width: min(22rem, calc(100vw - 1rem)); padding: 0.9rem 1rem; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); }
 .delete-popover .delete-message { margin: 0 0 0.8rem; }
 .delete-popover .delete-actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
-.links-editor .link-row { align-items: center; border-radius: calc(var(--radius) - 2px); transition: background-color 0.12s; }
-.links-editor .link-row:has(.danger-icon:is(:hover, :focus-visible)) { background: color-mix(in srgb, var(--danger) 16%, var(--bg)); }
+.links-editor .link-row { align-items: center; }
 .links-editor .link-add { margin-top: 0.9rem; }
 .excerpt { color: var(--muted); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; margin: 0; }
 
@@ -494,8 +493,9 @@ wyon-field-editor > .field-editor { flex: 1 1 auto; min-width: 0; }
 .identity .nick > input:nth-child(2) { grid-column: 1 / -1; }
 .identity .nick > .danger-icon { grid-column: 2; grid-row: 1; }
 /* What a delete button would remove turns red while it is hovered or focused. */
-.identity, .identity .nick { transition: background-color 0.12s; }
-.identity:has(> .identity-actions .danger-icon:is(:hover, :focus-visible)), .identity .nick:has(> .danger-icon:is(:hover, :focus-visible)) { background: color-mix(in srgb, var(--danger) 16%, var(--bg)); }
+.deletable, .identity { border-radius: calc(var(--radius) - 2px); transition: background-color 0.12s; }
+/* A row (`.deletable`) with a `wyon-delete-button` as direct child; an identity has it in its actions bar. */
+.deletable:has(> wyon-delete-button .danger-icon:is(:hover, :focus-visible)), .identity:has(> .identity-actions > wyon-delete-button .danger-icon:is(:hover, :focus-visible)) { background: color-mix(in srgb, var(--danger) 16%, var(--bg)); }
 .identity .nick { padding-block: 0.3rem; padding-right: 0.3rem; border-radius: calc(var(--radius) - 2px); }
 .identity input, .sheet-detail .identity input { width: 100%; box-sizing: border-box; border-color: var(--border); background: var(--surface); padding: 0.35rem 0.5rem; }
 .identity input:focus, .sheet-detail .identity input:focus { border-color: var(--accent); padding-left: 0.5rem; outline: none; }
