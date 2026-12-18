@@ -23,6 +23,8 @@ export function createMemoryStore(initial: Readonly<Record<string, string>> = {}
   const binaries = new Map<string, Uint8Array>();
   const writes: string[] = [];
   const removals: string[] = [];
+  /** When each file written through the store was last written (files given at the start have no time). */
+  const modified = new Map<string, string>();
   let failing: ((path: string) => boolean) | null = null;
   return {
     files,
@@ -60,6 +62,7 @@ export function createMemoryStore(initial: Readonly<Record<string, string>> = {}
       }
       binaries.delete(normalized);
       files.set(normalized, content);
+      modified.set(normalized, new Date().toISOString());
       writes.push(normalized);
     },
     async readBytes(path) {
@@ -79,13 +82,18 @@ export function createMemoryStore(initial: Readonly<Record<string, string>> = {}
       }
       files.delete(normalized);
       binaries.set(normalized, content.slice());
+      modified.set(normalized, new Date().toISOString());
       writes.push(normalized);
     },
     async remove(path) {
       const normalized = normalizeProjectPath(path);
       if (files.delete(normalized) || binaries.delete(normalized)) {
         removals.push(normalized);
+        modified.delete(normalized);
       }
+    },
+    async modifiedAt(path) {
+      return modified.get(normalizeProjectPath(path));
     },
   };
 }

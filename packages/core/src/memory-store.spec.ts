@@ -2,6 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { createMemoryStore } from './memory-store';
 
 describe('memory store (the test side of the ProjectStore port)', () => {
+  it('reports when a file was last written, nothing for files given at the start or missing ones', async () => {
+    const store = createMemoryStore({ 'a.md': 'A' });
+    expect(await store.modifiedAt?.('a.md')).toBeUndefined();
+    await store.write('a.md', 'A2');
+    expect(Number.isNaN(Date.parse((await store.modifiedAt?.('a.md')) ?? ''))).toBe(false);
+    await store.remove('a.md');
+    expect(await store.modifiedAt?.('a.md')).toBeUndefined();
+  });
+
   it('writes, reads, lists files directly inside a folder and checks existence', async () => {
     const store = createMemoryStore({ 'fiches/b.md': 'B' });
     await store.write('fiches/a.md', 'A');

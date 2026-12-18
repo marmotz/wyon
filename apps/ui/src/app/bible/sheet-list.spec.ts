@@ -16,7 +16,7 @@ async function render(inputs: Record<string, unknown> = {}) {
   return { ...h, fixture, el: fixture.nativeElement as HTMLElement };
 }
 
-const titles = (el: HTMLElement): string[] => allByTestId(el, 'sheet-row').map((r) => r.querySelector('a')!.textContent!.trim());
+const titles = (el: HTMLElement): string[] => allByTestId(el, 'sheet-row').map((r) => r.querySelector('[data-testid="identity-name"]')!.textContent!.trim());
 
 describe('SheetList', () => {
   beforeEach(() => localStorage.clear());
@@ -247,14 +247,18 @@ describe('SheetList', () => {
 
   it('collapses and expands only the visible types with the global button', async () => {
     const { fixture, el } = await render();
+    expect(byTestId(el, 'sheet-count').parentElement).toBe(byTestId(el, 'toggle-all-groups').parentElement);
     const all = byTestId(el, 'toggle-all-groups');
     expect(all.textContent).toContain('Collapse all');
+    expect(all.querySelector('[data-testid="icon-collapse-all"]')).toBeTruthy();
     fill(byTestId(el, 'filter-text'), 'robert');
     await fixture.whenStable();
     all.click();
     await fixture.whenStable();
     expect(byTestId(el, 'group-toggle-character').getAttribute('aria-expanded')).toBe('false');
     expect(all.textContent).toContain('Expand all');
+    expect(all.querySelector('[data-testid="icon-expand-all"]')).toBeTruthy();
+    expect(all.querySelector('[data-testid="icon-collapse-all"]')).toBeNull();
     byTestId(el, 'filter-reset').click();
     await fixture.whenStable();
     const expanded = [...el.querySelectorAll('.group-toggle')].filter((t) => t.getAttribute('aria-expanded') === 'true');

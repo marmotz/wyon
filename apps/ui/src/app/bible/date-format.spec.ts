@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+import { datePlaceholder, formatDate, parseDate } from './date-format';
+
+describe('date format', () => {
+  it('writes a stored date the way the locale does, partial dates included', () => {
+    expect(formatDate('2026-12-01', 'fr')).toBe('01/12/2026');
+    expect(formatDate('2026-12-01', 'en-GB')).toBe('01/12/2026');
+    expect(formatDate('2026-12-01', 'en-US')).toBe('12/01/2026');
+    expect(formatDate('2026-12', 'fr')).toBe('12/2026');
+    expect(formatDate('2026-12', 'en-US')).toBe('12/2026');
+    expect(formatDate('1987', 'fr')).toBe('1987');
+  });
+
+  it('leaves anything that is not a stored date unchanged', () => {
+    expect(formatDate('soon', 'fr')).toBe('soon');
+    expect(formatDate('', 'fr')).toBe('');
+  });
+
+  it('reads what was typed in the order of the locale, and ISO in any locale', () => {
+    expect(parseDate('01/12/2026', 'fr')).toBe('2026-12-01');
+    expect(parseDate('12/01/2026', 'en-US')).toBe('2026-12-01');
+    expect(parseDate('1/2/2026', 'fr')).toBe('2026-02-01');
+    expect(parseDate('12/2026', 'fr')).toBe('2026-12');
+    expect(parseDate('1987', 'en-US')).toBe('1987');
+    expect(parseDate('2026-12-01', 'en-US')).toBe('2026-12-01');
+  });
+
+  it('returns unreadable text unchanged, so the consistency check can report it', () => {
+    expect(parseDate('soon', 'fr')).toBe('soon');
+    expect(parseDate('32/13/2026', 'fr')).toBe('32/13/2026');
+    expect(parseDate('', 'fr')).toBe('');
+  });
+
+  it('gives a placeholder in the locale format', () => {
+    expect(datePlaceholder('fr')).toBe('31/12/2026');
+    expect(datePlaceholder('en-US')).toBe('12/31/2026');
+  });
+});

@@ -7,7 +7,7 @@ import { SHEET_TYPES, type SheetSummary, type SheetType } from '@wyon/core';
 import { StatusStore } from '../core/project/status-store';
 import { BibleStore } from './bible-store';
 import { CollapsedTypes } from './collapsed-types';
-import { SheetAvatar } from './sheet-avatar';
+import { SheetIdentity } from './sheet-identity';
 import { SheetFilters } from './sheet-filters';
 import { MultiSelect, type MultiSelectOption } from './multi-select';
 import { TypeSelect } from './type-select';
@@ -29,7 +29,7 @@ const TEXT_ICON = 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4';
 /** Bible: every sheet, filtered by type, text, status and tag. Opening a row goes to its editor. */
 @Component({
   selector: 'wyon-sheet-list',
-  imports: [RouterLink, RouterLinkActive, TranslocoPipe, MultiSelect, SheetAvatar, TypeSelect],
+  imports: [RouterLink, RouterLinkActive, TranslocoPipe, MultiSelect, SheetIdentity, TypeSelect],
   template: `
     <section class="sheet-list" data-testid="sheet-list">
       <div class="list-head">
@@ -74,15 +74,21 @@ const TEXT_ICON = 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4';
         </div>
       </div>
 
-      @if (filtered().length > 0) {
-        <p class="muted small list-count" data-testid="sheet-count">{{ 'bible.count' | transloco: { count: filtered().length } }}</p>
-      }
-
-      @if (groups().length > 0) {
-        <div class="list-toggle-all">
-          <button type="button" class="btn ghost small-btn" (click)="toggleAll()" data-testid="toggle-all-groups">
-            {{ (anyExpanded() ? 'bible.collapse-all' : 'bible.expand-all') | transloco }}
-          </button>
+      @if (filtered().length > 0 || groups().length > 0) {
+        <div class="list-summary">
+          @if (filtered().length > 0) {
+            <p class="muted small list-count" data-testid="sheet-count">{{ 'bible.count' | transloco: { count: filtered().length } }}</p>
+          }
+          @if (groups().length > 0) {
+            <button type="button" class="btn ghost small-btn toggle-all" (click)="toggleAll()" data-testid="toggle-all-groups">
+              @if (anyExpanded()) {
+                <svg viewBox="0 0 24 24" aria-hidden="true" data-testid="icon-collapse-all"><path d="M7 4l5 5 5-5M7 20l5-5 5 5" /></svg>
+              } @else {
+                <svg viewBox="0 0 24 24" aria-hidden="true" data-testid="icon-expand-all"><path d="M7 9l5-5 5 5M7 15l5 5 5-5" /></svg>
+              }
+              {{ (anyExpanded() ? 'bible.collapse-all' : 'bible.expand-all') | transloco }}
+            </button>
+          }
         </div>
       }
 
@@ -99,15 +105,7 @@ const TEXT_ICON = 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4';
           <ul class="plain rows" [id]="'group-' + group.type">
             @for (sheet of sheets; track sheet.id) {
               <li class="sheet-row" data-testid="sheet-row">
-                <wyon-sheet-avatar [sheet]="sheet" />
-                <span class="row-text">
-                  <a [routerLink]="['/bible/sheets', sheet.id]" routerLinkActive="active">{{ sheet.title || ('sheet.untitled' | transloco) }}</a>
-                  @if (sheet.status) {
-                    <span class="chip status small" [attr.data-color]="statusStore.color(sheet.status)" data-testid="row-status">{{ subtitle(sheet) }}</span>
-                  } @else {
-                    <span class="muted small">{{ subtitle(sheet) }}</span>
-                  }
-                </span>
+                <a [routerLink]="['/bible/sheets', sheet.id]" routerLinkActive="active"><wyon-sheet-identity [sheet]="sheet" /></a>
               </li>
             }
           </ul>
@@ -255,15 +253,6 @@ export class SheetList {
 
   protected typeOf(event: Event): SheetType {
     return this.text(event) as SheetType;
-  }
-
-  /** Second line of a row: the status, else the tags, else the type. */
-  protected subtitle(sheet: SheetSummary): string {
-    const status = this.statuses().find((s) => s.id === sheet.status)?.label ?? sheet.status;
-    if (status) {
-      return status;
-    }
-    return sheet.tags.length > 0 ? sheet.tags.map((t) => `#${t}`).join(' ') : this.transloco.translate(`sheet.type.${sheet.type}`);
   }
 
   /** Rows shown for a group: all of them, or only the open sheet when the group is collapsed. Null when nothing is shown. */

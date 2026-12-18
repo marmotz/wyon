@@ -40,6 +40,8 @@ export interface Sheet {
   readonly extra: Readonly<Record<string, unknown>>;
   /** Things that could not be read as expected. Not written back. */
   readonly readIssues: readonly ReadIssue[];
+  /** When the file was last saved (ISO 8601), as the store reports it. Set when a sheet is returned to a caller; never written. */
+  readonly updatedAt?: string;
 }
 
 export type SheetParse = { readonly sheet: Sheet } | { readonly error: string };

@@ -138,6 +138,17 @@ export function createFsStore(folder: string): ProjectStore {
 
     readBytes: async (path) => new Uint8Array(await readFile(await inside(path))),
 
+    async modifiedAt(path) {
+      try {
+        return (await stat(await inside(path))).mtime.toISOString();
+      } catch (error) {
+        if (missing(error)) {
+          return undefined;
+        }
+        throw error;
+      }
+    },
+
     async remove(path) {
       try {
         await unlink(await inside(path));

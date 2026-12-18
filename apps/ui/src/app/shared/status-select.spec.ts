@@ -41,6 +41,11 @@ describe('StatusSelect', () => {
     const options = allByTestId(el, 'choice-option');
     expect(options.map((o) => o.dataset['value'])).toEqual(['', 'todo', 'done']);
     expect(options.map((o) => o.getAttribute('data-color'))).toEqual([null, 'orange', 'green']);
+    // each option is a full-width row (hover and selected states) that holds the coloured chip
+    expect(options.every((o) => !o.classList.contains('chip'))).toBe(true);
+    const chips = options.map((o) => o.querySelector('.chip.status'));
+    expect(chips.map((c) => c?.getAttribute('data-color'))).toEqual([null, 'orange', 'green']);
+    expect(options.map((o) => o.closest('li')?.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false']);
   });
 
   it('writes the chosen status, and null when "no status" is chosen', async () => {

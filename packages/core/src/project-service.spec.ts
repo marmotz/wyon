@@ -132,7 +132,17 @@ describe('sheets', () => {
     const sheet = await service.createSheet({ type: 'character', title: 'Marie Dubois', tags: ['hero'], fields: { role: 'lead', birthDate: '1950' }, body: 'Notes' });
     expect(sheet).toMatchObject({ id: 'p1', type: 'character', title: 'Marie Dubois' });
     expect(store.files.get('fiches/marie-dubois.md')).toBe('---\nid: p1\ntype: character\ntitle: Marie Dubois\ntags:\n  - hero\nrole: lead\nbirthDate: "1950"\n---\nNotes\n');
-    expect(await service.getSheet('p1')).toEqual(sheet);
+    expect(await service.getSheet('p1')).toEqual({ ...sheet, updatedAt: expect.any(String) });
+  });
+
+  it('stamps returned sheets with the file modification time and never writes it', async () => {
+    const { store, service } = await newProject();
+    const created = await service.createSheet({ type: 'idea', title: 'Spark' });
+    expect(Number.isNaN(Date.parse(created.updatedAt ?? ''))).toBe(false);
+    expect((await service.getSheet(created.id)).updatedAt).toBe(created.updatedAt);
+    const updated = await service.updateSheet(created.id, { title: 'Spark 2' });
+    expect(updated.updatedAt).toBeDefined();
+    expect([...store.files.values()].some((text) => text.includes('updatedAt'))).toBe(false);
   });
 
   it('creates untitled sheets with distinct file names and never overwrites a file', async () => {

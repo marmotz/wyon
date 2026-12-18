@@ -13,7 +13,17 @@ import { BibleStore } from './bible-store';
       <h2>{{ 'sheet.links' | transloco }}</h2>
       <ul class="plain list" data-testid="link-rows">
         @for (link of links(); track link.to) {
-          <li class="row wrap" data-testid="link-row">
+          <li class="row wrap link-row" data-testid="link-row">
+            <button
+              type="button"
+              class="btn ghost icon-btn"
+              [title]="'sheet.link-open-panel' | transloco"
+              [attr.aria-label]="'sheet.link-open-panel' | transloco"
+              (click)="panel.open(link.to)"
+              data-testid="link-panel"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5h6v6M19 5l-8 8M17 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h4" /></svg>
+            </button>
             <a [routerLink]="['/bible/sheets', link.to]" class="grow">{{ titleOf(link.to) }}</a>
             <input
               type="text"
@@ -23,14 +33,22 @@ import { BibleStore } from './bible-store';
               (change)="relabel(link.to, $event)"
               data-testid="link-label"
             />
-            <button type="button" class="btn ghost" (click)="panel.open(link.to)" data-testid="link-panel">{{ 'sheet.link-open-panel' | transloco }}</button>
-            <button type="button" class="btn danger" (click)="remove(link.to)" data-testid="link-remove">{{ 'sheet.link-remove' | transloco }}</button>
+            <button
+              type="button"
+              class="btn ghost icon-btn danger-icon"
+              [title]="'sheet.link-remove' | transloco"
+              [attr.aria-label]="'sheet.link-remove' | transloco"
+              (click)="remove(link.to)"
+              data-testid="link-remove"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>
+            </button>
           </li>
         } @empty {
           <li class="muted">{{ 'sheet.no-links' | transloco }}</li>
         }
       </ul>
-      <div class="row wrap">
+      <div class="row wrap link-add">
         <select [attr.aria-label]="'sheet.link-add' | transloco" (change)="target.set(value($event))" data-testid="link-target">
           <option value="">{{ 'sheet.link-add' | transloco }}</option>
           @for (s of candidates(); track s.id) {

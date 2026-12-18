@@ -22,4 +22,6 @@ export interface ProjectStore {
   writeBytes(path: string, content: Uint8Array): Promise<void>;
   /** Deletes a file. Removing a file that does not exist is not an error. */
   remove(path: string): Promise<void>;
+  /** When the file was last modified (ISO 8601), or undefined when unknown or missing. Optional: not every store keeps it. */
+  modifiedAt?(path: string): Promise<string | undefined>;
 }

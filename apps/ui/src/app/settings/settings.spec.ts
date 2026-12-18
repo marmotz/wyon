@@ -51,12 +51,12 @@ describe('Settings', () => {
     expect(app.settings().versionsKept).toBe(10);
   });
 
-  it('changes the theme and the side of the panel (this device)', async () => {
+  it('changes the theme (this device) and offers no panel side', async () => {
     const { el } = await render();
     const prefs = TestBed.inject(UiPrefs);
     fill(byTestId(el, 'theme'), 'dark', 'change');
-    fill(byTestId(el, 'panel-side'), 'left', 'change');
-    expect(prefs.prefs()).toMatchObject({ theme: 'dark', panelSide: 'left' });
+    expect(prefs.prefs()).toMatchObject({ theme: 'dark' });
+    expect(el.querySelector('[data-testid="panel-side"]')).toBeNull();
   });
 
   it('offers the five palettes, honey first, and applies the chosen one', async () => {

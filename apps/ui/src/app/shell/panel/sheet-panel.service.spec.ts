@@ -22,9 +22,7 @@ describe('SheetPanelService', () => {
     await setupHarness({ project: true });
     const panel = TestBed.inject(SheetPanelService);
     ['a', 'b', 'c'].forEach((id) => panel.open(id));
-    panel.move('c', -2);
-    expect(ids(panel)).toEqual(['c', 'a', 'b']);
-    panel.move('c', -5);
+    panel.moveTo('c', 'a', 'before');
     expect(ids(panel)).toEqual(['c', 'a', 'b']);
     panel.togglePin('a');
     panel.toggleCollapse('b');
@@ -32,6 +30,54 @@ describe('SheetPanelService', () => {
     expect(panel.entries().find((e) => e.id === 'b')?.collapsed).toBe(true);
     panel.close('c');
     expect(ids(panel)).toEqual(['a', 'b']);
+  });
+
+  it('toggleAll folds every card when one is open, then unfolds them all', async () => {
+    await setupHarness({ project: true });
+    const panel = TestBed.inject(SheetPanelService);
+    panel.setAutomatic(['a', 'b', 'c'], 't1');
+    panel.toggleCollapse('a');
+    expect(panel.anyExpanded()).toBe(true);
+    panel.toggleAll();
+    expect(panel.entries().every((e) => e.collapsed)).toBe(true);
+    expect(panel.anyExpanded()).toBe(false);
+    panel.toggleAll();
+    expect(panel.entries().every((e) => !e.collapsed)).toBe(true);
+  });
+
+  it('setAutomatic keeps the collapsed state of an automatic entry that is still wanted', async () => {
+    await setupHarness({ project: true });
+    const panel = TestBed.inject(SheetPanelService);
+    panel.setAutomatic(['a', 'b'], 't1');
+    panel.toggleCollapse('a');
+    panel.setAutomatic(['a', 'b'], 't1');
+    expect(panel.entries().find((e) => e.id === 'a')?.collapsed).toBe(true);
+    expect(panel.entries().find((e) => e.id === 'b')?.collapsed).toBe(false);
+  });
+
+  it('setAutomatic keeps the order the author gave to automatic entries', async () => {
+    await setupHarness({ project: true });
+    const panel = TestBed.inject(SheetPanelService);
+    panel.setAutomatic(['a', 'b', 'c'], 't1');
+    panel.moveTo('c', 'a', 'before');
+    panel.setAutomatic(['a', 'b', 'c', 'd'], 't1');
+    expect(ids(panel)).toEqual(['c', 'a', 'b', 'd']);
+    panel.setAutomatic(['a', 'c'], 't1');
+    expect(ids(panel)).toEqual(['c', 'a']);
+  });
+
+  it('moveTo places an entry before or after a target, and ignores same or unknown targets', async () => {
+    await setupHarness({ project: true });
+    const panel = TestBed.inject(SheetPanelService);
+    ['a', 'b', 'c'].forEach((id) => panel.open(id));
+    panel.moveTo('a', 'c', 'after');
+    expect(ids(panel)).toEqual(['b', 'c', 'a']);
+    panel.moveTo('a', 'b', 'before');
+    expect(ids(panel)).toEqual(['a', 'b', 'c']);
+    panel.moveTo('b', 'b', 'after');
+    panel.moveTo('b', 'zzz', 'before');
+    panel.moveTo('zzz', 'a', 'before');
+    expect(ids(panel)).toEqual(['a', 'b', 'c']);
   });
 
   it('automatic entries are replaced by the next context, manual and pinned ones stay', async () => {
@@ -55,7 +101,7 @@ describe('SheetPanelService', () => {
     panel.setAutomatic(['x', 'y'], 'text-1');
     expect(ids(panel)).toEqual(['y']);
     panel.setAutomatic(['x', 'y'], 'text-2');
-    expect(ids(panel)).toEqual(['x', 'y']);
+    expect(ids(panel)).toEqual(['y', 'x']);
   });
 
   it('opening an automatic sheet by hand makes it manual', async () => {

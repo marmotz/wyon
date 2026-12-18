@@ -16,6 +16,23 @@ describe('BibleStore', () => {
     expect(store.byId().size).toBe(4);
   });
 
+  it('loading all the details again keeps the cached sheets as they are, so editors are not reset', async () => {
+    await setupHarness({ project: true });
+    const store = TestBed.inject(BibleStore);
+    await store.load(true);
+    const before = store.details();
+    await store.loadAllDetails();
+    expect(store.details()).toBe(before);
+    const alice = store.sheets()[0]!;
+    store.details.update(({ [alice.id]: _gone, ...rest }) => rest);
+    const partial = store.details();
+    await store.loadAllDetails();
+    expect(Object.keys(store.details())).toHaveLength(4);
+    for (const [id, sheet] of Object.entries(partial)) {
+      expect(store.details()[id]).toBe(sheet);
+    }
+  });
+
   it('builds each link once, with the label of each side', async () => {
     await setupHarness({ project: true });
     const store = TestBed.inject(BibleStore);

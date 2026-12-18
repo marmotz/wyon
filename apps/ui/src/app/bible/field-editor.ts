@@ -1,6 +1,8 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import type { FieldDef, SheetSummary, TextSummary } from '@wyon/core';
+import { LanguageService } from '../core/i18n/i18n';
+import { datePlaceholder, formatDate, parseDate } from './date-format';
 
 interface Nickname {
   name: string;
@@ -37,7 +39,7 @@ const clean = <T extends object>(obj: T): T => Object.fromEntries(Object.entries
         }
         @case ('date') {
           <div class="date-field">
-            <input [id]="'f-' + def().name" type="text" placeholder="YYYY-MM-DD" [value]="asText()" (input)="emitText($event)" />
+            <input [id]="'f-' + def().name" type="text" [placeholder]="placeholder()" [value]="shownDate()" (input)="emitDate($event)" />
             <button type="button" class="date-pick" [attr.aria-label]="'sheet.pick-date' | transloco" (click)="openPicker(picker)" data-testid="date-pick">
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></svg>
             </button>
@@ -79,16 +81,22 @@ const clean = <T extends object>(obj: T): T => Object.fromEntries(Object.entries
                   <input type="text" [attr.aria-label]="'sheet.identity.first-name' | transloco" [placeholder]="'sheet.identity.first-name' | transloco" [value]="identity.firstName ?? ''" (input)="setIdentity(i, 'firstName', $event)" data-testid="identity-first" />
                   <input type="text" [attr.aria-label]="'sheet.identity.last-name' | transloco" [placeholder]="'sheet.identity.last-name' | transloco" [value]="identity.lastName ?? ''" (input)="setIdentity(i, 'lastName', $event)" />
                   <input type="text" [attr.aria-label]="'sheet.identity.context' | transloco" [placeholder]="'sheet.identity.context' | transloco" [value]="identity.context ?? ''" (input)="setIdentity(i, 'context', $event)" />
-                  <button type="button" class="btn ghost" (click)="removeIdentity(i)" data-testid="identity-remove">{{ 'sheet.identity.remove' | transloco }}</button>
                 </div>
                 @for (nick of identity.nicknames ?? []; track $index; let j = $index) {
                   <div class="row wrap nick">
                     <input type="text" [attr.aria-label]="'sheet.identity.nickname' | transloco" [placeholder]="'sheet.identity.nickname' | transloco" [value]="nick.name" (input)="setNickname(i, j, 'name', $event)" />
                     <input type="text" [attr.aria-label]="'sheet.identity.context' | transloco" [placeholder]="'sheet.identity.context' | transloco" [value]="nick.context ?? ''" (input)="setNickname(i, j, 'context', $event)" />
-                    <button type="button" class="btn ghost" (click)="removeNickname(i, j)">{{ 'sheet.identity.remove' | transloco }}</button>
+                    <button type="button" class="btn ghost icon-btn danger-icon" [title]="'sheet.identity.delete-nickname' | transloco" [attr.aria-label]="'sheet.identity.delete-nickname' | transloco" (click)="removeNickname(i, j)" data-testid="nickname-remove">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>
+                    </button>
                   </div>
                 }
-                <button type="button" class="btn ghost" (click)="addNickname(i)">{{ 'sheet.identity.add-nickname' | transloco }}</button>
+                <div class="identity-actions">
+                  <button type="button" class="btn ghost" (click)="addNickname(i)" data-testid="nickname-add">{{ 'sheet.identity.add-nickname' | transloco }}</button>
+                  <button type="button" class="btn ghost icon-btn danger-icon" [title]="'sheet.identity.delete' | transloco" [attr.aria-label]="'sheet.identity.delete' | transloco" (click)="removeIdentity(i)" data-testid="identity-remove">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>
+                  </button>
+                </div>
               </fieldset>
             }
             <button type="button" class="btn" (click)="addIdentity()" data-testid="identity-add">{{ 'sheet.identity.add' | transloco }}</button>
@@ -141,6 +149,19 @@ export class FieldEditor {
     return all.filter((o) => !taken.has(o.id));
   });
   protected readonly identities = computed<Identity[]>(() => (Array.isArray(this.value()) ? (this.value() as Identity[]) : []));
+
+  private readonly language = inject(LanguageService);
+  protected readonly placeholder = computed(() => datePlaceholder(this.language.active()));
+
+  /** The stored date written the way the interface language does. */
+  protected shownDate(): string {
+    return formatDate(this.asText(), this.language.active());
+  }
+
+  protected emitDate(event: Event): void {
+    const text = parseDate((event.target as HTMLInputElement).value, this.language.active());
+    this.valueChange.emit(text === '' ? undefined : text);
+  }
 
   protected asText(): string {
     return typeof this.value() === 'string' ? (this.value() as string) : '';

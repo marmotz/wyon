@@ -30,6 +30,14 @@ describe('fs store (the shell side of the ProjectStore port)', () => {
     expect(await store.list('wyon.yaml/inside')).toEqual([]);
   });
 
+  it('gives the modification time of a file, or undefined for a missing one', async () => {
+    const store = createFsStore(await project({ 'fiches/a.md': 'A' }));
+    const at = await store.modifiedAt?.('fiches/a.md');
+    expect(Math.abs(Date.now() - Date.parse(at ?? ''))).toBeLessThan(60_000);
+    expect(await store.modifiedAt?.('fiches/none.md')).toBeUndefined();
+    await expect(store.modifiedAt?.('../x')).rejects.toThrow(/leaves the project folder/);
+  });
+
   it('refuses to leave the project folder', async () => {
     const store = createFsStore(await project({ 'fiches/a.md': 'A' }));
     await expect(store.read('../secret.txt')).rejects.toThrow(/leaves the project folder/);

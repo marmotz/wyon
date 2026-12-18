@@ -1,13 +1,29 @@
 import { SHEET_FIELDS, isSheetType, type FieldDef, type Sheet } from '@wyon/core';
+import { formatDate } from './date-format';
 
 export interface DisplayField {
   readonly def: FieldDef;
   readonly text: string;
 }
 
+interface IdentityValue {
+  firstName?: string;
+  lastName?: string;
+  nicknames?: { name?: string }[];
+}
+
+/** `Robert JEAN (Bob, Connard)`: the names, then the nicknames without their context. */
+export function formatIdentity(identity: IdentityValue): string {
+  const name = [identity.firstName, identity.lastName].filter(Boolean).join(' ');
+  const nicknames = (identity.nicknames ?? []).map((n) => n.name).filter(Boolean);
+  return [name, nicknames.length > 0 ? `(${nicknames.join(', ')})` : ''].filter(Boolean).join(' ');
+}
+
 /** Readable form of a field value; ids are replaced by titles when `titleOf` knows them. */
-export function formatFieldValue(def: FieldDef, value: unknown, titleOf: (id: string) => string): string {
+export function formatFieldValue(def: FieldDef, value: unknown, titleOf: (id: string) => string, locale = 'en-GB'): string {
   switch (def.kind) {
+    case 'date':
+      return typeof value === 'string' ? formatDate(value, locale) : '';
     case 'sheet':
     case 'text-ref':
       return typeof value === 'string' ? titleOf(value) : '';
@@ -17,24 +33,19 @@ export function formatFieldValue(def: FieldDef, value: unknown, titleOf: (id: st
     case 'paths':
       return Array.isArray(value) ? value.map((v) => titleOf(String(v))).join(', ') : '';
     case 'identities':
-      return Array.isArray(value)
-        ? value
-            .map((i: { firstName?: string; lastName?: string }) => [i.firstName, i.lastName].filter(Boolean).join(' '))
-            .filter(Boolean)
-            .join(' / ')
-        : '';
+      return Array.isArray(value) ? value.map(formatIdentity).filter(Boolean).join(' / ') : '';
     default:
       return typeof value === 'string' ? value : '';
   }
 }
 
 /** The fields of a sheet that have a value, in the order of its type. */
-export function filledFields(sheet: Sheet, titleOf: (id: string) => string): DisplayField[] {
+export function filledFields(sheet: Sheet, titleOf: (id: string) => string, locale = 'en-GB'): DisplayField[] {
   if (!isSheetType(sheet.type)) {
     return [];
   }
   return SHEET_FIELDS[sheet.type]
-    .map((def) => ({ def, text: formatFieldValue(def, sheet.fields[def.name], titleOf) }))
+    .map((def) => ({ def, text: formatFieldValue(def, sheet.fields[def.name], titleOf, locale) }))
     .filter((f) => f.text !== '');
 }
 

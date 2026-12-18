@@ -48,8 +48,12 @@ export interface ChoiceOption {
       <ul class="plain type-select-list" role="listbox" [attr.aria-label]="label()">
         @for (o of options(); track o.id) {
           <li role="option" [attr.aria-selected]="o.id === value()">
-            <button type="button" class="btn ghost choice-option" [class.chip]="variant() === 'chip'" [class.status]="variant() === 'chip'" [attr.data-color]="variant() === 'chip' ? o.color : null" (click)="pick(o.id)" data-testid="choice-option" [attr.data-value]="o.id">
-              <ng-container *ngTemplateOutlet="face; context: { $implicit: o }" />
+            <button type="button" class="btn ghost choice-option" [attr.data-color]="variant() === 'chip' ? o.color : null" (click)="pick(o.id)" data-testid="choice-option" [attr.data-value]="o.id">
+              @if (variant() === 'chip') {
+                <span class="chip status" [attr.data-color]="o.color">{{ o.label }}</span>
+              } @else {
+                <ng-container *ngTemplateOutlet="face; context: { $implicit: o }" />
+              }
             </button>
           </li>
         }

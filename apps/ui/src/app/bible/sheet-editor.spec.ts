@@ -30,10 +30,42 @@ async function render(title = 'Alice Martin') {
 }
 
 describe('SheetEditor', () => {
-  it('has the link map button on the same line as the sheet title', async () => {
-    const { el } = await render();
+  it('has the link map button on the same line as the sheet title while the panel is closed', async () => {
+    const { el, fixture } = await render();
+    const panel = TestBed.inject(SheetPanelService);
+    panel.hide();
+    fixture.detectChanges();
     const row = byTestId(el, 'title').closest('.title-row')!;
     expect(row.contains(byTestId(el, 'to-map'))).toBe(true);
+  });
+
+  it('puts the delete icon in the title row, after the map button, and asks to confirm', async () => {
+    const { el, fixture, sheet } = await render();
+    TestBed.inject(SheetPanelService).hide();
+    fixture.detectChanges();
+    const row = byTestId(el, 'title').closest('.title-row')!;
+    const del = byTestId(el, 'delete');
+    expect(row.contains(del)).toBe(true);
+    expect(del.querySelector('svg')).toBeTruthy();
+    expect(del.getAttribute('aria-label')).toBe(`Delete the sheet "${sheet.title}"`);
+    expect(del.title).toBe(`Delete the sheet "${sheet.title}"`);
+    expect(del.classList.contains('danger-icon')).toBe(true);
+    expect(byTestId(el, 'to-map').compareDocumentPosition(del) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const popover = el.querySelector<HTMLElement>('.delete-popover')!;
+    expect(popover.getAttribute('popover')).toBe('auto');
+    expect(popover.contains(byTestId(el, 'delete-confirm'))).toBe(true);
+    expect(del.getAttribute('aria-expanded')).toBe('false');
+    del.click();
+    fixture.detectChanges();
+    expect(del.getAttribute('aria-expanded')).toBe('true');
+    expect(popover.style.top).not.toBe('');
+  });
+
+  it('hides that button while the panel is open', async () => {
+    const { el, fixture } = await render();
+    TestBed.inject(SheetPanelService).show();
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="to-map"]')).toBeNull();
   });
 
   it('fills the panel with the linked sheets and no longer offers an open-in-panel button', async () => {
@@ -52,6 +84,19 @@ describe('SheetEditor', () => {
     expect(names).toEqual(expect.arrayContaining(['field-identities', 'field-role', 'field-birthDate', 'field-voice']));
     expect(el.querySelector('[data-testid="save"]')).toBeNull();
     expect(byTestId(el, 'save-state').textContent).toContain('Saved');
+  });
+
+  it('shows the last save date and time next to "Saved" once the sheet has been saved', async () => {
+    const { el, fixture } = await render();
+    const editor = fixture.debugElement.children[0]!.componentInstance as { original: { update(f: (s: unknown) => unknown): void } };
+    editor.original.update((s) => ({ ...(s as object), updatedAt: '2026-12-15T10:30:00.000Z' }));
+    fixture.detectChanges();
+    const at = byTestId(el, 'saved-at');
+    expect(at.getAttribute('datetime')).toBe('2026-12-15T10:30:00.000Z');
+    const d = new Date('2026-12-15T10:30:00.000Z');
+    const pad = (n: number): string => String(n).padStart(2, '0');
+    expect(at.textContent).toMatch(/^Saved on .*2026 at \d{2}:\d{2}$/);
+    expect(at.textContent).toContain(`at ${pad(d.getHours())}:${pad(d.getMinutes())}`);
   });
 
   it('shows another set of fields for another type', async () => {

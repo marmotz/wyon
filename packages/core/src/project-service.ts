@@ -469,7 +469,20 @@ export class ProjectService implements ProjectOps {
   }
 
   getSheet(id: string): Promise<Sheet> {
-    return this.serial(async () => this.withLiveAvatar((await this.find<Sheet>('sheet', id)).value));
+    return this.serial(async () => {
+      const { path, value } = await this.find<Sheet>('sheet', id);
+      return this.stamped(path, await this.withLiveAvatar(value));
+    });
+  }
+
+  /** The sheet with the time its file was last saved, when the store knows it. */
+  private async stamped(path: string, sheet: Sheet): Promise<Sheet> {
+    const updatedAt = await this.store.modifiedAt?.(path);
+    if (updatedAt === undefined) {
+      const { updatedAt: _stale, ...rest } = sheet;
+      return rest;
+    }
+    return { ...sheet, updatedAt };
   }
 
   /** Drops an image avatar whose file no longer exists, without writing anything. */
@@ -508,7 +521,7 @@ export class ProjectService implements ProjectOps {
       sheet = this.applySheetPatch(sheet, { fields: input.fields, appearances: input.appearances }, project);
       const path = await this.freePath(SHEETS_DIR, title, id);
       await this.saveSheet(path, sheet);
-      return sheet;
+      return this.stamped(path, sheet);
     }
   }
 
@@ -577,7 +590,7 @@ export class ProjectService implements ProjectOps {
         sheet = this.applySheetPatch(sheet, patch, await this.load());
       }
       await this.saveSheet(path, sheet);
-      return sheet;
+      return this.stamped(path, sheet);
     });
   }
 
@@ -604,7 +617,7 @@ export class ProjectService implements ProjectOps {
         sheet = { ...bare, avatar: { image: imagePath } };
       }
       await this.saveSheet(path, sheet);
-      return sheet;
+      return this.stamped(path, sheet);
     });
   }
 
