@@ -46,7 +46,7 @@ import { buildTimelineEntries, checkLoaded, type ConsistencyReport } from './con
 import { WyonError } from './errors';
 import { normalizeBody } from './front-matter';
 import { freshId, randomId } from './ids';
-import { INBOX_DIR, TRASH_DIR, noteExcerpt, noteTitle, serializeNote, type Note } from './inbox';
+import { INBOX_DIR, TRASH_DIR, serializeNote, type Note } from './inbox';
 import { repairLinks, type LinkedSheet, type SheetLink } from './links';
 import {
   META_FILE,
@@ -73,7 +73,6 @@ import type {
   DeleteSectionMode,
   LinkLabels,
   MetaPatch,
-  NoteSummary,
   CalendarRange,
   ExportSnapshotSummary,
   FeedbackAcceptOptions,
@@ -93,7 +92,6 @@ import type {
   ProjectOps,
   RepairResult,
   SectionPatch,
-  Selection,
   SheetAvatarInput,
   SheetPatch,
   SheetSummary,
@@ -211,16 +209,6 @@ function sortByTitle<T extends { title: string; id: string }>(list: T[]): T[] {
 
 function sameList(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((v, i) => v === b[i]);
-}
-
-function noteSummary(note: Note): NoteSummary {
-  return {
-    id: note.id,
-    created: note.created,
-    ...(note.deleted === undefined ? {} : { deleted: note.deleted }),
-    title: noteTitle(note.body),
-    excerpt: noteExcerpt(note.body),
-  };
 }
 
 /** Splits the first non-empty line (the title) from the rest. */
@@ -1065,14 +1053,6 @@ export class ProjectService implements ProjectOps {
     });
   }
 
-  listInbox(query?: string): Promise<NoteSummary[]> {
-    return this.serial(async () => this.listNotes(INBOX_DIR, query));
-  }
-
-  inboxCount(): Promise<number> {
-    return this.serial(async () => (await this.store.list(INBOX_DIR)).filter((n) => n.endsWith('.md')).length);
-  }
-
   /**
    * Turns every note left in the inbox into an idea sheet and returns how many sheets it created. An empty
    * note is removed, an unreadable file and the trash are left alone. Safe to replay: the sheet is written
@@ -1093,75 +1073,19 @@ export class ProjectService implements ProjectOps {
     return adopted;
   }
 
-  private async listNotes(dir: string, query?: string): Promise<NoteSummary[]> {
-    const needle = query?.trim().toLowerCase() ?? '';
-    const notes = (await loadFolder(this.store, dir, parseNoteFile, [])).map((n) => n.value).filter((n) => needle === '' || n.body.toLowerCase().includes(needle));
-    notes.sort((a, b) => (a.created < b.created ? 1 : a.created > b.created ? -1 : a.id < b.id ? 1 : -1));
-    return notes.map(noteSummary);
-  }
-
-  trashNote(id: string): Promise<void> {
-    return this.serial(async () => {
-      const { path, value } = await this.findNote(id, INBOX_DIR);
-      await this.store.write(joinPath(TRASH_DIR, `${value.id}.md`), serializeNote({ ...value, deleted: this.now().toISOString() }));
-      await this.store.remove(path);
-    });
-  }
-
-  restoreNote(id: string): Promise<void> {
-    return this.serial(async () => {
-      const { path, value } = await this.findNote(id, TRASH_DIR);
-      const { deleted: _deleted, ...restored } = value;
-      await this.store.write(joinPath(INBOX_DIR, `${value.id}.md`), serializeNote(restored as Note));
-      await this.store.remove(path);
-    });
-  }
-
-  listTrash(): Promise<NoteSummary[]> {
-    return this.serial(async () => this.listNotes(TRASH_DIR));
-  }
-
-  deleteNotePermanently(id: string): Promise<void> {
-    return this.serial(async () => {
-      await this.store.remove((await this.findNote(id, TRASH_DIR)).path);
-    });
-  }
-
-  emptyTrash(): Promise<number> {
-    return this.serial(async () => {
-      const names = (await this.store.list(TRASH_DIR)).filter((n) => n.endsWith('.md'));
-      for (const name of names) await this.store.remove(joinPath(TRASH_DIR, name));
-      return names.length;
-    });
-  }
-
-  classifyNote(id: string, target: ClassifyTarget, selection?: Selection): Promise<ClassifyResult> {
+  classifyNote(id: string, target: ClassifyTarget): Promise<ClassifyResult> {
     return this.serial(async () => {
       const { path, value: note } = await this.findNote(id, INBOX_DIR);
-      let chosen = note.body;
-      let remainder: string | null = null;
-      if (selection !== undefined) {
-        const { start, end } = selection;
-        if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end > note.body.length || start >= end) {
-          throw invalid('invalid selection');
-        }
-        chosen = note.body.slice(start, end);
-        remainder = note.body.slice(0, start) + note.body.slice(end);
-      }
-      if (chosen.trim() === '') {
+      if (note.body.trim() === '') {
         throw invalid('there is nothing to classify in an empty note');
       }
-      const { title: firstLine, rest } = splitTitle(chosen);
+      const { title: firstLine, rest } = splitTitle(note.body);
       const title = target.title !== undefined && target.title.trim() !== '' ? target.title.trim() : firstLine;
-      const body = target.title !== undefined && target.title.trim() !== '' ? chosen : rest;
+      const body = target.title !== undefined && target.title.trim() !== '' ? note.body : rest;
       const created = await this.createFromNote(target, title, body);
-      // The element exists: now the note can change. Nothing is lost if a step fails.
-      if (remainder !== null && noteTitle(remainder) !== '') {
-        await writeIfChanged(this.store, path, serializeNote({ ...note, body: normalizeBody(remainder) }));
-        return { ...created, noteKept: true };
-      }
+      // The element exists: now the note can go. Nothing is lost if a step fails.
       await this.store.remove(path);
-      return { ...created, noteKept: false };
+      return created;
     });
   }
 

@@ -22,9 +22,11 @@ describe('CaptureService', () => {
   it('creates nothing until the author types', async () => {
     const { api } = await setupHarness({ project: true });
     const capture = TestBed.inject(CaptureService);
+    const sheets = (await api.listSheets()).length;
     expect(capture.open()).toBe(true);
     await capture.close();
-    expect(await api.inboxCount()).toBe(1);
+    expect(capture.noteId()).toBeNull();
+    expect(await api.listSheets()).toHaveLength(sheets);
   });
 
   it('creates the note on the first save, then updates the same note', async () => {
@@ -36,25 +38,22 @@ describe('CaptureService', () => {
     await capture.flush();
     const id = capture.noteId();
     expect(id).not.toBeNull();
-    expect(await api.inboxCount()).toBe(2);
+    expect((await api.getNote(id!)).body.trimEnd()).toBe('Idea one');
     capture.edit('Idea one, longer');
     await capture.flush();
     expect(capture.noteId()).toBe(id);
     expect((await api.getNote(id!)).body.trimEnd()).toBe('Idea one, longer');
-    expect(await api.inboxCount()).toBe(2);
   });
 
   it('close writes what is pending, hides the overlay and classifies the note as a sheet of the remembered type', async () => {
     const { api } = await setupHarness({ project: true });
     const capture = TestBed.inject(CaptureService);
-    const before = await api.inboxCount();
     expect(capture.kind()).toBe('sheet');
     expect(capture.sheetType()).toBe('idea');
     capture.open();
     capture.edit('Quick');
     await capture.close();
     expect(capture.isOpen()).toBe(false);
-    expect(await api.inboxCount()).toBe(before);
     const sheet = (await api.listSheets()).find((s) => s.title === 'Quick');
     expect(sheet?.type).toBe('idea');
     expect(capture.noteId()).toBeNull();

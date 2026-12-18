@@ -16,25 +16,6 @@ export interface Note {
   readonly readIssues: readonly ReadIssue[];
 }
 
-/** Line shown as the title of a note: its first non-empty line, without Markdown heading marks. */
-export function noteTitle(body: string): string {
-  for (const line of body.split(/\r?\n/)) {
-    const cleaned = line.replace(/^\s*#+\s*/, '').trim();
-    if (cleaned !== '') {
-      return cleaned;
-    }
-  }
-  return '';
-}
-
-/** Start of the text, without its title line, on one line, for lists. */
-export function noteExcerpt(body: string, length = 140): string {
-  const lines = body.split(/\r?\n/);
-  const first = lines.findIndex((l) => l.trim() !== '');
-  const rest = first === -1 ? '' : lines.slice(first + 1).join(' ').replace(/\s+/g, ' ').trim();
-  return rest.length > length ? `${rest.slice(0, length - 1).trimEnd()}…` : rest;
-}
-
 /** Reads a note file. Null when it has no id (entirely unreadable). */
 export function parseNote(source: string): { note: Note } | { error: string } {
   const front = readFrontMatter(source);

@@ -18,7 +18,7 @@ describe('createMockApi', () => {
     expect(opened?.sheets).toBe(4);
     expect(opened?.problems).toEqual([]);
     expect((await api.listSheets()).map((s) => s.title)).toContain('Alice Martin');
-    expect(await api.inboxCount()).toBe(1);
+    expect(opened?.adopted).toBeUndefined();
   });
 
   it('keeps sheet avatars in memory: a color, an image read back, then removal', async () => {
@@ -68,7 +68,6 @@ describe('createMockApi', () => {
     await api.closeProject();
     const reopened = await api.openRecentProject('/projects/book');
     expect(reopened?.adopted).toBe(1);
-    expect(await api.inboxCount()).toBe(0);
     expect((await api.listSheets()).map((s) => [s.type, s.title])).toEqual([['idea', 'Left behind']]);
   });
 

@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { newProject, reopen } from '../test/support';
 
-describe('quick capture and inbox', () => {
+/** Notes waiting in `inbox/` (the trash folder is not counted). */
+const inboxNotes = (store: { files: Map<string, string> }): string[] =>
+  [...store.files.keys()].filter((f) => f.startsWith('inbox/') && f.endsWith('.md') && !f.startsWith('inbox/.trash/'));
+
+describe('quick capture buffer', () => {
   it('captures a blank note in one gesture, without title or category', async () => {
     const { service, store } = await newProject();
     const note = await service.captureNote();
     expect(note).toMatchObject({ id: 'p1', created: '2026-12-15T10:00:00.000Z', body: '' });
     expect(store.files.get('inbox/p1.md')).toBe('---\nid: p1\ncreated: 2026-12-15T10:00:00.000Z\n---\n');
-    expect(await service.inboxCount()).toBe(1);
+    expect(inboxNotes(store)).toEqual(['inbox/p1.md']);
   });
 
   it('saves continuously and writes nothing when the text did not change', async () => {
@@ -22,61 +26,24 @@ describe('quick capture and inbox', () => {
     await expect(service.getNote('nope')).rejects.toMatchObject({ code: 'not-found' });
   });
 
-  it('lists newest first with title, excerpt, and searches in the text', async () => {
-    const { service } = await newProject();
-    await service.captureNote('First note\nabout a lighthouse');
-    await service.captureNote('# Second\nthe dragon sleeps');
-    await service.captureNote('Third');
-    const all = await service.listInbox();
-    expect(all.map((n) => n.title)).toEqual(['Third', 'Second', 'First note']);
-    expect(all[1]).toMatchObject({ excerpt: 'the dragon sleeps', created: '2026-12-15T10:00:01.000Z' });
-    expect((await service.listInbox('LIGHTHOUSE')).map((n) => n.title)).toEqual(['First note']);
-    expect(await service.listInbox('nothing here')).toEqual([]);
-    expect((await service.listInbox('  ')).length).toBe(3);
-  });
-
-  it('puts notes in a recoverable trash, restores them, deletes them for good', async () => {
+  it('never gives a new note the id of a note left in the trash folder', async () => {
     const { service, store } = await newProject();
-    const a = await service.captureNote('A');
-    const b = await service.captureNote('B');
-    await service.trashNote(a.id);
-    expect(await service.inboxCount()).toBe(1);
-    expect(store.files.has('inbox/p1.md')).toBe(false);
-    expect(store.files.get('inbox/.trash/p1.md')).toContain('deleted: 2026-12-15T10:00:');
-    expect((await service.listTrash())[0]).toMatchObject({ id: a.id, title: 'A' });
-    expect((await service.listTrash())[0].deleted).toBeDefined();
-    await service.restoreNote(a.id);
-    expect(await service.inboxCount()).toBe(2);
-    expect(store.files.get('inbox/p1.md')).not.toContain('deleted');
-    await service.trashNote(a.id);
-    await service.trashNote(b.id);
-    await service.deleteNotePermanently(a.id);
-    expect((await service.listTrash()).map((n) => n.id)).toEqual([b.id]);
-    expect(await service.emptyTrash()).toBe(1);
-    expect(await service.listTrash()).toEqual([]);
-    expect(await service.emptyTrash()).toBe(0);
-    await expect(service.restoreNote(a.id)).rejects.toMatchObject({ code: 'not-found' });
-    await expect(service.trashNote('nope')).rejects.toMatchObject({ code: 'not-found' });
-  });
-
-  it('a trashed note does not count in the inbox nor show in the check as a problem', async () => {
-    const { service } = await newProject();
-    const n = await service.captureNote('x');
-    await service.trashNote(n.id);
-    expect(await service.inboxCount()).toBe(0);
+    store.files.set('inbox/.trash/p1.md', '---\nid: p1\ncreated: 2026-12-15T09:00:00.000Z\ndeleted: 2026-12-15T09:30:00.000Z\n---\nOld\n');
+    const note = await service.captureNote('New');
+    expect(note.id).not.toBe('p1');
     expect((await service.check()).problems).toEqual([]);
   });
 });
 
-describe('classifying a note (D17, D91, D92)', () => {
+describe('classifying a note (D17, D92)', () => {
   it('turns a note into a new sheet: the first line becomes the title, the rest is kept as the body, the note is gone', async () => {
     const { service, store } = await newProject();
     const note = await service.captureNote('Captain Vane\nOne eye, a red scarf.\n\nAfraid of water.');
     const result = await service.classifyNote(note.id, { kind: 'sheet', type: 'character' });
-    expect(result).toEqual({ kind: 'sheet', id: 'p2', noteKept: false });
+    expect(result).toEqual({ kind: 'sheet', id: 'p2' });
     expect(store.files.has(`inbox/${note.id}.md`)).toBe(false);
     expect(await service.getSheet(result.id)).toMatchObject({ type: 'character', title: 'Captain Vane', body: 'One eye, a red scarf.\n\nAfraid of water.\n', fields: {} });
-    expect(await service.inboxCount()).toBe(0);
+    expect(inboxNotes(store)).toEqual([]);
   });
 
   it('turns a note into a new text placed in a section of the plan', async () => {
@@ -97,43 +64,18 @@ describe('classifying a note (D17, D91, D92)', () => {
     expect(await service.getSheet(result.id)).toMatchObject({ title: 'My idea', body: 'Just words\n' });
   });
 
-  it('classifies only a selection and leaves the rest in the note (splitting)', async () => {
-    const { service } = await newProject();
-    const body = 'Two ideas\nPlace: a salt marsh.\nText: she runs.';
-    const note = await service.captureNote(body);
-    const start = body.indexOf('Place');
-    const end = body.indexOf('Text');
-    const result = await service.classifyNote(note.id, { kind: 'sheet', type: 'place' }, { start, end });
-    expect(result.noteKept).toBe(true);
-    expect((await service.getSheet(result.id)).title).toBe('Place: a salt marsh.');
-    expect((await service.getNote(note.id)).body).toBe('Two ideas\nText: she runs.\n');
-    const second = await service.classifyNote(note.id, { kind: 'text' });
-    expect(second.noteKept).toBe(false);
-    expect(await service.inboxCount()).toBe(0);
-  });
-
-  it('removes the note when the selection was all that was left', async () => {
-    const { service } = await newProject();
-    const note = await service.captureNote('abc');
-    const result = await service.classifyNote(note.id, { kind: 'sheet', type: 'idea' }, { start: 0, end: 3 });
-    expect(result.noteKept).toBe(false);
-  });
-
-  it('refuses an empty note, a bad selection or a bad target, and keeps the note', async () => {
-    const { service } = await newProject();
+  it('refuses an empty note or a bad target, and keeps the note', async () => {
+    const { service, store } = await newProject();
     const empty = await service.captureNote();
     const note = await service.captureNote('hello');
     await expect(service.classifyNote(empty.id, { kind: 'sheet', type: 'idea' })).rejects.toMatchObject({ code: 'invalid' });
-    for (const selection of [{ start: 3, end: 3 }, { start: -1, end: 2 }, { start: 0, end: 99 }, { start: 1.5, end: 3 }]) {
-      await expect(service.classifyNote(note.id, { kind: 'sheet', type: 'idea' }, selection)).rejects.toMatchObject({ code: 'invalid' });
-    }
     // @ts-expect-error runtime guard
     await expect(service.classifyNote(note.id, { kind: 'sheet', type: 'spaceship' })).rejects.toMatchObject({ code: 'invalid' });
     // @ts-expect-error runtime guard
     await expect(service.classifyNote(note.id, { kind: 'nope' })).rejects.toMatchObject({ code: 'invalid' });
     await expect(service.classifyNote(note.id, { kind: 'text', parentId: 'nope' })).rejects.toMatchObject({ code: 'not-found' });
     await expect(service.classifyNote('nope', { kind: 'sheet', type: 'idea' })).rejects.toMatchObject({ code: 'not-found' });
-    expect(await service.inboxCount()).toBe(2);
+    expect(inboxNotes(store)).toHaveLength(2);
     expect(await service.listSheets()).toEqual([]);
   });
 
@@ -145,13 +87,6 @@ describe('classifying a note (D17, D91, D92)', () => {
     store.failWritesWhen(null);
     expect((await service.getNote(note.id)).body).toBe('Precious idea\n');
     expect((await reopen(store)).report.problems).toEqual([]);
-  });
-
-  it('a note in the inbox cannot be classified from the trash, and an id never collides with a trashed one', async () => {
-    const { service } = await newProject();
-    const note = await service.captureNote('x');
-    await service.trashNote(note.id);
-    await expect(service.classifyNote(note.id, { kind: 'sheet', type: 'idea' })).rejects.toMatchObject({ code: 'not-found' });
   });
 });
 
@@ -169,8 +104,7 @@ describe('adopting the notes left in the inbox when a project opens', () => {
       ['idea', 'Second thought'],
     ]);
     expect((await reopened.service.getSheet(sheets.find((s) => s.title === 'First thought')!.id)).body).toBe('About a lighthouse.\n');
-    expect(await reopened.service.inboxCount()).toBe(0);
-    expect([...store.files.keys()].filter((f) => f.startsWith('inbox/') && f.endsWith('.md') && !f.startsWith('inbox/.trash/'))).toEqual([]);
+    expect(inboxNotes(store)).toEqual([]);
   });
 
   it('removes an empty note without creating a sheet', async () => {
@@ -180,7 +114,7 @@ describe('adopting the notes left in the inbox when a project opens', () => {
     const reopened = await reopen(store);
     expect(reopened.adopted).toBeUndefined();
     expect(await reopened.service.listSheets()).toEqual([]);
-    expect(await reopened.service.inboxCount()).toBe(0);
+    expect(inboxNotes(store)).toEqual([]);
   });
 
   it('does nothing when the inbox is empty, and a second opening finds nothing to adopt', async () => {
@@ -194,14 +128,13 @@ describe('adopting the notes left in the inbox when a project opens', () => {
   });
 
   it('leaves the trash and an unreadable inbox file alone', async () => {
-    const { service, store } = await newProject();
-    const thrown = await service.captureNote('Thrown away');
-    await service.trashNote(thrown.id);
+    const { store } = await newProject();
+    store.files.set('inbox/.trash/old1.md', '---\nid: old1\ncreated: 2026-12-14T10:00:00.000Z\ndeleted: 2026-12-14T11:00:00.000Z\n---\nThrown away\n');
     store.files.set('inbox/broken.md', 'no front matter at all');
     const reopened = await reopen(store);
     expect(reopened.adopted).toBeUndefined();
     expect(await reopened.service.listSheets()).toEqual([]);
-    expect(store.files.get(`inbox/.trash/${thrown.id}.md`)).toContain('Thrown away');
+    expect(store.files.get('inbox/.trash/old1.md')).toContain('Thrown away');
     expect(store.files.get('inbox/broken.md')).toBe('no front matter at all');
   });
 

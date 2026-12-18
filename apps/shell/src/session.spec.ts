@@ -130,8 +130,9 @@ describe('project IPC (the shell side of WyonApi)', () => {
     const text = await api.createText({ title: 'Chapter' });
     expect(await api.saveText(text.id, 'Prose')).toEqual({ changed: true });
     const note = await api.captureNote('Captured');
-    expect(await api.inboxCount()).toBe(1);
-    expect(await api.classifyNote(note.id, { kind: 'sheet', type: 'idea' })).toMatchObject({ kind: 'sheet', noteKept: false });
+    expect((await api.getNote(note.id)).body).toContain('Captured');
+    expect(await api.classifyNote(note.id, { kind: 'sheet', type: 'idea' })).toMatchObject({ kind: 'sheet' });
+    await expect(api.getNote(note.id)).rejects.toMatchObject({ code: 'not-found' });
     expect((await api.check()).problems).toEqual([]);
     expect((await api.getPlan()).items).toMatchObject([{ kind: 'text', title: 'Chapter' }]);
   });
@@ -157,7 +158,6 @@ describe('project IPC (the shell side of WyonApi)', () => {
     const opened = (await api.openProject())!;
     expect(opened.adopted).toBe(1);
     expect(opened.sheets).toBe(1);
-    expect(await api.inboxCount()).toBe(0);
     expect((await api.listSheets())[0]).toMatchObject({ type: 'idea', title: 'A forgotten thought' });
   });
 

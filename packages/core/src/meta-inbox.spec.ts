@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { noteExcerpt, noteTitle, parseNote, serializeNote } from './inbox';
+import { parseNote, serializeNote } from './inbox';
 import { DEFAULT_PROJECT_STATUSES, FORMAT_VERSION, parseMeta, projectStatuses, serializeMeta } from './meta';
 import { freshId, randomId } from './ids';
 import { WyonError } from './errors';
@@ -66,14 +66,6 @@ describe('wyon.yaml statuses', () => {
 });
 
 describe('notes', () => {
-  it('derives a title and an excerpt', () => {
-    expect(noteTitle('\n\n# A title\nmore')).toBe('A title');
-    expect(noteTitle('   \n')).toBe('');
-    expect(noteExcerpt('Title\nFirst   line\nsecond')).toBe('First line second');
-    expect(noteExcerpt('Only title')).toBe('');
-    expect(noteExcerpt(`T\n${'x'.repeat(300)}`, 20)).toHaveLength(20);
-  });
-
   it('round-trips a note, with the trash date and unknown keys', () => {
     const parsed = parseNote('---\nid: n1\ncreated: 2026-12-15T10:00:00.000Z\ndeleted: 2026-12-16T10:00:00.000Z\nmood: calm\n---\nText\n');
     if ('error' in parsed) throw new Error(parsed.error);
