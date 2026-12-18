@@ -1,0 +1,22 @@
+# Project conventions
+
+## UI components
+
+- Build the UI from the shared components in `apps/ui/src/app/shared/ui/`. Do not restyle a control page by page.
+- Never use a native `<select>` or write an ad hoc dropdown. Use the catalogue below.
+- A genuinely new case becomes a variant or a new component of the catalogue, never page-level markup or CSS.
+- Never wrap a `wyon-select` (or any select of the catalogue) in a `<label>`: a click on an option bubbles to the label, which forwards it to the trigger and re-opens the list. Use a `<div class="field">` with a `<span>` and pass `[label]` for accessibility.
+- Keep this catalogue up to date when a component is added or removed. There is no automated check.
+
+### Dropdown catalogue
+
+| Component | Use |
+|-----------|-----|
+| `wyon-select-shell` | Common base: trigger, popover list, keyboard, `multiple` and `bare` modes. |
+| `wyon-select` | Single choice with options, `placeholder` and `emptyLabel` for the empty value. |
+| `wyon-multi-select` | Multiple choice. |
+| `wyon-status-select` | Status choice (colour dot). |
+| `wyon-color-select` | Colour choice. |
+| `wyon-type-select` | Sheet type choice (also used with the `bare` trigger). |
+
+In tests, use `chooseOption` and `selectedValue` from `apps/ui/src/testing/harness.ts` (and `chooseOption` from `apps/shell/e2e/support.ts` for e2e).

@@ -30,7 +30,7 @@ _terminé — voir [technical.md](features/inbox-merged-into-bible/technical.md)
 
 ### Composants d'interface non uniformes, menus déroulants en particulier  ·  [overview](bugs/uniform-ui-components/overview.md)
 
-_tâches créées — voir [technical.md](bugs/uniform-ui-components/technical.md)_ — 6/7 tasks done
+_terminé — voir [technical.md](bugs/uniform-ui-components/technical.md)_ — 7/7 tasks done
 
 | Done | Issue | Title | Blocked by |
 |------|-------|-------|------------|
@@ -40,4 +40,4 @@ _tâches créées — voir [technical.md](bugs/uniform-ui-components/technical.m
 | [x] | [#62](https://github.com/marmotz/wyon/issues/62) | refactor(ui): replace native selects in settings, welcome, project settings, versions and export | #59 |
 | [x] | [#63](https://github.com/marmotz/wyon/issues/63) | refactor(ui): replace native selects in the bible editors and the link map | #59 |
 | [x] | [#64](https://github.com/marmotz/wyon/issues/64) | refactor(ui): replace native selects in writing, feedback and typography | #59, #61 |
-| [ ] | [#65](https://github.com/marmotz/wyon/issues/65) | chore(ui): remove the dead select styles and document the shared component rule in CLAUDE.md | #61, #62, #63, #64 |
+| [x] | [#65](https://github.com/marmotz/wyon/issues/65) | chore(ui): remove the dead select styles and document the shared component rule in CLAUDE.md | #61, #62, #63, #64 |
