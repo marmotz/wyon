@@ -197,7 +197,9 @@ pre { white-space: pre-wrap; }
 .sheet-card .excerpt { white-space: pre-line; }
 .sheet-card h3 { margin: 0 0 0.25rem; font-weight: 600; font-variant: small-caps; letter-spacing: 0.03em; }
 .sheet-card .card-links { display: flex; flex-direction: column; gap: 0.25rem; }
-.sheet-card .card-links li { display: flex; align-items: center; gap: 0.4rem; min-width: 0; }
+.sheet-card .card-links li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 0.4rem; min-width: 0; }
+.sheet-card .card-links li > .btn.link { grid-column: 2; justify-self: start; min-width: 0; padding: 0; text-align: left; overflow-wrap: anywhere; }
+.sheet-card .card-links li > .muted { grid-column: 2; }
 .sheet-card wyon-sheet-avatar.mini { --avatar-size: 1.3rem; --avatar-font: 0.7rem; }
 .suggestions { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
 .suggestions li { padding: 0.25rem 0.5rem; }
