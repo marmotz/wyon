@@ -22,8 +22,8 @@ let nextId = 0;
     :host { position: relative; display: inline-block; max-width: 100%; }
     :host(.block) { display: block; }
     .trigger {
-      display: flex; align-items: center; gap: 0.5rem; width: 100%; box-sizing: border-box; text-align: left; cursor: pointer;
-      padding: 0.5rem 0.7rem; background: var(--surface); color: inherit; border: 1px solid var(--border); border-radius: var(--radius); font-weight: 400;
+      display: flex; align-items: center; gap: 0.3rem; width: 100%; box-sizing: border-box; text-align: left; cursor: pointer;
+      padding: 0.5rem 0.5rem 0.5rem 0.7rem; background: var(--surface); color: inherit; border: 1px solid var(--border); border-radius: var(--radius); font-weight: 400;
     }
     .trigger:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); outline: none; }
     .trigger:disabled { opacity: 0.55; cursor: not-allowed; }
@@ -35,15 +35,15 @@ let nextId = 0;
     .trigger.chip { border-radius: 999px; font-size: 0.85rem; font-weight: 600; padding: 0.4rem 0.9rem; }
     .content { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 0.5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .chevron { flex: none; width: 0.9rem; height: 0.9rem; color: var(--muted); }
-    .list {
+    .menu {
       position: fixed; inset: auto; margin: 0; z-index: 30; box-sizing: border-box; overflow-y: auto; list-style: none;
       padding: 0.25rem; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
       width: max-content; max-width: calc(100vw - 1rem);
     }
-    .option { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.6rem; border-radius: calc(var(--radius) - 2px); cursor: pointer; white-space: nowrap; }
+    .option { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.6rem; font-weight: 500; border-radius: calc(var(--radius) - 2px); cursor: pointer; white-space: nowrap; }
     .option + .option { margin-top: 0.1rem; }
-    .list:has(.chip.status) { padding: 0.4rem; }
-    .list:has(.chip.status) .option + .option { margin-top: 0.15rem; }
+    .menu:has(.chip.status) { padding: 0.4rem; }
+    .menu:has(.chip.status) .option + .option { margin-top: 0.15rem; }
     .option:hover, .option.active { background: var(--surface); }
     .option[aria-selected='true'], .option[aria-selected='true']:hover { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
   `,
@@ -74,7 +74,7 @@ let nextId = 0;
       <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
     </button>
     @if (open()) {
-      <ul #list popover="auto" class="list" role="listbox" [attr.id]="uid + '-list'" [attr.aria-multiselectable]="multiple() ? 'true' : null" [attr.aria-label]="label() || null" (toggle)="onToggle($event)">
+      <ul #list popover="auto" class="menu" role="listbox" [attr.id]="uid + '-list'" [attr.aria-multiselectable]="multiple() ? 'true' : null" [attr.aria-label]="label() || null" (toggle)="onToggle($event)">
         @for (item of items(); track item.id; let i = $index) {
           <li
             class="option"
@@ -272,6 +272,12 @@ export class SelectShell {
     }
     if (typeof list.showPopover === 'function' && !list.matches(':popover-open')) {
       list.showPopover();
+    }
+    // Multi-choice lists hang from the trigger's right edge (as before), and no list runs off the window.
+    const width = list.getBoundingClientRect().width;
+    if (width > 0) {
+      const left = this.multiple() ? rect.right - width : rect.left;
+      list.style.left = `${Math.max(8, Math.min(left, window.innerWidth - width - 8))}px`;
     }
     document.getElementById(`${this.uid}-opt-${this.active()}`)?.scrollIntoView?.({ block: 'nearest' });
   }
