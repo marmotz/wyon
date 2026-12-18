@@ -51,16 +51,6 @@ export const SPACES: readonly SpaceDefinition[] = [
     route: { loadComponent: () => import('./home/project-home').then((m) => m.ProjectHome) },
   },
   {
-    id: 'inbox',
-    path: 'inbox',
-    labelKey: 'nav.inbox',
-    order: 20,
-    requiresProject: true,
-    placement: 'main',
-    badge: () => inject(ProjectState).inboxCount,
-    route: { loadComponent: () => import('./inbox/inbox').then((m) => m.Inbox) },
-  },
-  {
     id: 'bible',
     group: 'create',
     path: 'bible',

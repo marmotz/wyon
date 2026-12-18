@@ -28,7 +28,6 @@ import { StatusEditor } from './status-editor';
         <ul class="stats plain" data-testid="stats">
           <li><strong data-testid="stat-sheets">{{ report()?.sheets ?? 0 }}</strong> {{ 'home.sheets' | transloco: { count: report()?.sheets ?? 0 } }}</li>
           <li><strong data-testid="stat-texts">{{ report()?.texts ?? 0 }}</strong> {{ 'home.texts' | transloco: { count: report()?.texts ?? 0 } }}</li>
-          <li><strong data-testid="stat-notes">{{ project.inboxCount() }}</strong> {{ 'home.notes' | transloco: { count: project.inboxCount() } }}</li>
         </ul>
 
         <h2>{{ 'home.shortcuts' | transloco }}</h2>
@@ -52,7 +51,7 @@ import { StatusEditor } from './status-editor';
   styles: `
     /* Pin the settings block to the bottom of the page, even when the content is short. */
     .page { display: flex; flex-direction: column; min-height: 100%; box-sizing: border-box; }
-    .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; }
+    .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
     .stats li { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 1rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
     .shortcut-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
     .shortcut-card { display: flex; align-items: center; gap: 0.75rem; min-height: 6.8rem; box-sizing: border-box; padding: 1rem 1.25rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); font-weight: 600; text-decoration: none; }
@@ -64,7 +63,6 @@ import { StatusEditor } from './status-editor';
 export class ProjectHome {
   protected readonly icons = NAV_ICONS;
   protected readonly shortcuts = [
-    { link: '/inbox', icon: 'inbox', label: 'nav.inbox' },
     { link: '/bible', icon: 'bible', label: 'nav.bible' },
     { link: '/bible/map', icon: 'map', label: 'bible.map' },
     { link: '/consistency', icon: 'consistency', label: 'nav.consistency' },

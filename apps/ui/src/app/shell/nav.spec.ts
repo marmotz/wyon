@@ -16,20 +16,20 @@ describe('Nav', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('[data-testid="nav-welcome"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="nav-settings"]')).not.toBeNull();
-    expect(el.querySelector('[data-testid="nav-inbox"]')).toBeNull();
+    expect(el.querySelector('[data-testid="nav-bible"]')).toBeNull();
     expect((byTestId(el, 'capture-button') as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it('shows every space of an open project with the passive inbox counter', async () => {
+  it('shows every space of an open project, with no inbox space', async () => {
     await setupHarness({ project: true });
     TestBed.inject(CommandRegistry).init();
     const fixture = TestBed.createComponent(Nav);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
-    for (const id of ['welcome', 'home', 'inbox', 'bible', 'consistency', 'settings']) {
+    for (const id of ['welcome', 'home', 'bible', 'consistency', 'settings']) {
       expect(byTestId(el, `nav-${id}`)).toBeTruthy();
     }
-    expect(byTestId(el, 'badge-inbox').textContent?.trim()).toBe('1');
+    expect(el.querySelector('[data-testid="nav-inbox"]')).toBeNull();
     expect(el.querySelector('[data-testid="badge-consistency"]')).toBeNull();
   });
 
@@ -71,7 +71,7 @@ describe('Nav', () => {
     byTestId(el, 'palette-button').click();
     expect(TestBed.inject(CaptureService).isOpen()).toBe(true);
     expect(TestBed.inject(PaletteService).isOpen()).toBe(true);
-    expect(allByTestId(el, 'nav-inbox')[0]?.getAttribute('href')).toContain('/inbox');
+    expect(allByTestId(el, 'nav-bible')[0]?.getAttribute('href')).toContain('/bible');
   });
 
   it('shows the shortcut in force, including the author override', async () => {

@@ -1,7 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UiPrefs } from '../../core/settings/ui-prefs';
-import { ProjectState } from '../../core/project/project-state';
 import { Notifier } from '../../core/util/notifier';
 import { setupHarness } from '../../../testing/harness';
 import { CAPTURE_SAVE_DELAY_MS, CaptureService } from './capture.service';
@@ -43,7 +42,6 @@ describe('CaptureService', () => {
     expect(capture.noteId()).toBe(id);
     expect((await api.getNote(id!)).body.trimEnd()).toBe('Idea one, longer');
     expect(await api.inboxCount()).toBe(2);
-    expect(TestBed.inject(ProjectState).inboxCount()).toBe(2);
   });
 
   it('close writes what is pending, hides the overlay and classifies the note as a sheet of the remembered type', async () => {

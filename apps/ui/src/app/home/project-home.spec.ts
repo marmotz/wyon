@@ -12,7 +12,7 @@ describe('ProjectHome', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(textOf(el, 'h1')).toBe('Demo project');
     expect(textOf(el, '[data-testid="stat-sheets"]')).toBe('4');
-    expect(textOf(el, '[data-testid="stat-notes"]')).toBe('1');
+    expect(el.querySelector('[data-testid="stat-notes"]')).toBeNull();
     expect(el.querySelector('[data-testid="report-banner"]')).toBeNull();
   });
 
@@ -23,7 +23,7 @@ describe('ProjectHome', () => {
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
     const items = () => Array.from(el.querySelectorAll('[data-testid="stats"] li')).map((li) => li.textContent?.replace(/\s+/g, ' ').trim());
-    expect(items()).toEqual(['4 sheets', expect.stringMatching(/^\d+ texts?$/), '1 note to sort']);
+    expect(items()).toEqual(['4 sheets', expect.stringMatching(/^\d+ texts?$/)]);
     state.report.set({ ...state.report()!, sheets: 1, texts: 0 });
     await fixture.whenStable();
     expect(items()[0]).toBe('1 sheet');
@@ -42,7 +42,7 @@ describe('ProjectHome', () => {
     const el = fixture.nativeElement as HTMLElement;
     const settings = el.querySelector('[data-testid="project-settings"]');
     expect(settings).not.toBeNull();
-    const shortcuts = el.querySelector('a[href="/inbox"]')!;
+    const shortcuts = el.querySelector('a[href="/bible"]')!;
     // The settings block is the last thing of the page, after the shortcuts.
     const page = el.querySelector('[data-testid="project-home"]')!;
     expect(page.lastElementChild).toBe(el.querySelector('[data-testid="home-settings"]'));
@@ -69,7 +69,7 @@ describe('ProjectHome', () => {
     const fixture = TestBed.createComponent(ProjectHome);
     await fixture.whenStable();
     const cards = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="shortcuts"] a.shortcut-card'));
-    expect(cards.map((c) => c.getAttribute('href'))).toEqual(['/inbox', '/bible', '/bible/map', '/consistency']);
+    expect(cards.map((c) => c.getAttribute('href'))).toEqual(['/bible', '/bible/map', '/consistency']);
     for (const card of cards) {
       expect(card.querySelector('svg path')?.getAttribute('d')).toBeTruthy();
     }

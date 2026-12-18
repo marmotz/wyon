@@ -48,9 +48,9 @@ describe('AppShell', () => {
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/home');
     press({ key: '3', altKey: true });
-    await waitFor(() => TestBed.inject(Router).url === '/inbox');
-    await TestBed.inject(CommandRegistry).run('nav.bible');
     await waitFor(() => TestBed.inject(Router).url === '/bible');
+    await TestBed.inject(CommandRegistry).run('nav.consistency');
+    await waitFor(() => TestBed.inject(Router).url === '/consistency');
     void fixture;
   });
 
@@ -60,7 +60,7 @@ describe('AppShell', () => {
     expect(TestBed.inject(CaptureService).isOpen()).toBe(false);
     press({ key: '3', altKey: true });
     await wait();
-    expect(TestBed.inject(Router).url).not.toBe('/inbox');
+    expect(TestBed.inject(Router).url).not.toBe('/bible');
   });
 
   it('shows the sheet panel on the right, with no side switch', async () => {

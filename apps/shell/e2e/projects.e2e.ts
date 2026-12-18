@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { chooseFolder, createProject, emptyFolder, launch, noErrors, read, tree } from './support';
 
-test('creates a project, captures a note and classifies it as a sheet, then links two sheets', async () => {
+test('creates a project, captures a note that becomes a sheet, then links two sheets', async () => {
   const session = await launch();
   const { page } = session;
   try {
@@ -10,28 +10,22 @@ test('creates a project, captures a note and classifies it as a sheet, then link
     expect(await tree(folder)).toContain('wyon.yaml');
     expect(await read(folder, 'wyon.yaml')).toContain('Mon roman');
 
-    // quick capture from anywhere
+    // quick capture from anywhere: classified as a character sheet when it is saved
     await page.getByTestId('capture-button').click();
-    await page.getByTestId('capture-area').fill('Marie, la capitaine du phare\nElle a les yeux verts.');
+    await page.getByTestId('capture-area').fill('Marie\nLa capitaine du phare. Elle a les yeux verts.');
+    await page.getByTestId('capture-kind-sheet').click();
+    await page.getByTestId('create-type').click();
+    await page.getByTestId('create-type-character').click();
     await page.getByTestId('capture-done').click();
     await expect(page.getByTestId('capture-overlay')).toHaveCount(0);
-    await expect(page.getByTestId('badge-inbox')).toHaveText('1');
-    const inboxFiles = (await tree(folder)).filter((f) => f.startsWith('inbox/'));
-    expect(inboxFiles).toHaveLength(1);
-    expect(await read(folder, inboxFiles[0]!)).toContain('Elle a les yeux verts.');
-
-    // classify it in the inbox
-    await page.getByTestId('nav-inbox').click();
-    await page.getByTestId('note-open').click();
-    await page.getByTestId('destination').selectOption('character');
-    await page.getByTestId('classify-title').fill('Marie');
-    await page.getByTestId('classify-note').click();
-    await expect(page.getByTestId('classified')).toBeVisible();
+    await expect(page.getByTestId('nav-inbox')).toHaveCount(0);
+    await expect.poll(async () => (await tree(folder)).filter((f) => f.startsWith('fiches/')).length).toBe(1);
+    expect((await tree(folder)).filter((f) => f.startsWith('inbox/'))).toHaveLength(0);
     const sheets = (await tree(folder)).filter((f) => f.startsWith('fiches/'));
-    expect(sheets).toHaveLength(1);
     const sheet = await read(folder, sheets[0]!);
     expect(sheet).toContain('type: character');
     expect(sheet).toContain('Marie');
+    expect(sheet).toContain('Elle a les yeux verts.');
 
     // create a second sheet in the bible, then link it
     await page.getByTestId('nav-bible').click();

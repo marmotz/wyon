@@ -80,7 +80,6 @@ export class CaptureService {
       return;
     }
     this.noteId.set(null);
-    await this.project.refreshInboxCount();
     this.project.touch();
     if (this.bible.loaded()) {
       await this.bible.load();
@@ -114,8 +113,7 @@ export class CaptureService {
         } else {
           await this.api.updateNote(id, body);
         }
-        await this.project.refreshInboxCount();
-        this.project.touch();
+            this.project.touch();
       } catch (error) {
         this.notifier.error(error);
       } finally {
