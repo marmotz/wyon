@@ -1,5 +1,5 @@
 import { Component, effect, inject, untracked } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { RouterLink, RouterOutlet } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { BibleStore } from '../bible/bible-store';
 import { CommandRegistry } from '../core/commands/command-registry';
@@ -18,7 +18,7 @@ import { SheetPanelService } from './panel/sheet-panel.service';
  */
 @Component({
   selector: 'wyon-shell',
-  imports: [RouterOutlet, Nav, SheetPanel, CommandPalette, QuickCapture, TranslocoPipe],
+  imports: [RouterOutlet, RouterLink, Nav, SheetPanel, CommandPalette, QuickCapture, TranslocoPipe],
   host: { '(window:keydown)': 'onKey($event)' },
   template: `
     <a class="skip" href="#main">{{ 'shell.skip' | transloco }}</a>
@@ -42,6 +42,9 @@ import { SheetPanelService } from './panel/sheet-panel.service';
       @for (n of notifier.notices(); track n.id) {
         <div class="notice" [class.error]="n.kind === 'error'" data-testid="notice">
           <span>{{ n.key | transloco: n.params }} @if (n.detail) { <span class="muted small">({{ n.detail }})</span> }</span>
+          @if (n.link; as link) {
+            <a class="btn small-btn" [routerLink]="link.url" (click)="notifier.dismiss(n.id)" data-testid="notice-link">{{ link.labelKey | transloco }}</a>
+          }
           <button type="button" class="btn ghost" [attr.aria-label]="'notice.dismiss' | transloco" (click)="notifier.dismiss(n.id)">&times;</button>
         </div>
       }

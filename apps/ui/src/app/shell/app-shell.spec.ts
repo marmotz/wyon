@@ -110,4 +110,16 @@ describe('AppShell', () => {
     await fixture.whenStable();
     expect(byTestId(el, 'notices').querySelector('[data-testid="notice"]')).toBeNull();
   });
+
+  it('shows the link of a notice, and following it dismisses the notice', async () => {
+    const { fixture, el } = await render();
+    TestBed.inject(Notifier).info('capture.classified.text', undefined, { link: { labelKey: 'capture.open-text', url: '/writing/abc' } });
+    await fixture.whenStable();
+    const link = byTestId(el, 'notice-link');
+    expect(link.textContent).toContain('Open the text');
+    expect(link.getAttribute('href')).toBe('/writing/abc');
+    link.click();
+    await fixture.whenStable();
+    expect(el.querySelector('[data-testid="notice-link"]')).toBeNull();
+  });
 });

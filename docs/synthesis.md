@@ -33,7 +33,7 @@ Une **application desktop** qui permet à un auteur de **noter ses idées, const
 
 - **Architecte** : Bible et Plan d'abord, apparitions prévues, panneau de fiches qui s'ouvre tout seul à l'écriture.
 - **Jardinier** : écrit tout de suite, crée fiches et liens depuis le texte sélectionné.
-- **Inspiré** : capture rapide, classement quand il veut.
+- **Inspiré** : note rapide, classement quand il veut.
 
 ## Feuille de route
 

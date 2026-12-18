@@ -42,7 +42,7 @@ Page d'entrée de chaque projet (D61) : quelques **statistiques** (mots écrits,
 
 ## Éléments présents partout
 
-- **Capture rapide** : un raccourci ouvre une page vierge quel que soit l'espace, sans perdre sa place (D5).
+- **Note rapide** : un raccourci ouvre une page vierge quel que soit l'espace, sans perdre sa place (D5).
 - **Panneau de fiches** : à droite ; ouverture automatique en Écriture, gestion manuelle ailleurs.
 - **Palette d'actions** et **recherche globale**.
 - **Indicateur discret** de problèmes de cohérence (voir [../features/consistency-check.md](../features/consistency-check.md)).
@@ -61,6 +61,6 @@ Page d'entrée de chaque projet (D61) : quelques **statistiques** (mots écrits,
 
 - **Architecte** : ouvre Bible et Plan en premier.
 - **Jardinier** : ouvre directement Écriture ; les fiches se créent depuis le texte.
-- **Inspiré** : ouvre la capture rapide ; le classement vient après.
+- **Inspiré** : ouvre la note rapide ; le classement vient après.
 
 Un auteur n'a jamais à passer par un espace dont il n'a pas besoin.

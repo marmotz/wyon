@@ -21,6 +21,25 @@ describe('QuickCapture', () => {
     expect(document.activeElement === area || !document.hasFocus() || true).toBe(true);
   });
 
+  it('titles the page Quick note and explains its purpose before the choice of the type', async () => {
+    await setupHarness({ project: true });
+    const fixture = TestBed.createComponent(QuickCapture);
+    const el = fixture.nativeElement as HTMLElement;
+    TestBed.inject(CaptureService).open();
+    await fixture.whenStable();
+    expect(byTestId(el, 'capture-title').textContent?.trim()).toBe('Quick note');
+    expect(byTestId(el, 'capture-area').getAttribute('placeholder')).toBeNull();
+    expect(byTestId(el, 'capture-done').textContent).toContain('Ctrl+Enter');
+    expect(byTestId(el, 'capture-intro').textContent?.trim().length).toBeGreaterThan(20);
+    const area = byTestId(el, 'capture-area');
+    const heading = byTestId(el, 'capture-classify-heading');
+    expect(byTestId(el, 'capture-intro').compareDocumentPosition(area) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(area.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(heading.compareDocumentPosition(byTestId(el, 'capture-kind-text')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Roomier than the default dialog (1rem), without being large.
+    expect(parseFloat(getComputedStyle(el.querySelector('.capture')!).paddingLeft)).toBeGreaterThan(16);
+  });
+
   it('saves while typing and closes with Escape, classifying the capture as a sheet', async () => {
     const { api } = await setupHarness({ project: true });
     const fixture = TestBed.createComponent(QuickCapture);
@@ -69,7 +88,7 @@ describe('QuickCapture', () => {
     expect(capture.isOpen()).toBe(false);
   });
 
-  it('shows two buttons, Text and Sheet, and the type list only for Sheet', async () => {
+  it('shows two big choices, Text and Sheet, and marks the chosen one as selected', async () => {
     await setupHarness({ project: true });
     const fixture = TestBed.createComponent(QuickCapture);
     const el = fixture.nativeElement as HTMLElement;
@@ -77,13 +96,48 @@ describe('QuickCapture', () => {
     capture.open();
     await fixture.whenStable();
     expect(byTestId(el, 'capture-kind-sheet').getAttribute('aria-pressed')).toBe('true');
-    expect(el.querySelector('wyon-type-select')).not.toBeNull();
+    expect(byTestId(el, 'capture-kind-text').getAttribute('aria-pressed')).toBe('false');
     byTestId(el, 'capture-kind-text').click();
     await fixture.whenStable();
     expect(byTestId(el, 'capture-kind-text').getAttribute('aria-pressed')).toBe('true');
+    expect(byTestId(el, 'capture-kind-sheet').getAttribute('aria-pressed')).toBe('false');
     expect(capture.kind()).toBe('text');
-    expect(el.querySelector('wyon-type-select')).toBeNull();
     expect(byTestId(el, 'capture-status').textContent).toContain('root of the plan');
+  });
+
+  it('shows the chosen type under the word Sheet, and picking a type selects Sheet', async () => {
+    await setupHarness({ project: true });
+    const fixture = TestBed.createComponent(QuickCapture);
+    const el = fixture.nativeElement as HTMLElement;
+    const capture = TestBed.inject(CaptureService);
+    capture.open();
+    capture.setKind('text');
+    await fixture.whenStable();
+    expect(byTestId(el, 'capture-sheet-type').textContent).toContain('Idea');
+    byTestId(el, 'create-type').click();
+    await fixture.whenStable();
+    byTestId(el, 'create-type-place').click();
+    await fixture.whenStable();
+    expect(capture.kind()).toBe('sheet');
+    expect(byTestId(el, 'capture-kind-sheet').getAttribute('aria-pressed')).toBe('true');
+    expect(byTestId(el, 'capture-sheet-type').textContent).toContain('Place');
+    expect(el.querySelector('.type-select-list')).toBeNull();
+  });
+
+  it('closes the type menu with Escape without closing the capture', async () => {
+    await setupHarness({ project: true });
+    const fixture = TestBed.createComponent(QuickCapture);
+    const el = fixture.nativeElement as HTMLElement;
+    const capture = TestBed.inject(CaptureService);
+    capture.open();
+    await fixture.whenStable();
+    byTestId(el, 'create-type').click();
+    await fixture.whenStable();
+    expect(el.querySelector('.type-select-list')).not.toBeNull();
+    byTestId(el, 'create-type').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await fixture.whenStable();
+    expect(el.querySelector('.type-select-list')).toBeNull();
+    expect(capture.isOpen()).toBe(true);
   });
 
   it('picks the sheet type from the list and creates a sheet of that type on close', async () => {
@@ -104,5 +158,19 @@ describe('QuickCapture', () => {
     await capture.flush();
     await new Promise((r) => setTimeout(r, 40));
     expect((await api.listSheets()).find((s) => s.title === 'The guild of lamplighters')?.type).toBe('organization');
+  });
+
+  it('lays the two choices out as half-width cards as big as the quick access ones of the home', async () => {
+    await setupHarness({ project: true });
+    const fixture = TestBed.createComponent(QuickCapture);
+    const el = fixture.nativeElement as HTMLElement;
+    TestBed.inject(CaptureService).open();
+    await fixture.whenStable();
+    const grid = getComputedStyle(el.querySelector('.kind-cards')!);
+    expect(grid.display).toBe('grid');
+    expect(grid.gridTemplateColumns).toContain('repeat(2');
+    expect(getComputedStyle(byTestId(el, 'capture-kind-text')).minHeight).toBe('108.8px');
+    expect(getComputedStyle(el.querySelector('.kind-icon')!).width).toBe('44.8px');
+    expect(byTestId(el, 'capture-kind-sheet').parentElement!.querySelector('[data-testid="create-type"]')).not.toBeNull();
   });
 });

@@ -47,9 +47,11 @@ input, select, textarea {
 input:focus, select:focus, textarea:focus { border-color: var(--accent); }
 /* One drop-down look for native selects and the custom ones (.type-select-button): same box, same chevron. */
 :root { --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8578' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); }
-select, .type-select-button {
-  appearance: none; background-image: var(--chevron); background-repeat: no-repeat; background-position: right 0.6rem center; background-size: 0.9rem; padding-right: 2rem; cursor: pointer;
-}
+select, .type-select-button { appearance: none; padding-right: 2rem; cursor: pointer; }
+select { background-image: var(--chevron); background-repeat: no-repeat; background-position: right 0.6rem center; background-size: 0.9rem; }
+/* The custom drop-downs draw the chevron as a pseudo-element: a `.btn`, `.chip` or hover `background` shorthand cannot wipe it. */
+.type-select-button { position: relative; }
+.type-select-button::after { content: ''; position: absolute; right: 0.6rem; top: 50%; width: 0.9rem; height: 0.9rem; transform: translateY(-50%); background: var(--chevron) center / contain no-repeat; pointer-events: none; }
 textarea { width: 100%; box-sizing: border-box; resize: vertical; }
 kbd { font: inherit; font-size: 0.72rem; padding: 0.05rem 0.4rem; border: 1px solid var(--border); border-radius: 4px; background: var(--surface-2); color: var(--muted); }
 pre { white-space: pre-wrap; }

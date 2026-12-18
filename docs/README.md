@@ -8,7 +8,7 @@ Phase actuelle : phase fonctionnelle et phase technique closes ; la phase 1 (aut
 
 | Phase de la [feuille de route](roadmap.md) | État | Où |
 |---|---|---|
-| 1 : socle d'un auteur seul | Implémentée : accueil et projets, capture rapide, bible et carte de liens, plan, frises et arcs, éditeur Tiptap avec typographie par langue, notes en marge, panneau de fiches, versions, progression, typographie, cohérence, réglages | `packages/core`, `apps/ui`, `apps/shell` |
+| 1 : socle d'un auteur seul | Implémentée : accueil et projets, note rapide, bible et carte de liens, plan, frises et arcs, éditeur Tiptap avec typographie par langue, notes en marge, panneau de fiches, versions, progression, typographie, cohérence, réglages | `packages/core`, `apps/ui`, `apps/shell` |
 | 1 bis : retours Word, exports | Implémentée : export Word, Markdown, texte brut, ePub et PDF ; import du Word annoté ; écran Retours | `packages/exchange`, `apps/ui/src/app/feedback`, `apps/ui/src/app/exchange` |
 | 1 ter : IA externes | Implémentée : documentation du format, skills d'action et de cohérence, générées depuis le code ([ai/README.md](ai/README.md)) ; aucune IA ni serveur dans WYON | `packages/core/src/ai-docs.ts`, `docs/ai/` |
 | 2 : co-écriture, synchronisation | Non commencée dans l'application ; prototypes et études seulement ([technical/sync.md](technical/sync.md), [technical/sync-server.md](technical/sync-server.md)) | |

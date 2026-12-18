@@ -27,7 +27,7 @@ describe('CommandPalette', () => {
     await fixture.whenStable();
     const rows = allByTestId(el, 'palette-row').map((r) => r.textContent ?? '');
     expect(rows.some((r) => r.includes('Bible') && r.includes('Alt+3'))).toBe(true);
-    expect(rows.some((r) => r.includes('Quick capture') && r.includes('Alt+N'))).toBe(true);
+    expect(rows.some((r) => r.includes('Quick note') && r.includes('Alt+N'))).toBe(true);
   });
 
   it('filters by typed letters, ignoring case and accents', async () => {
@@ -81,7 +81,7 @@ describe('CommandPalette', () => {
     TestBed.inject(PaletteService).open();
     await fixture.whenStable();
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(text).not.toContain('Quick capture');
+    expect(text).not.toContain('Quick note');
     expect(text).toContain('Open a project');
   });
 
