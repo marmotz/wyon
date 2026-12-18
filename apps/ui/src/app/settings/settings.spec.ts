@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { CommandRegistry } from '../core/commands/command-registry';
 import { AppSettingsService } from '../core/settings/app-settings.service';
 import { UiPrefs } from '../core/settings/ui-prefs';
-import { allByTestId, byTestId, choiceValue, fill, setupHarness } from '../../testing/harness';
+import { allByTestId, byTestId, fill, selectedValue, chooseOption, setupHarness } from '../../testing/harness';
 import { Settings } from './settings';
 
 const wait = (ms = 25): Promise<void> => new Promise((r) => setTimeout(r, ms));
@@ -62,16 +62,15 @@ describe('Settings', () => {
   it('offers the five palettes, honey first, and applies the chosen one', async () => {
     const { el, fixture } = await render();
     const prefs = TestBed.inject(UiPrefs);
-    const picker = byTestId(el, 'palette');
-    expect(choiceValue(picker)).toBe('honey');
-    picker.querySelector<HTMLElement>('[data-testid="choice-trigger"]')!.click();
+    expect(selectedValue(el, 'palette')).toBe('honey');
+    byTestId(el, 'palette').click();
     await fixture.whenStable();
-    const options = [...picker.querySelectorAll<HTMLElement>('[data-testid="choice-option"]')].map((o) => o.dataset['value']);
+    const options = [...el.querySelectorAll<HTMLElement>('[data-testid^="palette-"]')].map((o) => o.dataset['value']);
     expect(options).toEqual(['honey', 'terracotta', 'sage', 'plum', 'rose']);
-    picker.querySelector<HTMLElement>('[data-testid="choice-option"][data-value="plum"]')!.click();
+    byTestId(el, 'palette-plum').click();
     await fixture.whenStable();
     expect(prefs.prefs().palette).toBe('plum');
-    expect(choiceValue(picker)).toBe('plum');
+    expect(selectedValue(el, 'palette')).toBe('plum');
   });
 
   it('records a new shortcut, refuses a conflict, and resets to the default', async () => {

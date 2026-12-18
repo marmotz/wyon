@@ -45,13 +45,10 @@ input, select, textarea {
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.5rem 0.7rem; max-width: 100%;
 }
 input:focus, select:focus, textarea:focus { border-color: var(--accent); }
-/* One drop-down look for native selects and the custom ones (.type-select-button): same box, same chevron. */
+/* Native selects keep their chevron until they are replaced by wyon-select. */
 :root { --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8578' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); }
-select, .type-select-button { appearance: none; padding-right: 2rem; cursor: pointer; }
+select { appearance: none; padding-right: 2rem; cursor: pointer; }
 select { background-image: var(--chevron); background-repeat: no-repeat; background-position: right 0.6rem center; background-size: 0.9rem; }
-/* The custom drop-downs draw the chevron as a pseudo-element: a `.btn`, `.chip` or hover `background` shorthand cannot wipe it. */
-.type-select-button { position: relative; }
-.type-select-button::after { content: ''; position: absolute; right: 0.6rem; top: 50%; width: 0.9rem; height: 0.9rem; transform: translateY(-50%); background: var(--chevron) center / contain no-repeat; pointer-events: none; }
 textarea { width: 100%; box-sizing: border-box; resize: vertical; }
 kbd { font: inherit; font-size: 0.72rem; padding: 0.05rem 0.4rem; border: 1px solid var(--border); border-radius: 4px; background: var(--surface-2); color: var(--muted); }
 pre { white-space: pre-wrap; }
@@ -340,7 +337,7 @@ f-flow .map-card .map-card-body.f-connector { position: static; width: auto; hei
 .chrono-item.sheet { border-style: dashed; }
 @media (max-width: 70rem) { .structure-layout { grid-template-columns: 1fr; } }
 
-/* ---------- Colour choices (wyon-choice-select) ---------- */
+/* ---------- Colour choices (wyon-select) ---------- */
 .color-dot { flex: none; width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--border); background: var(--sw, var(--surface-2)); }
 .color-dot[data-status-color='orange'] { --sw: var(--status-orange); }
 .color-dot[data-status-color='green'] { --sw: var(--status-green); }
@@ -363,14 +360,7 @@ f-flow .map-card .map-card-body.f-connector { position: static; width: auto; hei
 .color-dot[data-theme='dark'][data-palette='sage'] { --sw: #9cc08e; }
 .color-dot[data-theme='dark'][data-palette='plum'] { --sw: #e08aa8; }
 .color-dot[data-theme='dark'][data-palette='rose'] { --sw: #f0876f; }
-wyon-color-select, wyon-status-select, wyon-choice-select { position: relative; display: block; }
-/* Status variant: the trigger and the options are the rounded, coloured chips themselves. */
-.choice-trigger, .choice-option { white-space: nowrap; }
-.choice-trigger { border: 1px solid var(--border); border-radius: var(--radius); }
-.choice-trigger:focus-visible { border-color: var(--accent); }
-.choice-trigger.chip { border-radius: 999px; font-size: 0.85rem; font-weight: 600; padding: 0.4rem 2rem 0.4rem 0.9rem; }
-wyon-choice-select .type-select-list { padding: 0.4rem; right: auto; min-width: 100%; width: max-content; max-width: calc(100vw - 2rem); }
-wyon-choice-select .type-select-list li + li { margin-top: 0.15rem; }
+wyon-color-select, wyon-status-select, wyon-type-select { display: block; }
 
 /* ---------- Polish ---------- */
 .list a, .tree a, .page li > a { text-decoration: none; color: var(--text); font-weight: 500; }
@@ -387,18 +377,12 @@ wyon-choice-select .type-select-list li + li { margin-top: 0.15rem; }
 .nav-project { color: var(--muted); font-size: 0.8rem; padding: 0 0.3rem 0 2.45rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: -0.15rem; }
 .nav-section { display: flex; flex-direction: column; gap: 0.2rem; }
 .nav-label { font-size: 0.73rem; font-weight: 400; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding: 0.5rem 0.7rem 0.25rem; }
-wyon-type-select, wyon-multi-select { position: relative; display: block; }
-.type-select-button { width: 100%; display: flex; align-items: center; gap: 0.5rem; text-align: left; box-sizing: border-box; padding: 0.5rem 2rem 0.5rem 0.7rem; font-weight: 400; background-color: var(--surface); }
 .type-select-list { position: absolute; z-index: 20; left: 0; right: 0; margin-top: 0.2rem; padding: 0.25rem; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12); }
-wyon-multi-select .type-select-list { left: auto; min-width: 100%; width: max-content; max-width: calc(100vw - 2rem); }
 .type-select-list .btn { width: 100%; display: flex; align-items: center; gap: 0.5rem; text-align: left; }
 .type-select-list .btn { padding: 0.4rem 0.6rem; border-radius: calc(var(--radius) - 2px); }
 /* Same states as the options of a native select: hover = surface, selected = soft accent. */
 .type-select-list .btn:hover:not(:disabled), .type-select-list .btn:focus-visible { background: var(--surface); outline: none; }
 .type-select-list [aria-selected='true'] .btn { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-.multi-check { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 1rem; height: 1rem; border: 1px solid var(--muted); border-radius: 3px; background: var(--bg); }
-.multi-check svg { width: 0.8rem; height: 0.8rem; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-[aria-selected='true'] .multi-check { border-color: var(--text); background: var(--surface-2); }
 .nav-icon { width: 0.95rem; height: 0.95rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: 0.85; }
 .nav a.active .nav-icon { opacity: 1; }
 .nav-footer { margin-top: auto; }

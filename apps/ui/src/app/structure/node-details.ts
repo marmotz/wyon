@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { StatusSelect } from '../shared/status-select';
+import { StatusSelect } from '../shared/ui/status-select';
 import { StructureStore } from './structure-store';
 import { arcColor, arcLetter } from './arc-colors';
 
@@ -43,7 +43,7 @@ import { arcColor, arcLetter } from './arc-colors';
         <div class="row wrap">
           <div class="field">
             <label for="nd-status">{{ 'sheet.status' | transloco }}</label>
-            <wyon-status-select [value]="t.status" (valueChange)="store.patchText(t.id, { status: $event })" data-testid="detail-status" />
+            <wyon-status-select [value]="t.status" (valueChange)="store.patchText(t.id, { status: $event })" testId="detail-status" />
           </div>
           <div class="field">
             <label for="nd-date">{{ 'structure.date' | transloco }}</label>

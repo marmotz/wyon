@@ -9,8 +9,8 @@ import { BibleStore } from './bible-store';
 import { CollapsedTypes } from './collapsed-types';
 import { SheetIdentity } from './sheet-identity';
 import { SheetFilters } from './sheet-filters';
-import { MultiSelect, type MultiSelectOption } from './multi-select';
-import { TypeSelect } from './type-select';
+import { MultiSelect, type MultiSelectOption } from '../shared/ui/multi-select';
+import { TypeSelect } from '../shared/ui/type-select';
 import { SHEET_TYPE_ICONS } from './sheet-type-icons';
 import { fold } from '../shell/palette/command-palette';
 
@@ -39,7 +39,7 @@ const TEXT_ICON = 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4';
 
       @if (creating()) {
         <form class="create-form" (submit)="create($event)" data-testid="create-form">
-          <wyon-type-select [types]="types" [label]="'sheet.type-label' | transloco" [(value)]="newType" />
+          <wyon-type-select [types]="types" [label]="'sheet.type-label' | transloco" testId="create-type" [(value)]="newType" />
           <input type="text" [attr.aria-label]="'sheet.title' | transloco" [placeholder]="'sheet.title' | transloco" [value]="newTitle()" (input)="newTitle.set(text($event))" data-testid="create-title" />
           <button type="submit" class="btn primary" data-testid="create-submit">{{ 'sheet.create' | transloco }}</button>
         </form>
@@ -52,11 +52,11 @@ const TEXT_ICON = 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4';
           <summary>{{ 'bible.filters' | transloco }}</summary>
           <div class="filter-grid" role="group" [attr.aria-label]="'bible.filters' | transloco">
             <span class="muted small">{{ 'bible.types' | transloco }}</span>
-            <wyon-multi-select name="types" [options]="typeOptions()" [label]="'bible.types' | transloco" [summary]="'bible.types-selected' | transloco: { count: selectedTypes().size }" [(value)]="selectedTypes" />
+            <wyon-multi-select testId="filter-types" [options]="typeOptions()" [label]="'bible.types' | transloco" [summary]="'bible.types-selected' | transloco: { count: selectedTypes().size }" [(value)]="selectedTypes" />
             <span class="muted small">{{ 'sheet.status' | transloco }}</span>
-            <wyon-multi-select name="status" [options]="statusOptions()" [label]="'sheet.status' | transloco" [summary]="'bible.statuses-selected' | transloco: { count: selectedStatuses().size }" [(value)]="selectedStatuses" />
+            <wyon-multi-select testId="filter-status" [options]="statusOptions()" [label]="'sheet.status' | transloco" [summary]="'bible.statuses-selected' | transloco: { count: selectedStatuses().size }" [(value)]="selectedStatuses" />
             <span class="muted small">{{ 'sheet.tags' | transloco }}</span>
-            <wyon-multi-select name="tags" [options]="tagOptions()" [label]="'sheet.tags' | transloco" [summary]="'bible.tags-selected' | transloco: { count: selectedTags().size }" [(value)]="selectedTags" />
+            <wyon-multi-select testId="filter-tags" [options]="tagOptions()" [label]="'sheet.tags' | transloco" [summary]="'bible.tags-selected' | transloco: { count: selectedTags().size }" [(value)]="selectedTags" />
           </div>
         </details>
 

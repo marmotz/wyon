@@ -4,8 +4,8 @@ import { STATUS_COLORS, WyonError, autoColor, type ProjectStatus, type StatusCol
 import { WYON_API } from '../core/api/wyon-api';
 import { StatusStore } from '../core/project/status-store';
 import { Notifier } from '../core/util/notifier';
-import type { ChoiceOption } from '../shared/choice-select';
-import { ColorSelect } from '../shared/color-select';
+import { ColorSelect } from '../shared/ui/color-select';
+import type { SelectOption } from '../shared/ui/select';
 
 interface StatusDraft {
   id: string;
@@ -46,7 +46,7 @@ interface StatusDraft {
               (change)="save()"
               data-testid="status-name"
             />
-            <wyon-color-select [options]="colorOptions()" [label]="'settings.status-color' | transloco" [value]="s.color" (valueChange)="setColor(i, $event)" data-testid="status-color" />
+            <wyon-color-select [options]="colorOptions()" [label]="'settings.status-color' | transloco" [value]="s.color" (valueChange)="setColor(i, $event)" testId="status-color" />
             <span class="chip status" [attr.data-color]="s.color" data-testid="status-preview">{{ s.name || starterName(s.id) || s.id }}</span>
             <button type="button" class="btn ghost" (click)="remove(i)" data-testid="status-remove">{{ 'sheet.link-remove' | transloco }}</button>
           </li>
@@ -64,7 +64,7 @@ export class StatusEditor {
   private readonly notifier = inject(Notifier);
   private readonly transloco = inject(TranslocoService);
 
-  protected readonly colorOptions = computed<ChoiceOption[]>(() => STATUS_COLORS.map((c) => ({ id: c, label: this.transloco.translate(`settings.status-color.${c}`), color: c })));
+  protected readonly colorOptions = computed<SelectOption[]>(() => STATUS_COLORS.map((c) => ({ id: c, label: this.transloco.translate(`settings.status-color.${c}`), color: c })));
   protected readonly drafts = signal<StatusDraft[]>([]);
   protected readonly message = signal<string | null>(null);
 

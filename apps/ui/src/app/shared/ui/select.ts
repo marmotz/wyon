@@ -76,6 +76,7 @@ export interface SelectOption {
       [invalid]="invalid()"
       [block]="block()"
       [chip]="variant() === 'chip'"
+      [bare]="bare()"
       [color]="current()?.color ?? null"
       (chosen)="pick($event)"
     />
@@ -96,6 +97,8 @@ export class Select {
   readonly disabled = input(false);
   readonly invalid = input(false);
   readonly block = input(false);
+  /** Shows the chevron alone as the trigger (a menu opened from a button-like control). */
+  readonly bare = input(false);
   /** Interface theme the palette swatches are drawn for. */
   readonly theme = input<string | null>(null);
   /** Emitted at every choice of the user, even on the value already shown. */

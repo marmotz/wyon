@@ -163,8 +163,8 @@ describe('SheetList', () => {
     await fixture.whenStable();
     const options = Array.from(el.querySelectorAll<HTMLElement>('[data-testid^="create-type-"]'));
     expect(options).toHaveLength(8);
-    expect(options.every((o) => o.querySelector('svg.nav-icon path') !== null)).toBe(true);
-    expect(byTestId(el, 'create-type').querySelector('svg.nav-icon')).not.toBeNull();
+    expect(options.every((o) => o.querySelector('svg.icon path') !== null)).toBe(true);
+    expect(byTestId(el, 'create-type').querySelector('svg.icon')).not.toBeNull();
   });
 
   it('creates a sheet of the chosen type and opens its editor', async () => {

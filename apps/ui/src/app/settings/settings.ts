@@ -4,8 +4,8 @@ import type { StartupMode } from '@wyon/core';
 import { comboFromEvent } from '../core/commands/combo';
 import { CommandRegistry } from '../core/commands/command-registry';
 import { LanguageService } from '../core/i18n/i18n';
-import type { ChoiceOption } from '../shared/choice-select';
-import { ColorSelect } from '../shared/color-select';
+import { ColorSelect } from '../shared/ui/color-select';
+import type { SelectOption } from '../shared/ui/select';
 import { AppSettingsService } from '../core/settings/app-settings.service';
 import { PALETTES, UiPrefs, type Palette, type Theme } from '../core/settings/ui-prefs';
 
@@ -51,7 +51,7 @@ import { PALETTES, UiPrefs, type Palette, type Theme } from '../core/settings/ui
         </label>
         <div class="field">
           <span>{{ 'settings.palette' | transloco }}</span>
-          <wyon-color-select [options]="paletteOptions()" [label]="'settings.palette' | transloco" [theme]="prefs.prefs().theme" [value]="prefs.prefs().palette" (valueChange)="setPalette($any($event))" data-testid="palette" />
+          <wyon-color-select [options]="paletteOptions()" [label]="'settings.palette' | transloco" [theme]="prefs.prefs().theme" [value]="prefs.prefs().palette" (valueChange)="setPalette($any($event))" testId="palette" />
         </div>
       </div>
 
@@ -95,7 +95,7 @@ export class Settings {
   protected readonly registry = inject(CommandRegistry);
   private readonly transloco = inject(TranslocoService);
 
-  protected readonly paletteOptions = computed<ChoiceOption[]>(() => PALETTES.map((p) => ({ id: p, label: this.transloco.translate(`settings.palette.${p}`), palette: p })));
+  protected readonly paletteOptions = computed<SelectOption[]>(() => PALETTES.map((p) => ({ id: p, label: this.transloco.translate(`settings.palette.${p}`), palette: p })));
   protected readonly shortcutMessage = signal<string | null>(null);
 
   protected readonly commands = computed(() => this.registry.all());

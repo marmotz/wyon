@@ -77,19 +77,6 @@ export async function waitFor(condition: () => boolean, timeoutMs = 2000): Promi
   }
 }
 
-/** Value currently chosen in a coloured drop-down (wyon-color-select / wyon-status-select). */
-export function choiceValue(host: HTMLElement): string {
-  return host.querySelector<HTMLElement>('[data-testid="choice-trigger"]')!.dataset['value'] ?? '';
-}
-
-/** Opens a coloured drop-down and clicks the option with that value. */
-export async function pickChoice(fixture: { whenStable(): Promise<unknown> }, host: HTMLElement, value: string): Promise<void> {
-  host.querySelector<HTMLElement>('[data-testid="choice-trigger"]')!.click();
-  await fixture.whenStable();
-  host.querySelector<HTMLElement>(`[data-testid="choice-option"][data-value="${value}"]`)!.click();
-  await fixture.whenStable();
-}
-
 /** Value currently chosen in a `wyon-select` family drop-down, read from its trigger (`data-testid="<testId>"`). */
 export function selectedValue(host: HTMLElement, testId: string): string {
   return byTestId(host, testId).dataset['value'] ?? '';

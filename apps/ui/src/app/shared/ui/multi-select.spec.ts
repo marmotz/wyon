@@ -1,12 +1,12 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
-import { allByTestId, byTestId, setupHarness } from '../../testing/harness';
+import { allByTestId, byTestId, setupHarness } from '../../../testing/harness';
 import { MultiSelect, type MultiSelectOption } from './multi-select';
 
 @Component({
   imports: [MultiSelect],
-  template: `<wyon-multi-select name="types" [options]="options" label="Types" summary="Some" [(value)]="picked" /><button id="outside" type="button">x</button>`,
+  template: `<wyon-multi-select testId="filter-types" [options]="options" label="Types" summary="Some" [(value)]="picked" /><button id="outside" type="button">x</button>`,
 })
 class Host {
   readonly options: MultiSelectOption[] = [
@@ -68,21 +68,23 @@ describe('MultiSelect', () => {
   it('shows a check box that is ticked only for the selected options', async () => {
     const { el, click } = await render();
     await click(byTestId(el, 'filter-types'));
-    expect(el.querySelectorAll('.multi-check')).toHaveLength(3);
-    expect(el.querySelectorAll('.multi-check svg')).toHaveLength(0);
+    expect(el.querySelectorAll('.check')).toHaveLength(3);
+    expect(el.querySelectorAll('.check svg')).toHaveLength(0);
     await click(byTestId(el, 'filter-types-place'));
-    expect(byTestId(el, 'filter-types-place').querySelector('.multi-check svg')).toBeTruthy();
-    expect(byTestId(el, 'filter-types-item').querySelector('.multi-check svg')).toBeNull();
+    expect(byTestId(el, 'filter-types-place').querySelector('.check svg')).toBeTruthy();
+    expect(byTestId(el, 'filter-types-item').querySelector('.check svg')).toBeNull();
   });
 
   it('closes on Escape and on an outside click', async () => {
     const { fixture, el, click } = await render();
     await click(byTestId(el, 'filter-types'));
-    el.querySelector('wyon-multi-select')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    byTestId(el, 'filter-types').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await fixture.whenStable();
     expect(byTestId(el, 'filter-types').getAttribute('aria-expanded')).toBe('false');
     await click(byTestId(el, 'filter-types'));
-    await click(el.querySelector('#outside') as HTMLElement);
+    // A browser light-dismisses the popover on the press outside; the shell then closes the list.
+    el.querySelector('[role="listbox"]')!.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'closed' }));
+    await fixture.whenStable();
     expect(byTestId(el, 'filter-types').getAttribute('aria-expanded')).toBe('false');
   });
 });

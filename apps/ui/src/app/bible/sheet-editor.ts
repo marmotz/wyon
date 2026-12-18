@@ -16,9 +16,9 @@ import {
 } from '@wyon/core';
 import { CommandRegistry } from '../core/commands/command-registry';
 import { ProjectState } from '../core/project/project-state';
-import type { ChoiceOption } from '../shared/choice-select';
-import { ColorSelect } from '../shared/color-select';
-import { StatusSelect } from '../shared/status-select';
+import { ColorSelect } from '../shared/ui/color-select';
+import type { SelectOption } from '../shared/ui/select';
+import { StatusSelect } from '../shared/ui/status-select';
 import { Notifier } from '../core/util/notifier';
 import { ARC_COLORS } from '../structure/arc-colors';
 import { LastSheet } from './last-sheet';
@@ -108,7 +108,7 @@ const AVATAR_DEFAULT = 'default';
 
         <div class="avatar-edit" role="group" [attr.aria-label]="'sheet.avatar' | transloco" data-testid="avatar-editor">
           <wyon-sheet-avatar [sheet]="avatarSheet()" />
-          <wyon-color-select [options]="avatarColorOptions()" [label]="'sheet.avatar' | transloco" [value]="avatarColorValue()" (valueChange)="chooseAvatarColor($event)" data-testid="avatar-color" />
+          <wyon-color-select [options]="avatarColorOptions()" [label]="'sheet.avatar' | transloco" [value]="avatarColorValue()" (valueChange)="chooseAvatarColor($event)" testId="avatar-color" />
           <button type="button" class="btn" (click)="avatarFile.click()" data-testid="avatar-image-button">{{ (hasAvatarImage() ? 'sheet.avatar-image-replace' : 'sheet.avatar-image') | transloco }}</button>
           <input #avatarFile type="file" accept="image/*" hidden tabindex="-1" (change)="pickAvatarImage($event)" data-testid="avatar-file" />
           <button type="button" class="btn ghost" [disabled]="avatarSheet().avatar === undefined" (click)="clearAvatar()" data-testid="avatar-remove">{{ 'sheet.avatar-remove' | transloco }}</button>
@@ -128,7 +128,7 @@ const AVATAR_DEFAULT = 'default';
           </label>
           <label class="field">
             <span>{{ 'sheet.status' | transloco }}</span>
-            <wyon-status-select [value]="status()" (valueChange)="status.set($event ?? '')" data-testid="status" />
+            <wyon-status-select [value]="status()" (valueChange)="status.set($event ?? '')" testId="status" />
           </label>
           <div class="field">
             <span>{{ 'sheet.tags' | transloco }}</span>
@@ -214,7 +214,7 @@ export class SheetEditor {
   });
   /** The avatar is either a colour or an image: with an image there is no colour yet, so the placeholder is offered until one is chosen. */
   protected readonly avatarColorValue = computed(() => (this.hasAvatarImage() ? '' : (this.avatarColor() ?? AVATAR_DEFAULT)));
-  protected readonly avatarColorOptions = computed<ChoiceOption[]>(() => [
+  protected readonly avatarColorOptions = computed<SelectOption[]>(() => [
     ...(this.hasAvatarImage() ? [{ id: '', label: this.transloco.translate('sheet.avatar-choose-color') }] : []),
     { id: AVATAR_DEFAULT, label: this.transloco.translate('sheet.avatar-default'), swatch: 'var(--accent-soft)' },
     ...ARC_COLORS.map((c) => ({ id: c, label: this.transloco.translate(`sheet.avatar-color.${c.slice(1)}`), swatch: c })),

@@ -28,6 +28,10 @@ let nextId = 0;
     .trigger:focus-visible { border-color: var(--accent); outline: none; }
     .trigger:disabled { opacity: 0.55; cursor: not-allowed; }
     .trigger.invalid { border-color: var(--danger); }
+    .trigger.bare { width: 2.4rem; height: 2.4rem; padding: 0; justify-content: center; background: transparent; border-color: transparent; color: inherit; }
+    .trigger.bare:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+    .trigger.bare .content { display: none; }
+    .trigger.bare .chevron { width: 1.2rem; height: 1.2rem; color: inherit; }
     .trigger.chip { border-radius: 999px; font-size: 0.85rem; font-weight: 600; padding: 0.4rem 0.9rem; }
     .content { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 0.5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .chevron { flex: none; width: 0.9rem; height: 0.9rem; color: var(--muted); }
@@ -47,6 +51,7 @@ let nextId = 0;
       type="button"
       class="trigger"
       [class.chip]="chip()"
+      [class.bare]="bare()"
       [class.status]="chip()"
       [class.invalid]="invalid()"
       [attr.id]="inputId() || null"
@@ -67,14 +72,14 @@ let nextId = 0;
       <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
     </button>
     @if (open()) {
-      <ul #list popover="auto" class="list" role="listbox" [attr.id]="uid + '-list'" [attr.aria-label]="label() || null" (toggle)="onToggle($event)">
+      <ul #list popover="auto" class="list" role="listbox" [attr.id]="uid + '-list'" [attr.aria-multiselectable]="multiple() ? 'true' : null" [attr.aria-label]="label() || null" (toggle)="onToggle($event)">
         @for (item of items(); track item.id; let i = $index) {
           <li
             class="option"
             role="option"
             [attr.id]="uid + '-opt-' + i"
             [class.active]="i === active()"
-            [attr.aria-selected]="item.id === value()"
+            [attr.aria-selected]="isSelected(item.id)"
             [attr.data-testid]="testId() ? testId() + '-' + item.id : null"
             [attr.data-value]="item.id"
             (mousedown)="$event.preventDefault()"
@@ -102,6 +107,11 @@ export class SelectShell {
   /** Draws the trigger as a rounded chip coloured by `color` (a status colour id). */
   readonly chip = input(false);
   readonly color = input<string | null>(null);
+  /** Draws the trigger as its chevron alone, without box or content. */
+  readonly bare = input(false);
+  /** Several items can be chosen: the list stays open after a choice and `selection` marks the chosen ones. */
+  readonly multiple = input(false);
+  readonly selection = input<ReadonlySet<string>>(new Set());
   readonly open = model(false);
   /** Emitted for every choice of the user, the already chosen item included. */
   readonly chosen = output<string>();
@@ -136,7 +146,13 @@ export class SelectShell {
 
   protected choose(id: string): void {
     this.chosen.emit(id);
-    this.close(true);
+    if (!this.multiple()) {
+      this.close(true);
+    }
+  }
+
+  protected isSelected(id: string): boolean {
+    return this.multiple() ? this.selection().has(id) : id === this.value();
   }
 
   protected onToggle(event: Event): void {
@@ -183,7 +199,9 @@ export class SelectShell {
         return;
       case 'Escape':
         if (this.open()) {
+          // Escape closes the list only: a dialog around the select must stay open.
           event.preventDefault();
+          event.stopPropagation();
           this.close(true);
         }
         return;

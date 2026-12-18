@@ -121,7 +121,7 @@ describe('QuickCapture', () => {
     expect(capture.kind()).toBe('sheet');
     expect(byTestId(el, 'capture-kind-sheet').getAttribute('aria-pressed')).toBe('true');
     expect(byTestId(el, 'capture-sheet-type').textContent).toContain('Place');
-    expect(el.querySelector('.type-select-list')).toBeNull();
+    expect(el.querySelector('[role="listbox"]')).toBeNull();
   });
 
   it('closes the type menu with Escape without closing the capture', async () => {
@@ -133,10 +133,10 @@ describe('QuickCapture', () => {
     await fixture.whenStable();
     byTestId(el, 'create-type').click();
     await fixture.whenStable();
-    expect(el.querySelector('.type-select-list')).not.toBeNull();
+    expect(el.querySelector('[role="listbox"]')).not.toBeNull();
     byTestId(el, 'create-type').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await fixture.whenStable();
-    expect(el.querySelector('.type-select-list')).toBeNull();
+    expect(el.querySelector('[role="listbox"]')).toBeNull();
     expect(capture.isOpen()).toBe(true);
   });
 
