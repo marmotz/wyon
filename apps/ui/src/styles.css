@@ -166,11 +166,31 @@ pre { white-space: pre-wrap; }
 /* Sheet panel */
 .sheet-panel { padding: 0.75rem; }
 .sheet-panel h2 { margin: 0; }
-.sheet-card { border: 1px solid var(--border); border-radius: var(--radius); margin: 0.5rem 0; background: var(--bg); }
+.sheet-panel { display: flex; flex-direction: column; gap: 0.6rem; }
+.sheet-card { min-width: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); overflow-wrap: anywhere; }
 .sheet-card.pinned { border-color: var(--accent); }
-.sheet-card-body { padding: 0 0.75rem 0.75rem; }
-.sheet-card dl { margin: 0.25rem 0; }
-.sheet-card dd { margin: 0 0 0.25rem; }
+.sheet-card .card-head { display: flex; align-items: center; gap: 0.4rem; padding: 0.6rem 0.75rem; }
+.sheet-card .card-toggle { flex: 1 1 auto; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.sheet-card .card-actions { display: flex; flex: none; gap: 0.1rem; opacity: 0; transition: opacity 0.12s; }
+.sheet-card:hover .card-actions, .sheet-card:focus-within .card-actions { opacity: 1; }
+.sheet-card .card-actions > * { transition: opacity 0.12s; }
+.sheet-card.pinned .card-actions { opacity: 1; }
+.sheet-card.pinned .card-actions > :not(.card-pin) { opacity: 0; }
+.sheet-card.pinned:hover .card-actions > *, .sheet-card.pinned:focus-within .card-actions > * { opacity: 1; }
+.sheet-card .icon-btn { display: inline-grid; place-items: center; padding: 0.3rem; line-height: 0; }
+.sheet-card .icon-btn.on { color: var(--accent); }
+.sheet-card-body { display: flex; flex-direction: column; gap: 0.6rem; padding: 0.6rem 0.75rem; border-top: 1px solid var(--border); }
+.sheet-card-body > * { margin: 0; }
+.sheet-card .card-loading { padding: 0.6rem 0.75rem; margin: 0; }
+.sheet-card .card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+.sheet-card .card-fields { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 0.75rem; margin: 0; }
+.sheet-card .card-fields dt { font-variant: small-caps; letter-spacing: 0.03em; }
+.sheet-card .card-fields dd { margin: 0; }
+.sheet-card h3 { margin: 0 0 0.25rem; font-weight: 600; font-variant: small-caps; letter-spacing: 0.03em; }
+.sheet-card .card-links { display: flex; flex-direction: column; gap: 0.25rem; }
+.sheet-card .card-links li { display: flex; align-items: center; gap: 0.4rem; min-width: 0; }
+.sheet-card wyon-sheet-avatar.mini { display: flex; flex: none; }
+.sheet-card wyon-sheet-avatar.mini .avatar { display: grid; place-items: center; width: 1.3rem; height: 1.3rem; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 0.7rem; font-weight: 700; object-fit: cover; }
 .suggestions { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
 .suggestions li { padding: 0.25rem 0.5rem; }
 
@@ -439,11 +459,6 @@ wyon-multi-select .type-select-list { left: auto; min-width: 100%; width: max-co
 .detail-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 1.25rem max(2.5rem, calc((100% - 52rem) / 2)) 4rem; }
 .side { overflow-x: hidden; }
 .sheet-panel { min-width: 0; }
-.sheet-card { min-width: 0; }
-.sheet-card header.row { flex-wrap: wrap; row-gap: 0; padding: 0.25rem 0.4rem; }
-.sheet-card header .grow { flex: 1 1 100%; min-width: 0; flex-wrap: wrap; }
-.sheet-card header .btn.ghost:not(.grow) { padding: 0.15rem 0.5rem; font-size: 0.8rem; }
-.sheet-card dd, .sheet-card .excerpt, .sheet-card strong { overflow-wrap: anywhere; }
 .suggestions { overflow-wrap: anywhere; }
 
 /* ---------- Fields of a sheet ---------- */

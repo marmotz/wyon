@@ -3,85 +3,106 @@ import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import type { Sheet } from '@wyon/core';
 import { BibleStore } from '../../bible/bible-store';
+import { SheetAvatar } from '../../bible/sheet-avatar';
+import { SheetIdentity } from '../../bible/sheet-identity';
 import { filledFields } from '../../bible/field-format';
-import { StatusStore } from '../../core/project/status-store';
 import { SheetPanelService, type PanelEntry } from './sheet-panel.service';
 
-/** One sheet of the panel: header with the author's controls, then what the sheet says. Links are followable. */
+/** One sheet of the panel: identity header with hover actions, then what the sheet says. Links are followable. */
 @Component({
   selector: 'wyon-sheet-card',
-  imports: [RouterLink, TranslocoPipe],
+  imports: [RouterLink, TranslocoPipe, SheetAvatar, SheetIdentity],
   template: `
     <article class="sheet-card" [class.pinned]="entry().pinned" [attr.data-testid]="'panel-card-' + entry().id">
-      <header class="row">
+      <header class="card-head">
         <button
           type="button"
-          class="btn ghost grow left"
+          class="card-toggle"
           [attr.aria-expanded]="!entry().collapsed"
           (click)="panel.toggleCollapse(entry().id)"
           data-testid="card-collapse"
         >
-          <strong>{{ sheet()?.title || ('sheet.untitled' | transloco) }}</strong>
-          @if (sheet(); as s) {
-            <span class="muted small">{{ 'sheet.type.' + s.type | transloco }}</span>
-          }
-          @if (entry().origin === 'auto') {
-            <span class="chip small">{{ 'panel.auto' | transloco }}</span>
+          @if (summary(); as s) {
+            <wyon-sheet-identity [sheet]="s" />
+          } @else {
+            <span class="muted small">{{ 'panel.loading' | transloco }}</span>
           }
         </button>
-        <button type="button" class="btn ghost" [attr.aria-pressed]="entry().pinned" (click)="panel.togglePin(entry().id)" data-testid="card-pin">
-          {{ (entry().pinned ? 'panel.unpin' : 'panel.pin') | transloco }}
-        </button>
-        <button type="button" class="btn ghost" [attr.aria-label]="'panel.move-up' | transloco" (click)="panel.move(entry().id, -1)" data-testid="card-up">&uarr;</button>
-        <button type="button" class="btn ghost" [attr.aria-label]="'panel.move-down' | transloco" (click)="panel.move(entry().id, 1)" data-testid="card-down">&darr;</button>
-        <button type="button" class="btn ghost" [attr.aria-label]="'panel.close' | transloco" (click)="panel.close(entry().id)" data-testid="card-close">&times;</button>
+        <div class="card-actions">
+          <button
+            type="button"
+            class="btn ghost icon-btn card-pin"
+            [class.on]="entry().pinned"
+            [attr.aria-pressed]="entry().pinned"
+            [attr.aria-label]="(entry().pinned ? 'panel.unpin' : 'panel.pin') | transloco"
+            (click)="panel.togglePin(entry().id)"
+            data-testid="card-pin"
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 17v5" />
+              <path d="M9 3h6l-1 7 3 3v2H7v-2l3-3z" />
+            </svg>
+          </button>
+          <a class="btn ghost icon-btn" [routerLink]="['/bible/sheets', entry().id]" [attr.aria-label]="'panel.edit' | transloco" data-testid="card-edit">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+            </svg>
+          </a>
+          <button type="button" class="btn ghost icon-btn" [attr.aria-label]="'panel.close' | transloco" (click)="panel.close(entry().id)" data-testid="card-close">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
       </header>
       @if (!entry().collapsed) {
         @if (sheet(); as s) {
           <div class="sheet-card-body">
-            @if (s.status || s.tags.length) {
-              <p class="small chips">
-                @if (s.status) {
-                  <span class="chip status" [attr.data-color]="statusStore.color(s.status)" data-testid="card-status">{{ statusStore.label(s.status) }}</span>
+            <p class="card-meta small">
+              <span class="muted">{{ 'sheet.type.' + s.type | transloco }}</span>
+              @for (t of s.tags; track t) {
+                <span class="chip tag">{{ t }}</span>
+              }
+            </p>
+            @if (fields().length) {
+              <dl class="card-fields">
+                @for (f of fields(); track f.def.name) {
+                  <dt class="muted small">{{ 'sheet.field.' + f.def.name | transloco }}</dt>
+                  <dd>{{ f.text }}</dd>
                 }
-                @for (t of s.tags; track t) {
-                  <span class="chip tag">{{ t }}</span>
-                }
-              </p>
+              </dl>
             }
-            <dl>
-              @for (f of fields(); track f.def.name) {
-                <dt class="muted small">{{ 'sheet.field.' + f.def.name | transloco }}</dt>
-                <dd>{{ f.text }}</dd>
-              }
-              @if (s.links.length) {
-                <dt class="muted small" data-testid="card-links-title">{{ 'sheet.links' | transloco }}</dt>
-                <dd>
-                  <ul class="plain links" data-testid="card-links">
-                    @for (l of s.links; track l.to) {
-                      <li>
-                        <button type="button" class="btn link" (click)="panel.open(l.to)" data-testid="card-follow">
-                          {{ titleOf(l.to) }}
-                        </button>
-                        @if (l.label) {
-                          <span class="muted small">{{ l.label }}</span>
-                        }
-                      </li>
-                    }
-                  </ul>
-                </dd>
-              }
-            </dl>
+            @if (s.links.length) {
+              <section>
+                <h3 class="muted small" data-testid="card-links-title">{{ 'sheet.links' | transloco }}</h3>
+                <ul class="plain card-links" data-testid="card-links">
+                  @for (l of s.links; track l.to) {
+                    <li>
+                      @if (summaryOf(l.to); as target) {
+                        <wyon-sheet-avatar class="mini" [sheet]="target" />
+                      }
+                      <button type="button" class="btn link" (click)="panel.open(l.to)" data-testid="card-follow">
+                        {{ titleOf(l.to) }}
+                      </button>
+                      @if (l.label) {
+                        <span class="muted small">{{ l.label }}</span>
+                      }
+                    </li>
+                  }
+                </ul>
+              </section>
+            }
             @if (s.body) {
               <p class="excerpt">{{ s.body }}</p>
             }
             @if (s.appearances.length) {
               <p class="muted small">{{ 'sheet.appearances' | transloco }}: {{ appearanceTitles(s) }}</p>
             }
-            <a class="small" [routerLink]="['/bible/sheets', s.id]">{{ 'panel.edit' | transloco }}</a>
           </div>
         } @else {
-          <p class="muted small">{{ 'panel.loading' | transloco }}</p>
+          <p class="muted small card-loading">{{ 'panel.loading' | transloco }}</p>
         }
       }
     </article>
@@ -90,9 +111,9 @@ import { SheetPanelService, type PanelEntry } from './sheet-panel.service';
 export class SheetCard {
   readonly entry = input.required<PanelEntry>();
   protected readonly panel = inject(SheetPanelService);
-  protected readonly statusStore = inject(StatusStore);
   private readonly bible = inject(BibleStore);
   protected readonly sheet = signal<Sheet | undefined>(undefined);
+  protected readonly summary = computed(() => this.bible.byId().get(this.entry().id));
   protected readonly fields = computed(() => {
     const s = this.sheet();
     return s ? filledFields(s, (id) => this.titleOf(id)) : [];
@@ -117,6 +138,10 @@ export class SheetCard {
 
   protected appearanceTitles(s: Sheet): string {
     return s.appearances.map((a) => this.bible.texts().find((t) => t.id === a.text)?.title || a.text).join(', ');
+  }
+
+  protected summaryOf(id: string) {
+    return this.bible.byId().get(id);
   }
 
   protected titleOf(id: string): string {

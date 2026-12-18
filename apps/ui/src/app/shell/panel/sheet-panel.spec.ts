@@ -56,10 +56,12 @@ describe('SheetPanel', () => {
     const { fixture, panel, sheets, el } = await render();
     panel.open(sheets[0]!.id);
     await fixture.whenStable();
+    expect(byTestId(el, 'card-pin').getAttribute('aria-pressed')).toBe('false');
     byTestId(el, 'card-pin').click();
     await fixture.whenStable();
     expect(panel.entries()[0]?.pinned).toBe(true);
-    expect(byTestId(el, 'card-pin').textContent).toContain('Unpin');
+    expect(byTestId(el, 'card-pin').getAttribute('aria-pressed')).toBe('true');
+    expect(byTestId(el, 'card-pin').getAttribute('aria-label')).toBe('Unpin');
     byTestId(el, 'card-collapse').click();
     await fixture.whenStable();
     expect(panel.entries()[0]?.collapsed).toBe(true);
@@ -67,6 +69,37 @@ describe('SheetPanel', () => {
     byTestId(el, 'card-close').click();
     await fixture.whenStable();
     expect(panel.entries()).toEqual([]);
+  });
+
+  it('has no move arrows, auto badge or text edit link, and edits through an icon link', async () => {
+    const { fixture, panel, sheets, el } = await render();
+    const alice = sheets.find((s) => s.title === 'Alice Martin')!;
+    panel.setAutomatic([alice.id], 'ctx');
+    await fixture.whenStable();
+    await fixture.whenStable();
+    const card = byTestId(el, `panel-card-${alice.id}`);
+    expect(el.querySelector('[data-testid="card-up"], [data-testid="card-down"]')).toBeNull();
+    expect(card.querySelector('.chip:not(.status):not(.tag)')).toBeNull();
+    expect(card.textContent).not.toContain('auto');
+    const edit = byTestId(card, 'card-edit');
+    expect(edit.getAttribute('href')).toBe(`/bible/sheets/${alice.id}`);
+    expect(edit.getAttribute('aria-label')).toBe('Edit the sheet');
+    expect(byTestId(card, 'card-pin').querySelector('svg')).toBeTruthy();
+  });
+
+  it('shows the identity in the header, and a collapsed card has no body', async () => {
+    const { fixture, panel, sheets, el } = await render();
+    const alice = sheets.find((s) => s.title === 'Alice Martin')!;
+    panel.open(alice.id);
+    await fixture.whenStable();
+    await fixture.whenStable();
+    const card = byTestId(el, `panel-card-${alice.id}`);
+    expect(byTestId(byTestId(card, 'card-collapse'), 'identity-name').textContent?.trim()).toBe('Alice Martin');
+    expect(card.querySelector('.sheet-card-body')).toBeTruthy();
+    byTestId(card, 'card-collapse').click();
+    await fixture.whenStable();
+    expect(card.querySelector('.sheet-card-body')).toBeNull();
+    expect(byTestId(card, 'identity-name')).toBeTruthy();
   });
 
   it('opens a sheet found by its title', async () => {
