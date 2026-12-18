@@ -463,10 +463,10 @@ wyon-multi-select .type-select-list { left: auto; min-width: 100%; width: max-co
 .main:has(.bible-layout) { overflow: hidden; }
 .bible-detail { overflow: hidden; display: flex; flex-direction: column; }
 .sheet-detail { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; max-width: none; margin: 0; padding: 0; }
-.detail-head { flex: none; padding: 1.1rem max(2.5rem, calc((100% - 52rem) / 2)) 0.6rem; border-bottom: 1px solid var(--border); background: var(--bg); }
+.detail-head { flex: none; overflow-y: hidden; scrollbar-gutter: stable; padding: 1.1rem max(2.5rem, calc((100% - 52rem) / 2)) 0.6rem; border-bottom: 1px solid var(--border); background: var(--bg); }
 .detail-head .title-input { margin-bottom: 0; }
 .dirty-note { margin: 0.2rem 0 0; }
-.detail-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 1.25rem max(2.5rem, calc((100% - 52rem) / 2)) 4rem; }
+.detail-body { flex: 1 1 auto; min-height: 0; overflow: auto; scrollbar-gutter: stable; padding: 1.25rem max(2.5rem, calc((100% - 52rem) / 2)) 4rem; }
 .side { overflow-x: hidden; }
 .sheet-panel { min-width: 0; }
 .suggestions { overflow-wrap: anywhere; }
