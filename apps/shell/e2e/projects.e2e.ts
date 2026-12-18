@@ -81,6 +81,8 @@ test('adds a coloured status on the project home and saves it in the project', a
   const { page } = session;
   try {
     const folder = await createProject(session, 'Mon roman');
+    // the project settings are folded on the home until their title is clicked
+    await page.getByTestId('home-settings-toggle').click();
     await expect(page.getByTestId('status-row')).toHaveCount(2);
     await page.getByTestId('status-add').click();
     await page.getByTestId('status-id').nth(2).fill('relecture');
