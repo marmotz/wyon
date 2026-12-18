@@ -122,8 +122,8 @@ my-novel/
   textes/          one .md file per text (chapter, scene)
     .versions/     history snapshots (do not edit)
   fiches/          one .md file per sheet (character, place, ...)
-  inbox/           quick-capture notes waiting to be classified
-    .trash/        notes thrown away
+  inbox/           internal buffer of the quick capture (do not add files here)
+    .trash/        old thrown-away notes (do not edit)
   retours/ .exports/ medias/   Word feedback, export snapshots, media files (do not edit the first two)
 \`\`\`
 
@@ -251,15 +251,10 @@ The depth-first order of this file is the narrative (reading) order. A text may 
 
 ## Inbox (\`inbox/*.md\`)
 
-\`\`\`markdown
----
-id: 79vpe55ma04d
-created: 2026-12-15T19:28:21.911Z
----
-Raw note text. The first non-empty line is its title.
-\`\`\`
-
-An AI may add notes there: they wait for the author to classify them.
+\`inbox/\` is the buffer the quick capture writes into while the author types; it is not a place to drop notes.
+To hand the author an idea, create an \`idea\` sheet in \`fiches/\` (see the create-blank-sheet skill and
+[templates/idea.md](templates/idea.md)). A note found in \`inbox/\` when a project opens is turned into an idea
+sheet automatically.
 
 ## Tolerance and consistency check
 

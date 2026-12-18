@@ -86,6 +86,14 @@ describe('format.md', () => {
     }
   });
 
+  it('tells an AI to hand over an idea sheet, not an inbox note', () => {
+    const section = format.split('## Inbox')[1]!.split('\n## ')[0]!;
+    expect(section).toContain('`idea` sheet');
+    expect(section).toContain('templates/idea.md');
+    expect(format).not.toContain('waiting to be classified');
+    expect(docs['templates/idea.md']).toBeDefined();
+  });
+
   it('has a plan example that WYON reads as written', () => {
     const example = blocks(format, 'yaml').find((b) => b.startsWith('version: 1'))!;
     const plan = parsePlan(example);

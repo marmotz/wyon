@@ -278,7 +278,7 @@ export class ProjectService implements ProjectOps {
   static async open(
     store: ProjectStore,
     deps: ProjectDeps = {},
-  ): Promise<{ service: ProjectService; meta: ProjectMeta; report: ConsistencyReport; migrated?: MigrationNotice }> {
+  ): Promise<{ service: ProjectService; meta: ProjectMeta; report: ConsistencyReport; migrated?: MigrationNotice; adopted?: number }> {
     let migrated: MigrationNotice | undefined;
     const raw = (await store.exists(META_FILE)) ? parseMeta(await store.read(META_FILE)) : null;
     if (raw !== null && raw.format < (deps.migrate?.target ?? FORMAT_VERSION)) {
@@ -288,12 +288,16 @@ export class ProjectService implements ProjectOps {
         migrated = { from: result.from, to: result.to, backupPath: result.backupPath };
       }
     }
+    const service = new ProjectService(store, deps);
+    // Before the check, so the report already sees the sheets the notes became.
+    const adopted = raw === null ? 0 : await service.adoptNotes();
     const loaded = await loadProject(store);
     return {
-      service: new ProjectService(store, deps),
+      service,
       meta: loaded.meta,
       report: checkLoaded(loaded),
       ...(migrated === undefined ? {} : { migrated }),
+      ...(adopted === 0 ? {} : { adopted }),
     };
   }
 
@@ -1067,6 +1071,26 @@ export class ProjectService implements ProjectOps {
 
   inboxCount(): Promise<number> {
     return this.serial(async () => (await this.store.list(INBOX_DIR)).filter((n) => n.endsWith('.md')).length);
+  }
+
+  /**
+   * Turns every note left in the inbox into an idea sheet and returns how many sheets it created. An empty
+   * note is removed, an unreadable file and the trash are left alone. Safe to replay: the sheet is written
+   * before the note goes (see `classifyNote`).
+   */
+  async adoptNotes(): Promise<number> {
+    const notes = await this.serial(async () => loadFolder(this.store, INBOX_DIR, parseNoteFile, []));
+    notes.sort((a, b) => (a.value.created < b.value.created ? -1 : a.value.created > b.value.created ? 1 : a.value.id < b.value.id ? -1 : 1));
+    let adopted = 0;
+    for (const { path, value } of notes) {
+      if (value.body.trim() === '') {
+        await this.serial(() => this.store.remove(path));
+        continue;
+      }
+      await this.classifyNote(value.id, { kind: 'sheet', type: 'idea' });
+      adopted++;
+    }
+    return adopted;
   }
 
   private async listNotes(dir: string, query?: string): Promise<NoteSummary[]> {

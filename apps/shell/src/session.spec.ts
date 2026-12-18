@@ -148,6 +148,19 @@ describe('project IPC (the shell side of WyonApi)', () => {
     expect(opened.problems.map((p) => p.kind)).toEqual(['unreadable-file']);
   });
 
+  it('reports the notes left in the inbox that became idea sheets while opening', async () => {
+    const folders = memoryFolders();
+    const store = folders.storeFor('/p');
+    const created = await ProjectService.create(store, { title: 'Old' });
+    await created.captureNote('A forgotten thought');
+    const { api } = wire({ next: '/p' }, folders.storeFor);
+    const opened = (await api.openProject())!;
+    expect(opened.adopted).toBe(1);
+    expect(opened.sheets).toBe(1);
+    expect(await api.inboxCount()).toBe(0);
+    expect((await api.listSheets())[0]).toMatchObject({ type: 'idea', title: 'A forgotten thought' });
+  });
+
   it('refuses a folder that is not a project, and keeps the previously open project', async () => {
     const folders = memoryFolders();
     await ProjectService.create(folders.storeFor('/good'), { title: 'Good' });

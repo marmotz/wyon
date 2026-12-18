@@ -61,6 +61,17 @@ describe('createMockApi', () => {
     expect((await api.listSheets()).map((s) => s.title)).toEqual(['Kept']);
   });
 
+  it('turns the notes left in the inbox into idea sheets when a recent project reopens, and says how many', async () => {
+    const api = createMockApi();
+    await api.createProject({ title: 'Book' });
+    await api.captureNote('Left behind');
+    await api.closeProject();
+    const reopened = await api.openRecentProject('/projects/book');
+    expect(reopened?.adopted).toBe(1);
+    expect(await api.inboxCount()).toBe(0);
+    expect((await api.listSheets()).map((s) => [s.type, s.title])).toEqual([['idea', 'Left behind']]);
+  });
+
   it('serves the three starter languages with their interface strings', async () => {
     const api = createMockApi();
     const { packs } = await api.listLanguagePacks();

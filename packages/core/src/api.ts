@@ -12,6 +12,8 @@ export type OpenedProject = ConsistencyReport & {
   readonly meta: ProjectMeta;
   /** Set when the project was upgraded to the current file format while opening. */
   readonly migrated?: MigrationNotice;
+  /** Number of notes left in the inbox that became idea sheets while opening. Absent when none. */
+  readonly adopted?: number;
 };
 
 /** A file written by an export, in the place the author chose. */

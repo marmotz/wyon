@@ -154,3 +154,63 @@ describe('classifying a note (D17, D91, D92)', () => {
     await expect(service.classifyNote(note.id, { kind: 'sheet', type: 'idea' })).rejects.toMatchObject({ code: 'not-found' });
   });
 });
+
+describe('adopting the notes left in the inbox when a project opens', () => {
+  it('turns each note into an idea sheet, oldest first, and reports how many', async () => {
+    const { service, store } = await newProject();
+    await service.captureNote('First thought\nAbout a lighthouse.');
+    await service.captureNote('Second thought');
+    const reopened = await reopen(store);
+    expect(reopened.adopted).toBe(2);
+    expect(reopened.report.problems).toEqual([]);
+    const sheets = await reopened.service.listSheets();
+    expect(sheets.map((s) => [s.type, s.title]).sort()).toEqual([
+      ['idea', 'First thought'],
+      ['idea', 'Second thought'],
+    ]);
+    expect((await reopened.service.getSheet(sheets.find((s) => s.title === 'First thought')!.id)).body).toBe('About a lighthouse.\n');
+    expect(await reopened.service.inboxCount()).toBe(0);
+    expect([...store.files.keys()].filter((f) => f.startsWith('inbox/') && f.endsWith('.md') && !f.startsWith('inbox/.trash/'))).toEqual([]);
+  });
+
+  it('removes an empty note without creating a sheet', async () => {
+    const { service, store } = await newProject();
+    await service.captureNote();
+    await service.captureNote('   \n');
+    const reopened = await reopen(store);
+    expect(reopened.adopted).toBeUndefined();
+    expect(await reopened.service.listSheets()).toEqual([]);
+    expect(await reopened.service.inboxCount()).toBe(0);
+  });
+
+  it('does nothing when the inbox is empty, and a second opening finds nothing to adopt', async () => {
+    const { service, store } = await newProject();
+    expect((await reopen(store)).adopted).toBeUndefined();
+    await service.captureNote('Once only');
+    expect((await reopen(store)).adopted).toBe(1);
+    const again = await reopen(store);
+    expect(again.adopted).toBeUndefined();
+    expect(await again.service.listSheets()).toHaveLength(1);
+  });
+
+  it('leaves the trash and an unreadable inbox file alone', async () => {
+    const { service, store } = await newProject();
+    const thrown = await service.captureNote('Thrown away');
+    await service.trashNote(thrown.id);
+    store.files.set('inbox/broken.md', 'no front matter at all');
+    const reopened = await reopen(store);
+    expect(reopened.adopted).toBeUndefined();
+    expect(await reopened.service.listSheets()).toEqual([]);
+    expect(store.files.get(`inbox/.trash/${thrown.id}.md`)).toContain('Thrown away');
+    expect(store.files.get('inbox/broken.md')).toBe('no front matter at all');
+  });
+
+  it('adopts notes added by hand while the app was closed (an AI dropping a file)', async () => {
+    const { store } = await newProject();
+    store.files.set('inbox/ai01.md', '---\nid: ai01\ncreated: 2026-12-16T08:00:00.000Z\n---\nAn idea from an AI\n');
+    const reopened = await reopen(store);
+    expect(reopened.adopted).toBe(1);
+    expect((await reopened.service.listSheets())[0]).toMatchObject({ type: 'idea', title: 'An idea from an AI' });
+    expect(store.files.has('inbox/ai01.md')).toBe(false);
+  });
+});
