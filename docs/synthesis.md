@@ -17,7 +17,7 @@ Une **application desktop** qui permet à un auteur de **noter ses idées, const
 
 | Domaine | Contenu | Détail |
 |---|---|---|
-| Capture | Note libre ouverte en un geste, classée plus tard en fiche ou en texte | [quick-capture.md](features/quick-capture.md), [inbox.md](features/inbox.md) |
+| Capture | Note libre ouverte en un geste, classée en fiche ou en texte dès sa fermeture | [quick-capture.md](features/quick-capture.md) |
 | Bible | Fiches (personnage à identités multiples, lieu, objet, organisation, événement, idée, environnement, documentation avec médias), liens, carte de liens filtrable | [sheet-types.md](features/sheet-types.md), [world-building.md](features/world-building.md) |
 | Structure | Sections (groupes) et textes (contenu), étiquettes libres, deux ordres (chronologique, narratif), ordre relatif, frises, arcs | [structure.md](features/structure.md) |
 | Écriture | Un texte à la fois avec onglets, styles littéraires, panneau de fiches automatique, actions sur sélection, notes dans la marge, versions fines | [writing.md](features/writing.md), [sheet-panel.md](features/sheet-panel.md), [annotations.md](features/annotations.md), [versions.md](features/versions.md) |

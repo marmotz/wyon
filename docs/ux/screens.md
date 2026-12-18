@@ -11,7 +11,6 @@ Une seule fenêtre. Un **projet** ouvert se compose d'**espaces** entre lesquels
 | Espace | Rôle | Interaction dominante |
 |---|---|---|
 | Accueil du projet | Vue d'ensemble et statistiques du projet | Consultation |
-| Boîte de réception | Notes de capture à classer | Souris : glisser vers une destination |
 | Bible | Fiches, et **vue en carte de liens** | Souris : tracer des liens, glisser-déposer |
 | Plan | Structure, frises chronologique et narrative | Souris : réordonner, relier |
 | Écriture | Éditeur du texte | Clavier |
@@ -39,7 +38,7 @@ Au lancement, le comportement est **paramétrable** (D61, voir [../features/sett
 
 ## Accueil du projet
 
-Page d'entrée de chaque projet (D61) : quelques **statistiques** (mots écrits, avancement par statut, objectifs, activité récente) et accès rapides (continuer à écrire, boîte de réception, problèmes de cohérence en attente).
+Page d'entrée de chaque projet (D61) : quelques **statistiques** (mots écrits, avancement par statut, objectifs, activité récente) et accès rapides (continuer à écrire, bible, problèmes de cohérence en attente).
 
 ## Éléments présents partout
 

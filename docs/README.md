@@ -8,14 +8,14 @@ Phase actuelle : phase fonctionnelle et phase technique closes ; la phase 1 (aut
 
 | Phase de la [feuille de route](roadmap.md) | État | Où |
 |---|---|---|
-| 1 : socle d'un auteur seul | Implémentée : accueil et projets, capture rapide, boîte de réception, bible et carte de liens, plan, frises et arcs, éditeur Tiptap avec typographie par langue, notes en marge, panneau de fiches, versions, progression, typographie, cohérence, réglages | `packages/core`, `apps/ui`, `apps/shell` |
+| 1 : socle d'un auteur seul | Implémentée : accueil et projets, capture rapide, bible et carte de liens, plan, frises et arcs, éditeur Tiptap avec typographie par langue, notes en marge, panneau de fiches, versions, progression, typographie, cohérence, réglages | `packages/core`, `apps/ui`, `apps/shell` |
 | 1 bis : retours Word, exports | Implémentée : export Word, Markdown, texte brut, ePub et PDF ; import du Word annoté ; écran Retours | `packages/exchange`, `apps/ui/src/app/feedback`, `apps/ui/src/app/exchange` |
 | 1 ter : IA externes | Implémentée : documentation du format, skills d'action et de cohérence, générées depuis le code ([ai/README.md](ai/README.md)) ; aucune IA ni serveur dans WYON | `packages/core/src/ai-docs.ts`, `docs/ai/` |
 | 2 : co-écriture, synchronisation | Non commencée dans l'application ; prototypes et études seulement ([technical/sync.md](technical/sync.md), [technical/sync-server.md](technical/sync-server.md)) | |
 
 Vérifié : tests unitaires (`npm test`), types, frontières d'architecture, et tests de bout en bout sur l'application Electron réelle, lancée sans affichage (Playwright). Parcours couverts : création de projet, capture et classement d'une note, fiche et lien, écriture d'un texte (Markdown et caractères typographiques sur le disque), réordonnancement du plan, export Markdown vers un fichier, changement de langue, isolation (ni `require`, ni `process`, ni `ipcRenderer`), rechargement.
 
-Non vérifié ou à faire : Windows et macOS (aucun paquet construit), signature de code, mises à jour automatiques, intégration continue, rpm (outil absent de la machine de construction), accessibilité au lecteur d'écran, dates de la boîte de réception affichées au format américain quelle que soit la langue, projet fermé dans l'interface après un rechargement de la fenêtre (rouvrir depuis les projets récents).
+Non vérifié ou à faire : Windows et macOS (aucun paquet construit), signature de code, mises à jour automatiques, intégration continue, rpm (outil absent de la machine de construction), accessibilité au lecteur d'écran, projet fermé dans l'interface après un rechargement de la fenêtre (rouvrir depuis les projets récents).
 
 ## Index
 
@@ -24,8 +24,7 @@ Non vérifié ou à faire : Windows et macOS (aucun paquet construit), signature
 | [synthesis.md](synthesis.md) | **Synthèse fonctionnelle** : point d'entrée pour comprendre WYON |
 | [vision.md](vision.md) | Vision, public cible, principes directeurs |
 | [ux-principles.md](ux-principles.md) | Principes d'ergonomie (souris vs clavier, adaptabilité) |
-| [features/quick-capture.md](features/quick-capture.md) | Capture d'inspiration hors cadre, classement a posteriori |
-| [features/inbox.md](features/inbox.md) | Boîte de réception : classement des notes de capture (proposition) |
+| [features/quick-capture.md](features/quick-capture.md) | Capture d'inspiration hors cadre, classée en fiche ou en texte à la fermeture |
 | [features/world-building.md](features/world-building.md) | Bible : personnages, lieux, objets, idées, liens |
 | [features/structure.md](features/structure.md) | Structure de l'oeuvre, plan, arcs narratifs |
 | [features/writing.md](features/writing.md) | Expérience d'écriture, styles, raccourcis, versions |
