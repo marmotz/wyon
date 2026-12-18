@@ -28,10 +28,9 @@ import { StatusEditor } from './status-editor';
         <ul class="stats plain" data-testid="stats">
           <li><strong data-testid="stat-sheets">{{ report()?.sheets ?? 0 }}</strong> {{ 'home.sheets' | transloco: { count: report()?.sheets ?? 0 } }}</li>
           <li><strong data-testid="stat-texts">{{ report()?.texts ?? 0 }}</strong> {{ 'home.texts' | transloco: { count: report()?.texts ?? 0 } }}</li>
-          <li><strong data-testid="stat-notes">{{ project.inboxCount() }}</strong> {{ 'home.notes' | transloco: { count: project.inboxCount() } }}</li>
         </ul>
 
-        <h2>{{ 'home.shortcuts' | transloco }}</h2>
+        <h2 class="shortcuts-title" data-testid="shortcuts-title">{{ 'home.shortcuts' | transloco }}</h2>
         <div class="shortcut-cards" data-testid="shortcuts">
           @for (s of shortcuts; track s.link) {
             <a class="shortcut-card" [routerLink]="s.link" [attr.data-testid]="'shortcut-' + s.icon">
@@ -41,30 +40,35 @@ import { StatusEditor } from './status-editor';
           }
         </div>
 
-        <div class="home-settings" data-testid="home-settings">
-          <h2>{{ 'home.settings' | transloco }}</h2>
+        <details class="home-settings" data-testid="home-settings">
+          <summary data-testid="home-settings-toggle">
+            <span>{{ 'home.settings' | transloco }}</span>
+            <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" data-testid="home-settings-icon"><path [attr.d]="icons['settings']" /></svg>
+          </summary>
           <wyon-project-settings-form />
           <wyon-status-editor />
-        </div>
+        </details>
       </section>
     }
   `,
   styles: `
     /* Pin the settings block to the bottom of the page, even when the content is short. */
     .page { display: flex; flex-direction: column; min-height: 100%; box-sizing: border-box; }
-    .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; }
+    h1, .shortcuts-title { text-align: center; }
+    .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
     .stats li { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 1rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
-    .shortcut-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+    .shortcut-cards { display: flex; flex-direction: column; gap: 0.75rem; width: 50%; margin-inline: auto; }
     .shortcut-card { display: flex; align-items: center; gap: 0.75rem; min-height: 6.8rem; box-sizing: border-box; padding: 1rem 1.25rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); font-weight: 600; text-decoration: none; }
     .shortcut-card:hover { border-color: var(--accent); color: var(--accent); }
     .shortcut-card .nav-icon { width: 2.8rem; height: 2.8rem; }
     .home-settings { margin-top: auto; padding-top: 2rem; }
+    .home-settings > summary .nav-icon { width: 1.3rem; height: 1.3rem; margin-left: 0.5rem; vertical-align: -0.2em; }
+    .home-settings > summary { display: list-item; cursor: pointer; font-size: 1.2rem; font-weight: 600; margin-bottom: 0.75rem; }
   `,
 })
 export class ProjectHome {
   protected readonly icons = NAV_ICONS;
   protected readonly shortcuts = [
-    { link: '/inbox', icon: 'inbox', label: 'nav.inbox' },
     { link: '/bible', icon: 'bible', label: 'nav.bible' },
     { link: '/bible/map', icon: 'map', label: 'bible.map' },
     { link: '/consistency', icon: 'consistency', label: 'nav.consistency' },

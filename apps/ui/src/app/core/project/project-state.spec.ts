@@ -8,14 +8,13 @@ import { ProjectState } from './project-state';
 describe('ProjectState', () => {
   beforeEach(() => sessionStorage.clear());
 
-  it('opens a project, keeps its report and counts the inbox', async () => {
+  it('opens a project, keeps its report', async () => {
     await setupHarness();
     const state = TestBed.inject(ProjectState);
     expect(state.isOpen()).toBe(false);
     expect(await state.open()).toBe(true);
     expect(state.isOpen()).toBe(true);
     expect(state.project()?.meta.title).toBe('Demo project');
-    expect(state.inboxCount()).toBe(1);
     expect(state.problemCount()).toBe(0);
     expect(state.recent()).toHaveLength(1);
   });
@@ -115,12 +114,15 @@ describe('ProjectState', () => {
     expect(state.recent()).toHaveLength(1);
   });
 
-  it('refreshInboxCount follows the notes', async () => {
-    const { api } = await setupHarness({ project: true });
+  it('tells the author how many leftover notes were turned into idea sheets when a project opens', async () => {
+    await setupHarness({ project: true });
+    const notifier = TestBed.inject(Notifier);
+    expect(notifier.notices()).toEqual([]);
     const state = TestBed.inject(ProjectState);
-    await api.captureNote('new');
-    await state.refreshInboxCount();
-    expect(state.inboxCount()).toBe(2);
+    // the demo project holds the note captured after its first opening: reopening adopts it
+    expect(await state.open()).toBe(true);
+    expect(state.project()?.adopted).toBe(1);
+    expect(notifier.notices()[0]).toMatchObject({ kind: 'info', key: 'project.adopted', params: { count: 1 } });
   });
 
   it('reopens the project the author was in after a page reload', async () => {

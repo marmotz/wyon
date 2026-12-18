@@ -73,7 +73,7 @@ Corps libre de la fiche.
 - Champs d'en-tête des liens (`links`) et de la chronologie (`date`, `after`, `before`, `same-time`) : formes provisoires dans [map-and-timelines.md](map-and-timelines.md), écrits dans les deux fichiers concernés (T16, T17).
 - Format de l'identifiant (court et lisible, ou ULID).
 - Qui versionne les fiches (seulement les textes pour l'instant).
-- Fichiers de la boîte de réception (D91, D92) : champs et corbeille.
+- Fichiers du dossier `inbox/` (D91, D92, D99) : simple tampon de la capture rapide ; les notes restantes deviennent des fiches idée à l'ouverture.
 - Documentation du format et skills pour IA externe (D22, D29) : produite à partir de cette spécification.
 
 ## Réglages hors du projet

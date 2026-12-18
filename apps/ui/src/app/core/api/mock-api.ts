@@ -96,6 +96,10 @@ async function seedDemo(service: ProjectService): Promise<void> {
   await service.linkSheets(alice.id, bob.id, { fromA: 'rival of', fromB: 'rival of' });
   await service.linkSheets(alice.id, town.id, { fromA: 'lives in' });
   await service.createText({ title: 'Chapter 1', body: 'The rain had not stopped for three days.' });
+}
+
+/** A capture made while the app is running: written after the project opens, as opening turns any note left in the inbox into an idea sheet. */
+async function seedDemoNote(service: ProjectService): Promise<void> {
   await service.captureNote('A lighthouse keeper who never sleeps\nHe sees ships that do not exist.');
 }
 
@@ -132,10 +136,10 @@ export function createMockApi(options: MockApiOptions = {}): WyonApi {
   };
 
   async function enter(folder: string, store: MemoryStore): Promise<OpenedProject> {
-    const { service, meta, report, migrated } = await ProjectService.open(store, deps);
+    const { service, meta, report, migrated, adopted } = await ProjectService.open(store, deps);
     current = { folder, service };
     await app.rememberProject(folder, meta.title);
-    return { ...report, folder, meta, ...(migrated === undefined ? {} : { migrated }) };
+    return { ...report, folder, meta, ...(migrated === undefined ? {} : { migrated }), ...(adopted === undefined ? {} : { adopted }) };
   }
 
   const need = (): ProjectService => {
@@ -166,7 +170,9 @@ export function createMockApi(options: MockApiOptions = {}): WyonApi {
     ...projectOps,
     async openProject() {
       let store = stores.get(DEMO_FOLDER);
+      let fresh = false;
       if (!store) {
+        fresh = true;
         store = createMemoryStore();
         stores.set(DEMO_FOLDER, store);
         const service = await ProjectService.create(store, { title: 'Demo project', language: 'fr' }, deps);
@@ -174,7 +180,11 @@ export function createMockApi(options: MockApiOptions = {}): WyonApi {
           await seedDemo(service);
         }
       }
-      return enter(DEMO_FOLDER, store);
+      const opened = await enter(DEMO_FOLDER, store);
+      if (fresh && options.seed !== false) {
+        await seedDemoNote(current!.service);
+      }
+      return opened;
     },
     async createProject(input: { title: string; language?: string }) {
       const store = createMemoryStore();

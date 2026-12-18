@@ -1,6 +1,6 @@
 # WYON
 
-WYON (Write Your Own Novel) is a desktop application for writing short stories and novels and for organising the ideas that lead to them: quick capture, inbox, story bible with a link map, plan and timelines, a rich-text editor with per-language typography, versions, progress tracking, and exchange with editors through Word.
+WYON (Write Your Own Novel) is a desktop application for writing short stories and novels and for organising the ideas that lead to them: quick note, inbox, story bible with a link map, plan and timelines, a rich-text editor with per-language typography, versions, progress tracking, and exchange with editors through Word.
 
 Projects are plain folders of Markdown and YAML files that the author owns. WYON has no AI and no server; an external AI can work on the files with the documentation and skills in [docs/ai/](docs/ai/README.md).
 

@@ -21,4 +21,4 @@ Pilier jugé **capital**.
 
 ## Origine des éléments
 
-Un élément peut naître d'une [capture rapide](quick-capture.md) après classement.
+Un élément peut naître d'une [note rapide](quick-capture.md) après classement.

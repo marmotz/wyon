@@ -87,11 +87,11 @@ export function registerProjectIpc({ ipc, dialogs, app, exchange, pdf, storeFor 
   });
 
   const opened = async (folder: string, store: ProjectStore): Promise<OpenedProject> => {
-    const { service, meta, report, migrated } = await ProjectService.open(store, deps());
+    const { service, meta, report, migrated, adopted } = await ProjectService.open(store, deps());
     current = { folder, service };
     window?.projectChanged(folder);
     await app.rememberProject(folder, meta.title).catch(() => undefined); // the recent list is a convenience
-    return { folder, meta, ...report, ...(migrated === undefined ? {} : { migrated }) };
+    return { folder, meta, ...report, ...(migrated === undefined ? {} : { migrated }), ...(adopted === undefined ? {} : { adopted }) };
   };
 
   const need = (): ProjectService => {

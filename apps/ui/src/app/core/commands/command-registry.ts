@@ -6,7 +6,7 @@ import { comboFromEvent, normalizeCombo, type KeyLike } from './combo';
  * Every mouse action of a screen should be registered as a command.
  */
 export interface Command {
-  /** Stable identifier, also the key of the shortcut settings (`nav.inbox`, `capture.open`). */
+  /** Stable identifier, also the key of the shortcut settings (`nav.bible`, `capture.open`). */
   readonly id: string;
   /** Interface key of the label. */
   readonly labelKey: string;

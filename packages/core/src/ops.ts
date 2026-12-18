@@ -198,15 +198,6 @@ export type OrderRelation = 'before' | 'after' | 'same-time';
 
 // ---------- inbox ----------
 
-export interface NoteSummary {
-  readonly id: string;
-  readonly created: string;
-  readonly deleted?: string;
-  /** First line of the note. */
-  readonly title: string;
-  readonly excerpt: string;
-}
-
 export type ClassifyTarget =
   | { readonly kind: 'sheet'; readonly type: SheetType; readonly title?: string }
   | ({ readonly kind: 'text'; readonly title?: string } & Placement);
@@ -214,13 +205,6 @@ export type ClassifyTarget =
 export interface ClassifyResult {
   readonly kind: 'sheet' | 'text';
   readonly id: string;
-  /** True when the note still exists because only a selection was classified. */
-  readonly noteKept: boolean;
-}
-
-export interface Selection {
-  readonly start: number;
-  readonly end: number;
 }
 
 // ---------- versions of a text ----------
@@ -380,20 +364,11 @@ export interface ProjectOps {
   getNote(id: string): Promise<Note>;
   /** Saves the text of a note (continuous save). */
   updateNote(id: string, body: string): Promise<Note>;
-  /** Newest first. `query` filters by text. */
-  listInbox(query?: string): Promise<NoteSummary[]>;
-  /** Passive counter, no reminder (D9). */
-  inboxCount(): Promise<number>;
-  trashNote(id: string): Promise<void>;
-  restoreNote(id: string): Promise<void>;
-  listTrash(): Promise<NoteSummary[]>;
-  deleteNotePermanently(id: string): Promise<void>;
-  emptyTrash(): Promise<number>;
   /**
-   * Turns a note (or only a selection of it, D91) into a new sheet or a new text (D17, D92).
-   * The element is written before the note is touched, so nothing is lost on a failure.
+   * Turns a note into a new sheet or a new text (D17, D92).
+   * The element is written before the note is removed, so nothing is lost on a failure.
    */
-  classifyNote(id: string, target: ClassifyTarget, selection?: Selection): Promise<ClassifyResult>;
+  classifyNote(id: string, target: ClassifyTarget): Promise<ClassifyResult>;
 
   // ----- versions of a text (D72 to D74, T10) -----
 
@@ -494,13 +469,6 @@ const NAMES: Record<keyof ProjectOps, true> = {
   captureNote: true,
   getNote: true,
   updateNote: true,
-  listInbox: true,
-  inboxCount: true,
-  trashNote: true,
-  restoreNote: true,
-  listTrash: true,
-  deleteNotePermanently: true,
-  emptyTrash: true,
   classifyNote: true,
   listTextVersions: true,
   recordTextVersion: true,

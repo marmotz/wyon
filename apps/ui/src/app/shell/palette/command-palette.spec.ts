@@ -26,19 +26,19 @@ describe('CommandPalette', () => {
     palette.open();
     await fixture.whenStable();
     const rows = allByTestId(el, 'palette-row').map((r) => r.textContent ?? '');
-    expect(rows.some((r) => r.includes('Inbox') && r.includes('Alt+3'))).toBe(true);
-    expect(rows.some((r) => r.includes('Quick capture') && r.includes('Alt+N'))).toBe(true);
+    expect(rows.some((r) => r.includes('Bible') && r.includes('Alt+3'))).toBe(true);
+    expect(rows.some((r) => r.includes('Quick note') && r.includes('Alt+N'))).toBe(true);
   });
 
   it('filters by typed letters, ignoring case and accents', async () => {
     const { fixture, palette, el } = await render();
     palette.open();
     await fixture.whenStable();
-    fill(byTestId(el, 'palette-input'), 'INBOX');
+    fill(byTestId(el, 'palette-input'), 'BIBLE');
     await fixture.whenStable();
     const rows = allByTestId(el, 'palette-row');
     expect(rows.length).toBeGreaterThan(0);
-    expect(rows.every((r) => /inbox/i.test(r.textContent ?? ''))).toBe(true);
+    expect(rows.every((r) => /bible/i.test(r.textContent ?? ''))).toBe(true);
     fill(byTestId(el, 'palette-input'), 'zzzzzz');
     await fixture.whenStable();
     expect(byTestId(el, 'palette-empty')).toBeTruthy();
@@ -81,7 +81,7 @@ describe('CommandPalette', () => {
     TestBed.inject(PaletteService).open();
     await fixture.whenStable();
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(text).not.toContain('Quick capture');
+    expect(text).not.toContain('Quick note');
     expect(text).toContain('Open a project');
   });
 

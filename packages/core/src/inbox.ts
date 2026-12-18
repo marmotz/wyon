@@ -16,25 +16,6 @@ export interface Note {
   readonly readIssues: readonly ReadIssue[];
 }
 
-/** Line shown as the title of a note: its first non-empty line, without Markdown heading marks. */
-export function noteTitle(body: string): string {
-  for (const line of body.split(/\r?\n/)) {
-    const cleaned = line.replace(/^\s*#+\s*/, '').trim();
-    if (cleaned !== '') {
-      return cleaned;
-    }
-  }
-  return '';
-}
-
-/** Start of the text, without its title line, on one line, for lists. */
-export function noteExcerpt(body: string, length = 140): string {
-  const lines = body.split(/\r?\n/);
-  const first = lines.findIndex((l) => l.trim() !== '');
-  const rest = first === -1 ? '' : lines.slice(first + 1).join(' ').replace(/\s+/g, ' ').trim();
-  return rest.length > length ? `${rest.slice(0, length - 1).trimEnd()}…` : rest;
-}
-
 /** Reads a note file. Null when it has no id (entirely unreadable). */
 export function parseNote(source: string): { note: Note } | { error: string } {
   const front = readFrontMatter(source);
@@ -53,4 +34,23 @@ export function parseNote(source: string): { note: Note } | { error: string } {
 
 export function serializeNote(note: Note): string {
   return writeFrontMatter(withExtra({ id: note.id, created: note.created === '' ? undefined : note.created, deleted: note.deleted }, note.extra), note.body);
+}
+
+/** Length after which {@link shortTitle} stops looking for the end of the title. */
+export const SHORT_TITLE_LENGTH = 20;
+
+/**
+ * Title taken from the start of a text: its first non-empty line (heading marks removed), cut at the word
+ * that holds the 20th character, so a word is never split. A line of 20 characters or less is kept whole.
+ */
+export function shortTitle(text: string, length = SHORT_TITLE_LENGTH): string {
+  const line = text.split(/\r?\n/).map((l) => l.replace(/^\s*#+\s*/, '').trim()).find((l) => l !== '') ?? '';
+  let end = 0;
+  for (const word of line.matchAll(/\S+/g)) {
+    if (word.index >= length) {
+      break;
+    }
+    end = word.index + word[0].length;
+  }
+  return line.slice(0, end).replace(/[\s,;:]+$/, '');
 }

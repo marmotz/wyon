@@ -130,8 +130,9 @@ describe('project IPC (the shell side of WyonApi)', () => {
     const text = await api.createText({ title: 'Chapter' });
     expect(await api.saveText(text.id, 'Prose')).toEqual({ changed: true });
     const note = await api.captureNote('Captured');
-    expect(await api.inboxCount()).toBe(1);
-    expect(await api.classifyNote(note.id, { kind: 'sheet', type: 'idea' })).toMatchObject({ kind: 'sheet', noteKept: false });
+    expect((await api.getNote(note.id)).body).toContain('Captured');
+    expect(await api.classifyNote(note.id, { kind: 'sheet', type: 'idea' })).toMatchObject({ kind: 'sheet' });
+    await expect(api.getNote(note.id)).rejects.toMatchObject({ code: 'not-found' });
     expect((await api.check()).problems).toEqual([]);
     expect((await api.getPlan()).items).toMatchObject([{ kind: 'text', title: 'Chapter' }]);
   });
@@ -146,6 +147,18 @@ describe('project IPC (the shell side of WyonApi)', () => {
     const opened = (await api.openProject())!;
     expect(opened).toMatchObject({ folder: '/p', sheets: 1, unreadable: [{ path: 'fiches/bad.md' }] });
     expect(opened.problems.map((p) => p.kind)).toEqual(['unreadable-file']);
+  });
+
+  it('reports the notes left in the inbox that became idea sheets while opening', async () => {
+    const folders = memoryFolders();
+    const store = folders.storeFor('/p');
+    const created = await ProjectService.create(store, { title: 'Old' });
+    await created.captureNote('A forgotten thought');
+    const { api } = wire({ next: '/p' }, folders.storeFor);
+    const opened = (await api.openProject())!;
+    expect(opened.adopted).toBe(1);
+    expect(opened.sheets).toBe(1);
+    expect((await api.listSheets())[0]).toMatchObject({ type: 'idea', title: 'A forgotten thought' });
   });
 
   it('refuses a folder that is not a project, and keeps the previously open project', async () => {

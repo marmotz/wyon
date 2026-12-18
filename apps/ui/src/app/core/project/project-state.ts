@@ -24,7 +24,7 @@ function rememberSessionFolder(folder: string | null): void {
   }
 }
 
-/** The open project (at most one), its consistency report (D55) and the passive inbox counter (D9). */
+/** The open project (at most one), its consistency report (D55). */
 @Service()
 export class ProjectState {
   private readonly api = inject(WYON_API);
@@ -34,7 +34,6 @@ export class ProjectState {
   readonly project = signal<OpenedProject | null>(null);
   readonly report = signal<ConsistencyReport | null>(null);
   readonly recent = signal<readonly RecentProject[]>([]);
-  readonly inboxCount = signal(0);
   readonly busy = signal(false);
   /** True once the opening report has been looked at (or dismissed) by the author. */
   readonly reportDismissed = signal(false);
@@ -80,7 +79,6 @@ export class ProjectState {
     rememberSessionFolder(null);
     this.project.set(null);
     this.report.set(null);
-    this.inboxCount.set(0);
     this.touch();
     await this.refreshRecent();
   }
@@ -99,15 +97,6 @@ export class ProjectState {
     await this.recheck();
     this.touch();
     return result?.filesRewritten ?? 0;
-  }
-
-  async refreshInboxCount(): Promise<void> {
-    if (!this.isOpen()) {
-      this.inboxCount.set(0);
-      return;
-    }
-    const count = await this.notifier.attempt(() => this.api.inboxCount());
-    this.inboxCount.set(count ?? 0);
   }
 
   /** Refreshes the open project's title after a rename, without reopening it. */
@@ -135,8 +124,10 @@ export class ProjectState {
         const { from, to, backupPath } = opened.migrated;
         this.notifier.info('project.migrated', { from, to, path: backupPath });
       }
+      if (opened.adopted) {
+        this.notifier.info('project.adopted', { count: opened.adopted });
+      }
       this.touch();
-      await this.refreshInboxCount();
       await this.refreshRecent();
       return true;
     } finally {

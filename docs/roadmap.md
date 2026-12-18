@@ -4,7 +4,7 @@ Ordre d'intention, sans calendrier. Une application **desktop unique** au dépar
 
 ## Phase 1 : socle d'un auteur seul
 
-- Capture rapide et boîte de réception ([quick-capture](features/quick-capture.md), [inbox](features/inbox.md)).
+- Note rapide, classée en fiche ou en texte à la fermeture ([quick-capture](features/quick-capture.md)).
 - Bible : fiches, liens tracés, carte de liens ([sheet-types](features/sheet-types.md)).
 - Structure : sections et textes, deux ordres, frises, arcs ([structure](features/structure.md)).
 - Écriture au clavier, onglets, notes en marge, panneau de fiches, versions ([writing](features/writing.md)).

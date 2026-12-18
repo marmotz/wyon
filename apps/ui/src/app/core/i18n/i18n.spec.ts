@@ -40,7 +40,7 @@ describe('LanguageService', () => {
     expect(service.active()).toBe('en-GB');
     expect(service.packs().map((p) => p.code).sort()).toEqual(['en-GB', 'en-US', 'fr']);
     expect(service.workPacks().length).toBe(3);
-    expect(TestBed.inject(TranslocoService).translate('nav.inbox')).toBe('Inbox');
+    expect(TestBed.inject(TranslocoService).translate('nav.bible')).toBe('Bible');
   });
 
   it('switches live, translates with ICU plurals and remembers the choice', async () => {
@@ -48,13 +48,13 @@ describe('LanguageService', () => {
     const service = TestBed.inject(LanguageService);
     const transloco = TestBed.inject(TranslocoService);
     expect(await service.switch('fr')).toBe(true);
-    expect(transloco.translate('nav.inbox')).toBe('Boîte de réception');
+    expect(transloco.translate('nav.bible')).toBe('Bible');
     expect(transloco.translate('bible.count', { count: 1 })).toBe('1 fiche');
     expect(transloco.translate('bible.count', { count: 3 })).toBe('3 fiches');
     expect(transloco.translate('home.texts', { count: 1 })).toBe('texte');
     expect(transloco.translate('home.texts', { count: 2 })).toBe('textes');
-    expect(transloco.translate('home.notes', { count: 0 })).toBe('note à classer');
-    expect(transloco.translate('home.notes', { count: 2 })).toBe('notes à classer');
+    expect(transloco.translate('project.adopted', { count: 1 })).toContain('1 note de l');
+    expect(transloco.translate('project.adopted', { count: 2 })).toContain('2 notes de l');
     expect(TestBed.inject(AppSettingsService).settings().language).toBe('fr');
     await service.switch('en-US');
     expect(transloco.translate('sheet.type.organization')).toBe('Organization');

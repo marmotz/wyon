@@ -1,5 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { Service, effect, inject, signal } from '@angular/core';
+import { SHEET_TYPES, type SheetType } from '@wyon/core';
 
 export type Theme = 'light' | 'dark';
 
@@ -7,14 +8,20 @@ export type Theme = 'light' | 'dark';
 export const PALETTES = ['honey', 'terracotta', 'sage', 'plum', 'rose'] as const;
 export type Palette = (typeof PALETTES)[number];
 
+/** What a quick capture becomes: a text at the root of the plan, or a sheet of a type. */
+export type CaptureKind = 'text' | 'sheet';
+
 export interface UiPrefsData {
   readonly theme: Theme;
   readonly palette: Palette;
   readonly navCollapsed: boolean;
+  /** Last choice of the quick capture, preselected the next time. */
+  readonly captureKind: CaptureKind;
+  readonly captureSheetType: SheetType;
 }
 
 export const UI_PREFS_KEY = 'wyon.ui-prefs';
-export const DEFAULT_UI_PREFS: UiPrefsData = { theme: 'light', palette: 'honey', navCollapsed: false };
+export const DEFAULT_UI_PREFS: UiPrefsData = { theme: 'light', palette: 'honey', navCollapsed: false, captureKind: 'sheet', captureSheetType: 'idea' };
 
 function read(): UiPrefsData {
   try {
@@ -24,6 +31,8 @@ function read(): UiPrefsData {
       theme: data.theme === 'dark' ? 'dark' : 'light',
       palette: PALETTES.find((p) => p === data.palette) ?? DEFAULT_UI_PREFS.palette,
       navCollapsed: data.navCollapsed === true,
+      captureKind: data.captureKind === 'text' ? 'text' : 'sheet',
+      captureSheetType: SHEET_TYPES.find((t) => t === data.captureSheetType) ?? DEFAULT_UI_PREFS.captureSheetType,
     };
   } catch {
     return DEFAULT_UI_PREFS;

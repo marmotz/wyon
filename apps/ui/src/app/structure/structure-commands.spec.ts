@@ -21,8 +21,8 @@ describe('structure space', () => {
   it('is a space of the application with its own navigation shortcut', async () => {
     expect(SPACES.find((s) => s.id === 'structure')).toMatchObject({ path: 'structure', requiresProject: true, placement: 'main' });
     const { registry } = await setup();
-    expect(registry.shortcutOf('nav.structure')).toBe('Alt+5');
-    expect(registry.shortcutOf('nav.writing')).toBe('Alt+6');
+    expect(registry.shortcutOf('nav.structure')).toBe('Alt+4');
+    expect(registry.shortcutOf('nav.writing')).toBe('Alt+5');
   });
 });
 

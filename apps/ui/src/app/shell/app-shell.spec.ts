@@ -48,9 +48,9 @@ describe('AppShell', () => {
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/home');
     press({ key: '3', altKey: true });
-    await waitFor(() => TestBed.inject(Router).url === '/inbox');
-    await TestBed.inject(CommandRegistry).run('nav.bible');
     await waitFor(() => TestBed.inject(Router).url === '/bible');
+    await TestBed.inject(CommandRegistry).run('nav.consistency');
+    await waitFor(() => TestBed.inject(Router).url === '/consistency');
     void fixture;
   });
 
@@ -60,7 +60,7 @@ describe('AppShell', () => {
     expect(TestBed.inject(CaptureService).isOpen()).toBe(false);
     press({ key: '3', altKey: true });
     await wait();
-    expect(TestBed.inject(Router).url).not.toBe('/inbox');
+    expect(TestBed.inject(Router).url).not.toBe('/bible');
   });
 
   it('shows the sheet panel on the right, with no side switch', async () => {
@@ -109,5 +109,17 @@ describe('AppShell', () => {
     (notices[0]!.querySelector('button') as HTMLButtonElement).click();
     await fixture.whenStable();
     expect(byTestId(el, 'notices').querySelector('[data-testid="notice"]')).toBeNull();
+  });
+
+  it('shows the link of a notice, and following it dismisses the notice', async () => {
+    const { fixture, el } = await render();
+    TestBed.inject(Notifier).info('capture.classified.text', undefined, { link: { labelKey: 'capture.open-text', url: '/writing/abc' } });
+    await fixture.whenStable();
+    const link = byTestId(el, 'notice-link');
+    expect(link.textContent).toContain('Open the text');
+    expect(link.getAttribute('href')).toBe('/writing/abc');
+    link.click();
+    await fixture.whenStable();
+    expect(el.querySelector('[data-testid="notice-link"]')).toBeNull();
   });
 });
