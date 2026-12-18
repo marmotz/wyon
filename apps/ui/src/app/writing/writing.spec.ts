@@ -2,7 +2,7 @@ import '../../testing/dom-polyfills';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { FRENCH_PROFILE } from '../../testing/profiles';
-import { allByTestId, byTestId, fill, setupHarness } from '../../testing/harness';
+import { allByTestId, byTestId, chooseOption, fill, selectedValue, setupHarness } from '../../testing/harness';
 import { BibleStore } from '../bible/bible-store';
 import { CommandRegistry, provideCommands } from '../core/commands/command-registry';
 import { Notifier } from '../core/util/notifier';
@@ -264,12 +264,12 @@ describe('Writing: sheets (D70)', () => {
   });
 
   it('creates a sheet from the selection, links the text to it and opens it on the side', async () => {
-    const { el, settle, controller, api } = await render();
+    const { fixture, el, settle, controller, api } = await render();
     controller().editor.commands.setTextSelection({ from: 1, to: 6 });
     await TestBed.inject(CommandRegistry).run('writing.sheet.create');
     await settle();
     expect((byTestId(el, 'new-sheet-title') as HTMLInputElement).value).toBe('Alpha');
-    fill(byTestId(el, 'new-sheet-type'), 'place', 'change');
+    await chooseOption(fixture, el, 'new-sheet-type', 'place');
     byTestId(el, 'new-sheet-submit').click();
     await settle(60);
     const created = (await api.listSheets()).find((s) => s.title === 'Alpha')!;
@@ -335,14 +335,14 @@ describe('Writing: appearance (editor-appearance.md)', () => {
   });
 
   it('changes the font, size, line spacing, width and justification from the panel', async () => {
-    const { el, settle } = await render();
+    const { fixture, el, settle } = await render();
     byTestId(el, 'appearance-toggle').click();
     await settle();
-    fill(byTestId(el, 'pref-font'), 'inter', 'change');
+    await chooseOption(fixture, el, 'pref-font', 'inter');
     fill(byTestId(el, 'pref-size'), '24');
     fill(byTestId(el, 'pref-line'), '2');
-    fill(byTestId(el, 'pref-width'), 'wide', 'change');
-    fill(byTestId(el, 'pref-theme'), 'sepia', 'change');
+    await chooseOption(fixture, el, 'pref-width', 'wide');
+    await chooseOption(fixture, el, 'pref-theme', 'sepia');
     byTestId<HTMLInputElement>(el, 'pref-justify').click();
     await settle();
     const section = byTestId(el, 'writing');
@@ -352,6 +352,9 @@ describe('Writing: appearance (editor-appearance.md)', () => {
     expect(section.dataset['width']).toBe('wide');
     expect(section.dataset['editorTheme']).toBe('sepia');
     expect(section.classList).not.toContain('justify');
+    expect(selectedValue(el, 'pref-font')).toBe('inter');
+    expect(selectedValue(el, 'pref-width')).toBe('wide');
+    expect(selectedValue(el, 'pref-theme')).toBe('sepia');
   });
 
   it('changes the appearance from the palette commands', async () => {

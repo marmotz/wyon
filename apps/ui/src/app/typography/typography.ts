@@ -1,11 +1,13 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import type { ProfileEntry, ProjectProfile, SpaceKind, TypographyProfile } from '@wyon/core';
 import { WYON_API } from '../core/api/wyon-api';
 import { LanguageService } from '../core/i18n/i18n';
 import { ProjectState } from '../core/project/project-state';
 import { Notifier } from '../core/util/notifier';
+import { Select, type SelectOption } from '../shared/ui/select';
 import { LAYOUT_FIELDS, SPACE_KINDS, TEXT_FIELDS, blankProfile, duplicateProfile, getPath, setDialogueDash, setPath, type FieldSpec } from './profile-edit';
 
 export type ProfileOrigin = 'starter' | 'global' | 'project' | 'new';
@@ -23,7 +25,7 @@ interface ListItem {
  */
 @Component({
   selector: 'wyon-typography',
-  imports: [TranslocoPipe, NgTemplateOutlet],
+  imports: [TranslocoPipe, NgTemplateOutlet, Select],
   template: `
     <section class="page typography" data-testid="typography">
       <h1>{{ 'nav.typography' | transloco }}</h1>
@@ -83,14 +85,10 @@ interface ListItem {
                   <span>{{ 'typo.id' | transloco }}</span>
                   <input type="text" [value]="d.id" [disabled]="origin() !== 'new'" (input)="setId($event)" data-testid="profile-id" />
                 </label>
-                <label class="field">
+                <div class="field">
                   <span>{{ 'typo.language' | transloco }}</span>
-                  <select [disabled]="readOnly()" (change)="setLanguage($event)" data-testid="profile-language">
-                    @for (pack of languages.workPacks(); track pack.code) {
-                      <option [value]="pack.code" [selected]="pack.code === d.language">{{ pack.name }}</option>
-                    }
-                  </select>
-                </label>
+                  <wyon-select [label]="'typo.language' | transloco" [options]="languageOptions()" [value]="d.language" [block]="true" [disabled]="readOnly()" (picked)="setLanguage($event)" testId="profile-language" />
+                </div>
               </div>
 
               <h3>{{ 'typo.text-rules' | transloco }}</h3>
@@ -102,14 +100,10 @@ interface ListItem {
                   <span>{{ 'typo.dialogue-dash' | transloco }}</span>
                   <input type="text" [value]="d.text.dialogueDash?.char ?? ''" [disabled]="readOnly()" (input)="setDash($event, 'char')" data-testid="field-text.dialogueDash.char" />
                 </label>
-                <label class="field">
+                <div class="field">
                   <span>{{ 'typo.dialogue-space' | transloco }}</span>
-                  <select [disabled]="readOnly() || !d.text.dialogueDash" (change)="setDash($event, 'spaceAfter')" data-testid="field-text.dialogueDash.spaceAfter">
-                    @for (k of spaceKinds; track k) {
-                      <option [value]="k" [selected]="(d.text.dialogueDash?.spaceAfter ?? 'space') === k">{{ 'typo.space.' + k | transloco }}</option>
-                    }
-                  </select>
-                </label>
+                  <wyon-select [label]="'typo.dialogue-space' | transloco" [options]="spaceOptions()" [value]="d.text.dialogueDash?.spaceAfter ?? 'space'" [block]="true" [disabled]="readOnly() || !d.text.dialogueDash" (picked)="setDash($event, 'spaceAfter')" testId="field-text.dialogueDash.spaceAfter" />
+                </div>
               </div>
 
               <h3>{{ 'typo.layout' | transloco }}</h3>
@@ -138,27 +132,27 @@ interface ListItem {
     </section>
 
     <ng-template #fieldTpl let-field="field">
-      <label class="field" [class.row]="field.kind === 'bool'">
-        <span>{{ field.labelKey | transloco }}</span>
-        @switch (field.kind) {
-          @case ('bool') {
-            <input type="checkbox" [checked]="value(field) === true" [disabled]="readOnly()" (change)="setBool(field, $event)" [attr.data-testid]="'field-' + field.path.join('.')" />
+      @if (field.kind === 'space') {
+        <div class="field">
+          <span>{{ field.labelKey | transloco }}</span>
+          <wyon-select [label]="field.labelKey | transloco" [options]="spaceOptions()" [value]="$any(value(field)) ?? ''" [block]="true" [disabled]="readOnly()" (picked)="setSpace(field, $event)" [testId]="'field-' + field.path.join('.')" />
+        </div>
+      } @else {
+        <label class="field" [class.row]="field.kind === 'bool'">
+          <span>{{ field.labelKey | transloco }}</span>
+          @switch (field.kind) {
+            @case ('bool') {
+              <input type="checkbox" [checked]="value(field) === true" [disabled]="readOnly()" (change)="setBool(field, $event)" [attr.data-testid]="'field-' + field.path.join('.')" />
+            }
+            @case ('number') {
+              <input type="number" min="0" [value]="value(field)" [disabled]="readOnly()" (input)="setNumber(field, $event)" [attr.data-testid]="'field-' + field.path.join('.')" />
+            }
+            @default {
+              <input type="text" [value]="value(field) ?? ''" [disabled]="readOnly()" (input)="setText(field, $event)" [attr.data-testid]="'field-' + field.path.join('.')" />
+            }
           }
-          @case ('number') {
-            <input type="number" min="0" [value]="value(field)" [disabled]="readOnly()" (input)="setNumber(field, $event)" [attr.data-testid]="'field-' + field.path.join('.')" />
-          }
-          @case ('space') {
-            <select [disabled]="readOnly()" (change)="setText(field, $event)" [attr.data-testid]="'field-' + field.path.join('.')">
-              @for (k of spaceKinds; track k) {
-                <option [value]="k" [selected]="value(field) === k">{{ 'typo.space.' + k | transloco }}</option>
-              }
-            </select>
-          }
-          @default {
-            <input type="text" [value]="value(field) ?? ''" [disabled]="readOnly()" (input)="setText(field, $event)" [attr.data-testid]="'field-' + field.path.join('.')" />
-          }
-        }
-      </label>
+        </label>
+      }
     </ng-template>
   `,
 })
@@ -171,7 +165,12 @@ export class Typography {
 
   protected readonly textFields = TEXT_FIELDS;
   protected readonly layoutFields = LAYOUT_FIELDS;
-  protected readonly spaceKinds = SPACE_KINDS;
+  private readonly lang = toSignal(this.transloco.langChanges$);
+  protected readonly spaceOptions = computed<SelectOption[]>(() => {
+    this.lang();
+    return SPACE_KINDS.map((k) => ({ id: k, label: this.transloco.translate(`typo.space.${k}`) }));
+  });
+  protected readonly languageOptions = computed<SelectOption[]>(() => this.languages.workPacks().map((p) => ({ id: p.code, label: p.name })));
 
   protected readonly entries = signal<readonly ProfileEntry[]>([]);
   protected readonly projectProfile = signal<ProjectProfile | null>(null);
@@ -261,14 +260,17 @@ export class Typography {
     this.change((d) => ({ ...d, id }));
   }
 
-  protected setLanguage(event: Event): void {
-    const language = this.inputValue(event);
+  protected setLanguage(language: string): void {
     this.change((d) => ({ ...d, language }));
   }
 
   protected setText(field: FieldSpec, event: Event): void {
     const text = this.inputValue(event);
     this.change((d) => setPath(d, field.path, field.kind === 'nullable-text' && text === '' ? null : text));
+  }
+
+  protected setSpace(field: FieldSpec, text: string): void {
+    this.change((d) => setPath(d, field.path, text));
   }
 
   protected setNumber(field: FieldSpec, event: Event): void {
@@ -283,8 +285,8 @@ export class Typography {
     this.change((d) => setPath(d, field.path, on));
   }
 
-  protected setDash(event: Event, part: 'char' | 'spaceAfter'): void {
-    const v = this.inputValue(event);
+  protected setDash(event: Event | string, part: 'char' | 'spaceAfter'): void {
+    const v = typeof event === 'string' ? event : this.inputValue(event);
     this.change((d) => setDialogueDash(d, part === 'char' ? { char: v } : { spaceAfter: v as SpaceKind }));
   }
 

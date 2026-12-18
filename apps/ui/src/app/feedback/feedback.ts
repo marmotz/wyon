@@ -1,8 +1,10 @@
-import { Component, effect, inject, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import type { FeedbackItem, FeedbackKind, FeedbackRoundSummary, FeedbackStatus } from '@wyon/core';
 import { ProjectState } from '../core/project/project-state';
+import { Select, type SelectOption } from '../shared/ui/select';
 import { formatSavedAt } from '../versions/diff-rows';
 import { FeedbackStore } from './feedback-store';
 
@@ -19,7 +21,7 @@ export const isChange = (kind: FeedbackKind): boolean => kind !== 'comment';
  */
 @Component({
   selector: 'wyon-feedback',
-  imports: [TranslocoPipe, RouterLink],
+  imports: [TranslocoPipe, RouterLink, Select],
   template: `
     <section class="page feedback" data-testid="feedback">
       <div class="row wrap">
@@ -78,42 +80,22 @@ export const isChange = (kind: FeedbackKind): boolean => kind !== 'comment';
       @if (store.rounds().length > 0) {
         <h2>{{ 'feedback.items' | transloco }}</h2>
         <div class="row wrap" role="search" data-testid="filters">
-          <label class="row">
+          <div class="row">
             <span class="small">{{ 'feedback.filter-person' | transloco }}</span>
-            <select (change)="store.setFilter({ person: value($event) })" data-testid="filter-person">
-              <option value="">{{ 'feedback.all' | transloco }}</option>
-              @for (p of store.people(); track p) {
-                <option [value]="p" [selected]="store.filter().person === p">{{ p }}</option>
-              }
-            </select>
-          </label>
-          <label class="row">
+            <wyon-select [label]="'feedback.filter-person' | transloco" [options]="personOptions()" [value]="store.filter().person ?? ''" [emptyLabel]="'feedback.all' | transloco" (picked)="store.setFilter({ person: $event })" testId="filter-person" />
+          </div>
+          <div class="row">
             <span class="small">{{ 'feedback.filter-type' | transloco }}</span>
-            <select (change)="store.setFilter({ type: value($event) })" data-testid="filter-type">
-              <option value="">{{ 'feedback.all' | transloco }}</option>
-              @for (k of kinds; track k) {
-                <option [value]="k" [selected]="store.filter().type === k">{{ 'feedback.type.' + k | transloco }}</option>
-              }
-            </select>
-          </label>
-          <label class="row">
+            <wyon-select [label]="'feedback.filter-type' | transloco" [options]="typeOptions()" [value]="store.filter().type ?? ''" [emptyLabel]="'feedback.all' | transloco" (picked)="store.setFilter({ type: $event })" testId="filter-type" />
+          </div>
+          <div class="row">
             <span class="small">{{ 'feedback.filter-status' | transloco }}</span>
-            <select (change)="store.setFilter({ status: value($event) })" data-testid="filter-status">
-              <option value="">{{ 'feedback.all' | transloco }}</option>
-              @for (s of statuses; track s) {
-                <option [value]="s" [selected]="store.filter().status === s">{{ 'feedback.status.' + s | transloco }}</option>
-              }
-            </select>
-          </label>
-          <label class="row">
+            <wyon-select [label]="'feedback.filter-status' | transloco" [options]="statusOptions()" [value]="store.filter().status ?? ''" [emptyLabel]="'feedback.all' | transloco" (picked)="store.setFilter({ status: $event })" testId="filter-status" />
+          </div>
+          <div class="row">
             <span class="small">{{ 'feedback.filter-text' | transloco }}</span>
-            <select (change)="store.setFilter({ textId: value($event) })" data-testid="filter-text">
-              <option value="">{{ 'feedback.all' | transloco }}</option>
-              @for (t of store.texts(); track t.id) {
-                <option [value]="t.id" [selected]="store.filter().textId === t.id">{{ t.title || t.id }}</option>
-              }
-            </select>
-          </label>
+            <wyon-select [label]="'feedback.filter-text' | transloco" [options]="textOptions()" [value]="store.filter().textId ?? ''" [emptyLabel]="'feedback.all' | transloco" (picked)="store.setFilter({ textId: $event })" testId="filter-text" />
+          </div>
           <label class="row">
             <input type="checkbox" [checked]="store.filter().unattached === true" (change)="store.setFilter({ unattached: checked($event) })" data-testid="filter-unattached" />
             <span class="small">{{ 'feedback.filter-unattached' | transloco }}</span>
@@ -189,12 +171,8 @@ export const isChange = (kind: FeedbackKind): boolean => kind !== 'comment';
 
                 @if (item.textId === null) {
                   <div class="row wrap" data-testid="attach">
-                    <select #attachTarget [attr.aria-label]="'feedback.attach-to' | transloco" data-testid="attach-text">
-                      @for (t of store.texts(); track t.id) {
-                        <option [value]="t.id">{{ t.title || t.id }}</option>
-                      }
-                    </select>
-                    <button type="button" class="btn" (click)="store.attach(item.id, attachTarget.value)" data-testid="attach-button">{{ 'feedback.attach' | transloco }}</button>
+                    <wyon-select [label]="'feedback.attach-to' | transloco" [options]="textOptions()" [value]="attachValue()" (picked)="attachTo.set($event)" testId="attach-text" />
+                    <button type="button" class="btn" (click)="store.attach(item.id, attachValue())" data-testid="attach-button">{{ 'feedback.attach' | transloco }}</button>
                   </div>
                 }
 
@@ -270,8 +248,20 @@ export class Feedback {
   private readonly project = inject(ProjectState);
   private readonly transloco = inject(TranslocoService);
 
-  protected readonly kinds = KINDS;
-  protected readonly statuses = STATUSES;
+  private readonly lang = toSignal(this.transloco.langChanges$);
+  protected readonly personOptions = computed<SelectOption[]>(() => this.store.people().map((p) => ({ id: p, label: p })));
+  protected readonly typeOptions = computed<SelectOption[]>(() => {
+    this.lang();
+    return KINDS.map((k) => ({ id: k, label: this.transloco.translate(`feedback.type.${k}`) }));
+  });
+  protected readonly statusOptions = computed<SelectOption[]>(() => {
+    this.lang();
+    return STATUSES.map((s) => ({ id: s, label: this.transloco.translate(`feedback.status.${s}`) }));
+  });
+  protected readonly textOptions = computed<SelectOption[]>(() => this.store.texts().map((t) => ({ id: t.id, label: t.title || t.id })));
+  protected readonly attachTo = signal('');
+  /** Text the selected item will be attached to: the one picked, else the first of the project. */
+  protected readonly attachValue = computed(() => this.attachTo() || this.store.texts()[0]?.id || '');
   protected readonly isChange = isChange;
   protected readonly editing = signal(false);
   protected readonly editText = signal('');
@@ -287,6 +277,7 @@ export class Feedback {
       untracked(() => {
         this.editing.set(false);
         this.replyText.set('');
+        this.attachTo.set('');
       });
     });
   }

@@ -1,4 +1,5 @@
-import { Component, ElementRef, afterNextRender, effect, inject, input, signal, untracked, viewChild, type OnDestroy } from '@angular/core';
+import { Component, ElementRef, afterNextRender, computed, effect, inject, input, signal, untracked, viewChild, type OnDestroy } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { SHEET_TYPES, type SheetType, type TextSummary, type TypographyProfile } from '@wyon/core';
@@ -10,10 +11,12 @@ import { ProjectState } from '../core/project/project-state';
 import { UiPrefs } from '../core/settings/ui-prefs';
 import { debounced } from '../core/util/debounce';
 import { Notifier } from '../core/util/notifier';
+import { Select, type SelectOption } from '../shared/ui/select';
+import { TypeSelect } from '../shared/ui/type-select';
 import { fold } from '../shell/palette/command-palette';
 import { SheetPanelService } from '../shell/panel/sheet-panel.service';
 import { EditorController, type MarginItem } from './editor-controller';
-import { EDITOR_FONTS, EDITOR_THEMES, EDITOR_WIDTHS, EditorPrefs, LINE_RANGE, SIZE_RANGE, type EditorFontId, type EditorTheme, type EditorWidth } from './editor-prefs';
+import { EDITOR_FONTS, EDITOR_THEMES, EDITOR_WIDTHS, EditorPrefs, LINE_RANGE, SIZE_RANGE, type EditorTheme } from './editor-prefs';
 import { sheetIdOfHref } from './format/editor-factory';
 import type { NoteKind } from './format/note-syntax';
 import { WritingService } from './writing.service';
@@ -28,7 +31,7 @@ const CARD_GAP = 76;
  */
 @Component({
   selector: 'wyon-writing',
-  imports: [TiptapEditorDirective, TranslocoPipe],
+  imports: [TiptapEditorDirective, TranslocoPipe, Select, TypeSelect],
   host: { '(window:resize)': 'layoutMargin()', '(window:click)': 'menu.set(null)' },
   template: `
     <section
@@ -90,33 +93,24 @@ const CARD_GAP = 76;
 
       @if (appearanceOpen()) {
         <div class="box appearance row wrap" role="group" [attr.aria-label]="'writing.appearance.title' | transloco" data-testid="appearance">
-          <label>{{ 'writing.appearance.theme' | transloco }}
-            <select [value]="prefs.prefs().theme" (change)="prefs.set({ theme: pick($event, 'theme') })" data-testid="pref-theme">
-              @for (t of themes; track t) {
-                <option [value]="t" [selected]="t === prefs.prefs().theme">{{ 'writing.theme.' + t | transloco }}</option>
-              }
-            </select>
-          </label>
-          <label>{{ 'writing.appearance.font' | transloco }}
-            <select [value]="prefs.prefs().font" (change)="prefs.set({ font: pick($event, 'font') })" data-testid="pref-font">
-              @for (f of fonts; track f.id) {
-                <option [value]="f.id" [selected]="f.id === prefs.prefs().font">{{ f.name }}</option>
-              }
-            </select>
-          </label>
+          <div class="field">
+            <span>{{ 'writing.appearance.theme' | transloco }}</span>
+            <wyon-select [label]="'writing.appearance.theme' | transloco" [options]="themeOptions()" [value]="prefs.prefs().theme" (picked)="prefs.set({ theme: $any($event) })" testId="pref-theme" />
+          </div>
+          <div class="field">
+            <span>{{ 'writing.appearance.font' | transloco }}</span>
+            <wyon-select [label]="'writing.appearance.font' | transloco" [options]="fontOptions" [value]="prefs.prefs().font" (picked)="prefs.set({ font: $any($event) })" testId="pref-font" />
+          </div>
           <label>{{ 'writing.appearance.size' | transloco }}
             <input type="range" [min]="size.min" [max]="size.max" [step]="size.step" [value]="prefs.prefs().size" (input)="prefs.set({ size: num($event) })" data-testid="pref-size" />
           </label>
           <label>{{ 'writing.appearance.line' | transloco }}
             <input type="range" [min]="line.min" [max]="line.max" [step]="line.step" [value]="prefs.prefs().lineHeight" (input)="prefs.set({ lineHeight: num($event) })" data-testid="pref-line" />
           </label>
-          <label>{{ 'writing.appearance.width' | transloco }}
-            <select [value]="prefs.prefs().width" (change)="prefs.set({ width: pick($event, 'width') })" data-testid="pref-width">
-              @for (w of widths; track w) {
-                <option [value]="w" [selected]="w === prefs.prefs().width">{{ 'writing.width.' + w | transloco }}</option>
-              }
-            </select>
-          </label>
+          <div class="field">
+            <span>{{ 'writing.appearance.width' | transloco }}</span>
+            <wyon-select [label]="'writing.appearance.width' | transloco" [options]="widthOptions()" [value]="prefs.prefs().width" (picked)="prefs.set({ width: $any($event) })" testId="pref-width" />
+          </div>
           <label class="row">
             <input type="checkbox" [checked]="prefs.prefs().justify" (change)="prefs.set({ justify: checked($event) })" data-testid="pref-justify" />
             {{ 'writing.appearance.justify' | transloco }}
@@ -289,11 +283,7 @@ const CARD_GAP = 76;
           <form class="dialog" role="dialog" aria-modal="true" [attr.aria-label]="'writing.sheet.create-title' | transloco" (click)="$event.stopPropagation()" (submit)="createSheet($event)">
             <h2>{{ 'writing.sheet.create-title' | transloco }}</h2>
             <div class="row wrap">
-              <select #typeSelect [attr.aria-label]="'sheet.type-label' | transloco" [value]="newType()" (change)="newType.set(pick($event, 'type'))" data-testid="new-sheet-type">
-                @for (type of sheetTypes; track type) {
-                  <option [value]="type" [selected]="type === newType()">{{ 'sheet.type.' + type | transloco }}</option>
-                }
-              </select>
+              <wyon-type-select #typeSelect [types]="sheetTypes" [label]="'sheet.type-label' | transloco" [(value)]="newType" testId="new-sheet-type" />
               <input type="text" class="grow" [attr.aria-label]="'sheet.title' | transloco" [value]="newTitle()" (input)="newTitle.set(text($event))" data-testid="new-sheet-title" />
             </div>
             <div class="row">
@@ -322,9 +312,16 @@ export class Writing implements OnDestroy {
   private readonly registry = inject(CommandRegistry);
   private readonly transloco = inject(TranslocoService);
 
-  protected readonly themes = EDITOR_THEMES;
-  protected readonly fonts = EDITOR_FONTS;
-  protected readonly widths = EDITOR_WIDTHS;
+  private readonly lang = toSignal(this.transloco.langChanges$);
+  protected readonly themeOptions = computed<SelectOption[]>(() => {
+    this.lang();
+    return EDITOR_THEMES.map((t) => ({ id: t, label: this.transloco.translate(`writing.theme.${t}`) }));
+  });
+  protected readonly fontOptions: readonly SelectOption[] = EDITOR_FONTS.map((f) => ({ id: f.id, label: f.name }));
+  protected readonly widthOptions = computed<SelectOption[]>(() => {
+    this.lang();
+    return EDITOR_WIDTHS.map((w) => ({ id: w, label: this.transloco.translate(`writing.width.${w}`) }));
+  });
   protected readonly size = SIZE_RANGE;
   protected readonly line = LINE_RANGE;
   protected readonly sheetTypes = SHEET_TYPES;
@@ -358,7 +355,7 @@ export class Writing implements OnDestroy {
 
   private readonly pageSheet = viewChild<ElementRef<HTMLElement>>('pageSheet');
   private readonly linkSearch = viewChild<ElementRef<HTMLInputElement>>('linkSearch');
-  private readonly typeSelect = viewChild<ElementRef<HTMLSelectElement>>('typeSelect');
+  private readonly typeSelect = viewChild('typeSelect', { read: ElementRef });
 
   private current: string | null = null;
   private dirty = false;
@@ -447,7 +444,10 @@ export class Writing implements OnDestroy {
       untracked(() => {
         if (dialog === 'create-sheet') this.newTitle.set(this.writing.dialogText());
         // The window is drawn after this effect: wait for it before focusing its field.
-        setTimeout(() => (dialog === 'link' ? this.linkSearch() : dialog === 'create-sheet' ? this.typeSelect() : undefined)?.nativeElement.focus());
+        setTimeout(() => {
+          if (dialog === 'link') this.linkSearch()?.nativeElement.focus();
+          else if (dialog === 'create-sheet') this.typeSelect()?.nativeElement.querySelector('[data-testid="new-sheet-type"]')?.focus();
+        });
       });
     });
     effect(() => {
@@ -737,12 +737,5 @@ export class Writing implements OnDestroy {
 
   protected checked(event: Event): boolean {
     return (event.target as HTMLInputElement).checked;
-  }
-
-  protected pick<K extends 'theme' | 'font' | 'width' | 'type'>(
-    event: Event,
-    _key: K,
-  ): K extends 'theme' ? EditorTheme : K extends 'font' ? EditorFontId : K extends 'width' ? EditorWidth : SheetType {
-    return (event.target as HTMLSelectElement).value as never;
   }
 }

@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
-import { allByTestId, byTestId, fill, textOf, waitFor } from '../../testing/harness';
+import { allByTestId, byTestId, chooseOption, fill, selectedValue, textOf, waitFor } from '../../testing/harness';
 import { reviewed } from '../../testing/reviewed-project';
 import { appendParagraph, stripMarkers } from '../../testing/word-reviewer';
 import { Feedback } from './feedback';
@@ -62,17 +62,18 @@ describe('Feedback', () => {
   });
 
   it('filters the list by person, type and status', async () => {
-    const { el, settle, importRound } = await render();
+    const { fixture, el, settle, importRound } = await render();
     await importRound();
-    fill(byTestId(el, 'filter-person'), 'Alice', 'change');
+    await chooseOption(fixture, el, 'filter-person', 'Alice');
     await settle();
     expect(allByTestId(el, 'item')).toHaveLength(1);
-    fill(byTestId(el, 'filter-person'), '', 'change');
-    fill(byTestId(el, 'filter-type'), 'comment', 'change');
+    await chooseOption(fixture, el, 'filter-person', '');
+    await chooseOption(fixture, el, 'filter-type', 'comment');
     await settle();
     expect(allByTestId(el, 'item')).toHaveLength(1);
     expect(itemOf(el, 'Comment')).toBeTruthy();
-    fill(byTestId(el, 'filter-status'), 'accepted', 'change');
+    expect(selectedValue(el, 'filter-type')).toBe('comment');
+    await chooseOption(fixture, el, 'filter-status', 'accepted');
     await settle();
     expect(el.querySelector('[data-testid="items-empty"]')).not.toBeNull();
   });
@@ -156,7 +157,7 @@ describe('Feedback', () => {
   });
 
   it('places an item that found no text, by hand', async () => {
-    const { api, el, text, settle, importRound } = await render(async (zip) => {
+    const { api, fixture, el, text, settle, importRound } = await render(async (zip) => {
       await stripMarkers(zip);
       await appendParagraph(zip, 'A brand new paragraph nobody can find.', 'Alice');
     });
@@ -166,7 +167,7 @@ describe('Feedback', () => {
     lost.click();
     await settle();
     expect(byTestId<HTMLButtonElement>(el, 'accept').disabled).toBe(true);
-    fill(byTestId(el, 'attach-text'), text.id, 'change');
+    await chooseOption(fixture, el, 'attach-text', text.id);
     byTestId(el, 'attach-button').click();
     await settle();
     expect(el.querySelector('[data-testid="attach"]')).toBeNull();
