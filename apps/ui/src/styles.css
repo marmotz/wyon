@@ -166,12 +166,16 @@ pre { white-space: pre-wrap; }
 /* Sheet panel */
 .sheet-panel { padding: 0.75rem; }
 .sheet-panel h2 { margin: 0; }
-.sheet-panel .panel-map { display: flex; align-items: center; justify-content: center; gap: 0.5rem; width: 100%; box-sizing: border-box; }
+.sheet-panel .panel-map { display: flex; min-height: 2.8rem; align-items: center; justify-content: center; gap: 0.5rem; width: 100%; box-sizing: border-box; }
 .sheet-panel { display: flex; flex-direction: column; gap: 0.6rem; }
 .sheet-card { min-width: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); overflow-wrap: anywhere; }
 .sheet-card.pinned { border-color: var(--accent); }
-.sheet-card.drop-before { box-shadow: 0 -3px 0 var(--accent); }
-.sheet-card.drop-after { box-shadow: 0 3px 0 var(--accent); }
+.sheet-card { position: relative; }
+.sheet-card.dragging { opacity: 0.45; }
+.sheet-card.drop-before::before, .sheet-card.drop-after::after { content: ""; position: absolute; left: 0; right: 0; height: 4px; border-radius: 2px; background: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); pointer-events: none; z-index: 1; }
+.sheet-card.drop-before::before { top: -0.5rem; }
+.sheet-card.drop-after::after { bottom: -0.5rem; }
+.sheet-card.drop-before, .sheet-card.drop-after { border-color: var(--accent); }
 .sheet-card .card-head[draggable="true"] { cursor: grab; }
 .sheet-card .card-head { display: flex; align-items: center; gap: 0.4rem; padding: 0.6rem 0.75rem; }
 .sheet-card .card-toggle { flex: 1 1 auto; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
@@ -189,12 +193,12 @@ pre { white-space: pre-wrap; }
 .sheet-card .card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
 .sheet-card .card-fields { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 0.75rem; margin: 0; }
 .sheet-card .card-fields dt { font-variant: small-caps; letter-spacing: 0.03em; }
-.sheet-card .card-fields dd { margin: 0; }
+.sheet-card .card-fields dd { margin: 0; white-space: pre-line; }
+.sheet-card .excerpt { white-space: pre-line; }
 .sheet-card h3 { margin: 0 0 0.25rem; font-weight: 600; font-variant: small-caps; letter-spacing: 0.03em; }
 .sheet-card .card-links { display: flex; flex-direction: column; gap: 0.25rem; }
 .sheet-card .card-links li { display: flex; align-items: center; gap: 0.4rem; min-width: 0; }
-.sheet-card wyon-sheet-avatar.mini { display: flex; flex: none; }
-.sheet-card wyon-sheet-avatar.mini .avatar { display: grid; place-items: center; width: 1.3rem; height: 1.3rem; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 0.7rem; font-weight: 700; object-fit: cover; }
+.sheet-card wyon-sheet-avatar.mini { --avatar-size: 1.3rem; --avatar-font: 0.7rem; }
 .suggestions { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
 .suggestions li { padding: 0.25rem 0.5rem; }
 
@@ -563,6 +567,5 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); box-sha
   select option::checkmark { display: none; }
 }
 .avatar-edit { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin: 0.4rem 0 1.2rem; }
-.avatar-edit wyon-sheet-avatar { display: flex; flex: none; }
-.avatar-edit .avatar { display: grid; place-items: center; width: 3rem; height: 3rem; flex: none; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 1.2rem; object-fit: cover; }
+.avatar-edit wyon-sheet-avatar { --avatar-size: 3rem; --avatar-font: 1.2rem; }
 .avatar-edit wyon-color-select { min-width: 12rem; }

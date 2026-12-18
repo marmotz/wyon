@@ -16,6 +16,7 @@ import { SheetPanelService, type PanelEntry } from './sheet-panel.service';
     <article
       class="sheet-card"
       [class.pinned]="entry().pinned"
+      [class.dragging]="dragging()"
       [class.drop-before]="dropHint() === 'before'"
       [class.drop-after]="dropHint() === 'after'"
       [attr.data-testid]="'panel-card-' + entry().id"
@@ -23,11 +24,15 @@ import { SheetPanelService, type PanelEntry } from './sheet-panel.service';
       (drop)="dropped.emit($event)"
     >
       <header class="card-head" draggable="true" (dragstart)="onDragStart($event)" (dragend)="dragEnded.emit()" data-testid="card-head">
-        <button
-          type="button"
+        <!-- Not a <button>: browsers do not start the parent's drag from a button. -->
+        <div
+          role="button"
+          tabindex="0"
           class="card-toggle"
           [attr.aria-expanded]="!entry().collapsed"
           (click)="panel.toggleCollapse(entry().id)"
+          (keydown.enter)="panel.toggleCollapse(entry().id)"
+          (keydown.space)="$event.preventDefault(); panel.toggleCollapse(entry().id)"
           data-testid="card-collapse"
         >
           @if (summary(); as s) {
@@ -35,7 +40,7 @@ import { SheetPanelService, type PanelEntry } from './sheet-panel.service';
           } @else {
             <span class="muted small">{{ 'panel.loading' | transloco }}</span>
           }
-        </button>
+        </div>
         <div class="card-actions">
           <button
             type="button"
@@ -120,6 +125,8 @@ export class SheetCard {
   readonly entry = input.required<PanelEntry>();
   /** Where a dragged card would land relative to this one. */
   readonly dropHint = input<'before' | 'after' | null>(null);
+  /** This card is the one being dragged. */
+  readonly dragging = input(false);
   readonly dragStarted = output<void>();
   readonly dragOver = output<DragEvent>();
   readonly dropped = output<DragEvent>();

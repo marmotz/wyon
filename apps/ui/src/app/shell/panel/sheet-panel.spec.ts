@@ -63,6 +63,18 @@ describe('SheetPanel', () => {
     expect([...card.querySelectorAll('dd')].every((d) => (d.textContent ?? '').trim() !== '')).toBe(true);
   });
 
+  it('the collapse toggle is not a <button> (it would block dragging the header) and works with the keyboard', async () => {
+    const { fixture, panel, sheets, el } = await render();
+    panel.open(sheets[0]!.id);
+    await fixture.whenStable();
+    const toggle = byTestId(el, 'card-collapse');
+    expect(toggle.tagName).not.toBe('BUTTON');
+    expect(toggle.getAttribute('role')).toBe('button');
+    toggle.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await fixture.whenStable();
+    expect(panel.entries()[0]?.collapsed).toBe(true);
+  });
+
   it('pin, collapse and close buttons drive the service', async () => {
     const { fixture, panel, sheets, el } = await render();
     panel.open(sheets[0]!.id);
@@ -158,27 +170,67 @@ describe('SheetPanel', () => {
       expect(card.getAttribute('draggable')).toBeNull();
     });
 
-    it('drops a card before or after another, with an accent hint', async () => {
+    it('drops a card on another one: after it when moving down, before it when moving up, with an accent hint', async () => {
       const { fixture, panel, el, ids } = await three();
       const [a, b, c] = ids as [string, string, string];
       fire(byTestId(byTestId(el, `panel-card-${a}`), 'card-head'), 'dragstart');
       const target = layout(el, c);
-      fire(target, 'dragover', 160);
-      await fixture.whenStable();
-      expect(target.classList.contains('drop-after')).toBe(true);
       fire(target, 'dragover', 120);
       await fixture.whenStable();
-      expect(target.classList.contains('drop-before')).toBe(true);
+      expect(target.classList.contains('drop-after')).toBe(true);
+      expect(byTestId(el, `panel-card-${a}`).classList.contains('dragging')).toBe(true);
       fire(target, 'drop', 120);
       await fixture.whenStable();
-      expect(panel.entries().map((e) => e.id)).toEqual([b, a, c]);
-      expect(el.querySelector('.drop-before, .drop-after')).toBeNull();
+      expect(panel.entries().map((e) => e.id)).toEqual([b, c, a]);
+      expect(el.querySelector('.drop-before, .drop-after, .dragging')).toBeNull();
 
-      fire(byTestId(byTestId(el, `panel-card-${b}`), 'card-head'), 'dragstart');
-      fire(layout(el, c), 'dragover', 180);
-      fire(layout(el, c), 'drop', 180);
+      fire(byTestId(byTestId(el, `panel-card-${a}`), 'card-head'), 'dragstart');
+      const up = layout(el, b);
+      fire(up, 'dragover', 180);
       await fixture.whenStable();
-      expect(panel.entries().map((e) => e.id)).toEqual([a, c, b]);
+      expect(up.classList.contains('drop-before')).toBe(true);
+      fire(up, 'drop', 180);
+      await fixture.whenStable();
+      expect(panel.entries().map((e) => e.id)).toEqual([a, b, c]);
+    });
+
+    it('dropping in the panel outside any card sends the card to the end (or the start when above)', async () => {
+      const { fixture, panel, el, ids } = await three();
+      const [a, b, c] = ids as [string, string, string];
+      const section = byTestId(el, 'sheet-panel');
+      const mockFirstCardTop = () => {
+        section.querySelector('wyon-sheet-card')!.getBoundingClientRect = () => ({ top: 100, height: 50, bottom: 150, left: 0, right: 0, width: 0, x: 0, y: 100, toJSON: () => ({}) });
+      };
+      mockFirstCardTop();
+      fire(byTestId(byTestId(el, `panel-card-${a}`), 'card-head'), 'dragstart');
+      expect(fire(section, 'dragover', 900).defaultPrevented).toBe(true);
+      fire(section, 'drop', 900);
+      await fixture.whenStable();
+      expect(panel.entries().map((e) => e.id)).toEqual([b, c, a]);
+
+      mockFirstCardTop();
+      fire(byTestId(byTestId(el, `panel-card-${a}`), 'card-head'), 'dragstart');
+      fire(section, 'dragover', 10);
+      fire(section, 'drop', 10);
+      await fixture.whenStable();
+      expect(panel.entries().map((e) => e.id)).toEqual([a, b, c]);
+    });
+
+    it('shows no indicator when nothing would move (back over the dragged card, or already at that end)', async () => {
+      const { fixture, el, ids } = await three();
+      const [a, b] = ids as [string, string, string];
+      const section = byTestId(el, 'sheet-panel');
+      section.querySelector('wyon-sheet-card')!.getBoundingClientRect = () => ({ top: 100, height: 50, bottom: 150, left: 0, right: 0, width: 0, x: 0, y: 100, toJSON: () => ({}) });
+      fire(byTestId(byTestId(el, `panel-card-${a}`), 'card-head'), 'dragstart');
+      fire(layout(el, b), 'dragover', 120);
+      await fixture.whenStable();
+      expect(el.querySelectorAll('.drop-before, .drop-after').length).toBe(1);
+      fire(layout(el, a), 'dragover', 120);
+      await fixture.whenStable();
+      expect(el.querySelector('.drop-before, .drop-after')).toBeNull();
+      fire(section, 'dragover', 10);
+      await fixture.whenStable();
+      expect(el.querySelector('.drop-before, .drop-after')).toBeNull();
     });
 
     it('ignores a drop on itself or without a drag', async () => {
@@ -202,7 +254,7 @@ describe('SheetPanel', () => {
       const target = layout(el, ids[1]!);
       fire(target, 'dragover', 120);
       await fixture.whenStable();
-      expect(target.classList.contains('drop-before')).toBe(true);
+      expect(target.classList.contains('drop-after')).toBe(true);
       fire(byTestId(byTestId(el, `panel-card-${ids[0]}`), 'card-head'), 'dragend');
       await fixture.whenStable();
       expect(el.querySelector('.drop-before, .drop-after')).toBeNull();

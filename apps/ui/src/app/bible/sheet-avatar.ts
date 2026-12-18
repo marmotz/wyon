@@ -26,6 +26,10 @@ export const sheetInitial = (title: string): string => title.trim().charAt(0).to
 /** Avatar of a sheet: its image, else its initial on its color, else its initial on the default accent. */
 @Component({
   selector: 'wyon-sheet-avatar',
+  styles: `
+    :host { display: flex; flex: none; }
+    .avatar { display: grid; place-items: center; width: var(--avatar-size, 2.1rem); height: var(--avatar-size, 2.1rem); flex: none; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: var(--avatar-font, inherit); object-fit: cover; }
+  `,
   template: `
     @if (imageUrl(); as url) {
       <img class="avatar" [src]="url" alt="" data-testid="avatar-image" />

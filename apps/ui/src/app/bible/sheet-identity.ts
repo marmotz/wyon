@@ -10,8 +10,6 @@ import { SheetAvatar } from './sheet-avatar';
   imports: [SheetAvatar, TranslocoPipe],
   styles: `
     :host { display: flex; align-items: center; gap: 0.7rem; min-width: 0; }
-    wyon-sheet-avatar { display: flex; flex: none; }
-    .avatar { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; flex: none; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700; object-fit: cover; }
     .row-text { display: flex; flex-direction: column; min-width: 0; }
     .row-text > .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   `,

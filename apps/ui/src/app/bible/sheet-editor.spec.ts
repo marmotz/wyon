@@ -30,10 +30,20 @@ async function render(title = 'Alice Martin') {
 }
 
 describe('SheetEditor', () => {
-  it('has the link map button on the same line as the sheet title', async () => {
-    const { el } = await render();
+  it('has the link map button on the same line as the sheet title while the panel is closed', async () => {
+    const { el, fixture } = await render();
+    const panel = TestBed.inject(SheetPanelService);
+    panel.hide();
+    fixture.detectChanges();
     const row = byTestId(el, 'title').closest('.title-row')!;
     expect(row.contains(byTestId(el, 'to-map'))).toBe(true);
+  });
+
+  it('hides that button while the panel is open', async () => {
+    const { el, fixture } = await render();
+    TestBed.inject(SheetPanelService).show();
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="to-map"]')).toBeNull();
   });
 
   it('fills the panel with the linked sheets and no longer offers an open-in-panel button', async () => {

@@ -100,12 +100,15 @@ export class SheetPanelService {
       this.context.set(context);
     }
     this.entries.update((list) => {
-      const kept = list.filter((e) => e.origin === 'manual' || e.pinned);
-      const known = new Set(kept.map((e) => e.id));
+      // Entries stay where the author put them: a wanted automatic entry keeps its place and its state
+      // (order, collapsed); only the ones that just appeared are appended.
+      const wanted = new Set(ids);
+      const stay = list.filter((e) => e.origin === 'manual' || e.pinned || (wanted.has(e.id) && !this.dismissed.has(e.id)));
+      const known = new Set(stay.map((e) => e.id));
       const fresh = ids
         .filter((id) => !known.has(id) && !this.dismissed.has(id))
         .map((id) => ({ id, origin: 'auto' as const, pinned: false, collapsed: false }));
-      return [...kept, ...fresh];
+      return [...stay, ...fresh];
     });
     if (ids.length > 0) {
       this.visible.set(true);
