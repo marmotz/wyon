@@ -169,6 +169,9 @@ pre { white-space: pre-wrap; }
 .sheet-panel { display: flex; flex-direction: column; gap: 0.6rem; }
 .sheet-card { min-width: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); overflow-wrap: anywhere; }
 .sheet-card.pinned { border-color: var(--accent); }
+.sheet-card.drop-before { box-shadow: 0 -3px 0 var(--accent); }
+.sheet-card.drop-after { box-shadow: 0 3px 0 var(--accent); }
+.sheet-card .card-head[draggable="true"] { cursor: grab; }
 .sheet-card .card-head { display: flex; align-items: center; gap: 0.4rem; padding: 0.6rem 0.75rem; }
 .sheet-card .card-toggle { flex: 1 1 auto; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .sheet-card .card-actions { display: flex; flex: none; gap: 0.1rem; opacity: 0; transition: opacity 0.12s; }

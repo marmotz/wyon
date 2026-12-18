@@ -17,7 +17,7 @@ export interface PanelEntry {
  *
  * - the editor calls `showForText(textId)` (or `setAutomatic(ids, context)`) when a text opens: everything
  *   linked to it appears at once (D53);
- * - the author keeps the hand (D54): `open`, `close`, `togglePin`, `toggleCollapse`, `move`;
+ * - the author keeps the hand (D54): `open`, `close`, `togglePin`, `toggleCollapse`, `moveTo`;
  * - "the automatic proposes, the author disposes": a sheet the author closed stays closed until the context changes.
  */
 @Service()
@@ -74,18 +74,19 @@ export class SheetPanelService {
     this.patch(id, (e) => ({ ...e, collapsed: !e.collapsed }));
   }
 
-  /** Moves an entry by `delta` places (negative: up). */
-  move(id: string, delta: number): void {
+  /** Moves an entry next to `targetId`. Same or unknown target: nothing changes. */
+  moveTo(id: string, targetId: string, edge: 'before' | 'after'): void {
+    if (id === targetId) {
+      return;
+    }
     this.entries.update((list) => {
-      const from = list.findIndex((e) => e.id === id);
-      const to = Math.min(list.length - 1, Math.max(0, from + delta));
-      if (from < 0 || from === to) {
+      const moved = list.find((e) => e.id === id);
+      if (!moved || !list.some((e) => e.id === targetId)) {
         return list;
       }
-      const next = [...list];
-      const [item] = next.splice(from, 1);
-      next.splice(to, 0, item!);
-      return next;
+      const rest = list.filter((e) => e.id !== id);
+      const at = rest.findIndex((e) => e.id === targetId) + (edge === 'after' ? 1 : 0);
+      return [...rest.slice(0, at), moved, ...rest.slice(at)];
     });
   }
 

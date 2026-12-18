@@ -13,10 +13,10 @@ L'auteur garde la main sur le panneau (D54) :
 - **fermer** n'importe quelle fiche, y compris celles ouvertes automatiquement ;
 - **suivre les liens** de fiche en fiche (une fiche contient des liens vers d'autres fiches) ;
 - **replier et déplier** chaque fiche ;
-- **réordonner** les fiches ;
+- **réordonner** les fiches par glisser/déposer sur l'en-tête de la carte (une barre d'accent indique l'emplacement, avant ou après la carte survolée) ; pas de réordonnancement au clavier ;
 - **épingler** une fiche pour qu'elle reste ouverte quand on change de texte.
 
-Résultat : une bibliothèque de fiches ouvertes que l'auteur organise comme il veut, au clavier ou à la souris.
+Résultat : une bibliothèque de fiches ouvertes que l'auteur organise comme il veut. Une fiche ouverte automatiquement ne se distingue plus visuellement d'une fiche ouverte à la main.
 
 ## Principe
 

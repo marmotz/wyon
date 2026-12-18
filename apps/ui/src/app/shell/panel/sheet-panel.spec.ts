@@ -120,4 +120,81 @@ describe('SheetPanel', () => {
     byTestId(el, 'panel-hide').click();
     expect(panel.visible()).toBe(false);
   });
+  describe('drag and drop', () => {
+    function fire(target: Element, type: string, clientY = 0): Event {
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      Object.assign(event, { clientY, dataTransfer: null });
+      target.dispatchEvent(event);
+      return event;
+    }
+    function layout(el: HTMLElement, id: string): HTMLElement {
+      const card = byTestId(el, `panel-card-${id}`);
+      card.getBoundingClientRect = () => ({ top: 100, height: 100, bottom: 200, left: 0, right: 0, width: 0, x: 0, y: 100, toJSON: () => ({}) });
+      return card;
+    }
+    async function three() {
+      const ctx = await render();
+      const ids = ctx.sheets.slice(0, 3).map((s) => s.id);
+      ids.forEach((id) => ctx.panel.open(id));
+      await ctx.fixture.whenStable();
+      return { ...ctx, ids };
+    }
+
+    it('only the header is draggable', async () => {
+      const { el, ids } = await three();
+      const card = byTestId(el, `panel-card-${ids[0]}`);
+      expect(byTestId(card, 'card-head').getAttribute('draggable')).toBe('true');
+      expect(card.getAttribute('draggable')).toBeNull();
+    });
+
+    it('drops a card before or after another, with an accent hint', async () => {
+      const { fixture, panel, el, ids } = await three();
+      const [a, b, c] = ids as [string, string, string];
+      fire(byTestId(byTestId(el, `panel-card-${a}`), 'card-head'), 'dragstart');
+      const target = layout(el, c);
+      fire(target, 'dragover', 160);
+      await fixture.whenStable();
+      expect(target.classList.contains('drop-after')).toBe(true);
+      fire(target, 'dragover', 120);
+      await fixture.whenStable();
+      expect(target.classList.contains('drop-before')).toBe(true);
+      fire(target, 'drop', 120);
+      await fixture.whenStable();
+      expect(panel.entries().map((e) => e.id)).toEqual([b, a, c]);
+      expect(el.querySelector('.drop-before, .drop-after')).toBeNull();
+
+      fire(byTestId(byTestId(el, `panel-card-${b}`), 'card-head'), 'dragstart');
+      fire(layout(el, c), 'dragover', 180);
+      fire(layout(el, c), 'drop', 180);
+      await fixture.whenStable();
+      expect(panel.entries().map((e) => e.id)).toEqual([a, c, b]);
+    });
+
+    it('ignores a drop on itself or without a drag', async () => {
+      const { fixture, panel, el, ids } = await three();
+      const before = panel.entries().map((e) => e.id);
+      const first = layout(el, ids[0]!);
+      fire(byTestId(first, 'card-head'), 'dragstart');
+      expect(fire(first, 'dragover', 120).defaultPrevented).toBe(false);
+      fire(first, 'drop', 120);
+      fire(byTestId(first, 'card-head'), 'dragend');
+      const last = layout(el, ids[2]!);
+      fire(last, 'dragover', 120);
+      fire(last, 'drop', 120);
+      await fixture.whenStable();
+      expect(panel.entries().map((e) => e.id)).toEqual(before);
+    });
+
+    it('a drag that ends clears the hint', async () => {
+      const { fixture, el, ids } = await three();
+      fire(byTestId(byTestId(el, `panel-card-${ids[0]}`), 'card-head'), 'dragstart');
+      const target = layout(el, ids[1]!);
+      fire(target, 'dragover', 120);
+      await fixture.whenStable();
+      expect(target.classList.contains('drop-before')).toBe(true);
+      fire(byTestId(byTestId(el, `panel-card-${ids[0]}`), 'card-head'), 'dragend');
+      await fixture.whenStable();
+      expect(el.querySelector('.drop-before, .drop-after')).toBeNull();
+    });
+  });
 });

@@ -22,9 +22,7 @@ describe('SheetPanelService', () => {
     await setupHarness({ project: true });
     const panel = TestBed.inject(SheetPanelService);
     ['a', 'b', 'c'].forEach((id) => panel.open(id));
-    panel.move('c', -2);
-    expect(ids(panel)).toEqual(['c', 'a', 'b']);
-    panel.move('c', -5);
+    panel.moveTo('c', 'a', 'before');
     expect(ids(panel)).toEqual(['c', 'a', 'b']);
     panel.togglePin('a');
     panel.toggleCollapse('b');
@@ -32,6 +30,20 @@ describe('SheetPanelService', () => {
     expect(panel.entries().find((e) => e.id === 'b')?.collapsed).toBe(true);
     panel.close('c');
     expect(ids(panel)).toEqual(['a', 'b']);
+  });
+
+  it('moveTo places an entry before or after a target, and ignores same or unknown targets', async () => {
+    await setupHarness({ project: true });
+    const panel = TestBed.inject(SheetPanelService);
+    ['a', 'b', 'c'].forEach((id) => panel.open(id));
+    panel.moveTo('a', 'c', 'after');
+    expect(ids(panel)).toEqual(['b', 'c', 'a']);
+    panel.moveTo('a', 'b', 'before');
+    expect(ids(panel)).toEqual(['a', 'b', 'c']);
+    panel.moveTo('b', 'b', 'after');
+    panel.moveTo('b', 'zzz', 'before');
+    panel.moveTo('zzz', 'a', 'before');
+    expect(ids(panel)).toEqual(['a', 'b', 'c']);
   });
 
   it('automatic entries are replaced by the next context, manual and pinned ones stay', async () => {

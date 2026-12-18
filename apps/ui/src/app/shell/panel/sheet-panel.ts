@@ -41,7 +41,14 @@ import { SheetPanelService } from './sheet-panel.service';
         }
       </div>
       @for (entry of panel.entries(); track entry.id) {
-        <wyon-sheet-card [entry]="entry" />
+        <wyon-sheet-card
+          [entry]="entry"
+          [dropHint]="hint()?.id === entry.id ? hint()!.edge : null"
+          (dragStarted)="dragId.set(entry.id)"
+          (dragOver)="onDragOver($event, entry.id)"
+          (dropped)="onDrop($event, entry.id)"
+          (dragEnded)="onDragEnd()"
+        />
       } @empty {
         <p class="muted" data-testid="panel-empty">{{ 'panel.empty' | transloco }}</p>
       }
@@ -52,6 +59,8 @@ export class SheetPanel {
   protected readonly panel = inject(SheetPanelService);
   private readonly bible = inject(BibleStore);
   protected readonly query = signal('');
+  protected readonly dragId = signal<string | null>(null);
+  protected readonly hint = signal<{ id: string; edge: 'before' | 'after' } | null>(null);
 
   protected readonly suggestions = computed(() => {
     const needle = fold(this.query()).trim();
@@ -75,5 +84,30 @@ export class SheetPanel {
   protected pick(id: string): void {
     this.panel.open(id);
     this.query.set('');
+  }
+
+  protected onDragOver(event: DragEvent, id: string): void {
+    const dragged = this.dragId();
+    if (dragged === null || dragged === id) {
+      return;
+    }
+    event.preventDefault();
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    this.hint.set({ id, edge: (event.clientY - rect.top) / rect.height < 0.5 ? 'before' : 'after' });
+  }
+
+  protected onDrop(event: DragEvent, id: string): void {
+    event.preventDefault();
+    const dragged = this.dragId();
+    const edge = this.hint()?.id === id ? this.hint()!.edge : 'after';
+    this.onDragEnd();
+    if (dragged !== null) {
+      this.panel.moveTo(dragged, id, edge);
+    }
+  }
+
+  protected onDragEnd(): void {
+    this.dragId.set(null);
+    this.hint.set(null);
   }
 }

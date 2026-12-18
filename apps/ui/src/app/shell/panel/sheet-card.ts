@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import type { Sheet } from '@wyon/core';
@@ -13,8 +13,16 @@ import { SheetPanelService, type PanelEntry } from './sheet-panel.service';
   selector: 'wyon-sheet-card',
   imports: [RouterLink, TranslocoPipe, SheetAvatar, SheetIdentity],
   template: `
-    <article class="sheet-card" [class.pinned]="entry().pinned" [attr.data-testid]="'panel-card-' + entry().id">
-      <header class="card-head">
+    <article
+      class="sheet-card"
+      [class.pinned]="entry().pinned"
+      [class.drop-before]="dropHint() === 'before'"
+      [class.drop-after]="dropHint() === 'after'"
+      [attr.data-testid]="'panel-card-' + entry().id"
+      (dragover)="dragOver.emit($event)"
+      (drop)="dropped.emit($event)"
+    >
+      <header class="card-head" draggable="true" (dragstart)="onDragStart($event)" (dragend)="dragEnded.emit()" data-testid="card-head">
         <button
           type="button"
           class="card-toggle"
@@ -110,6 +118,12 @@ import { SheetPanelService, type PanelEntry } from './sheet-panel.service';
 })
 export class SheetCard {
   readonly entry = input.required<PanelEntry>();
+  /** Where a dragged card would land relative to this one. */
+  readonly dropHint = input<'before' | 'after' | null>(null);
+  readonly dragStarted = output<void>();
+  readonly dragOver = output<DragEvent>();
+  readonly dropped = output<DragEvent>();
+  readonly dragEnded = output<void>();
   protected readonly panel = inject(SheetPanelService);
   private readonly bible = inject(BibleStore);
   protected readonly sheet = signal<Sheet | undefined>(undefined);
@@ -134,6 +148,14 @@ export class SheetCard {
         });
       }
     });
+  }
+
+  protected onDragStart(event: DragEvent): void {
+    event.dataTransfer?.setData('text/plain', this.entry().id);
+    if (event.dataTransfer) {
+      event.dataTransfer.effectAllowed = 'move';
+    }
+    this.dragStarted.emit();
   }
 
   protected appearanceTitles(s: Sheet): string {
