@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
-import { describe, expect, it } from 'vitest';
+import { Router } from '@angular/router';
+import { describe, expect, it, vi } from 'vitest';
 import type { WyonApi } from '@wyon/core';
-import { allByTestId, byTestId, setupHarness, textOf } from '../../testing/harness';
+import { allByTestId, byTestId, chooseOption, selectedValue, setupHarness, textOf } from '../../testing/harness';
 import { Notifier } from '../core/util/notifier';
 import { VERSIONS_MODE_KEY, Versions } from './versions';
 
@@ -40,6 +41,15 @@ describe('Versions', () => {
     const { el } = await setup(false);
     expect(el.querySelector('[data-testid="versions-pick"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="version-list"]')).toBeNull();
+  });
+
+  it('shows the current text in the text menu and goes to the one chosen', async () => {
+    const { el, fixture, text } = await setup();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    expect(selectedValue(el, 'version-text')).toBe(text.id);
+    expect(byTestId(el, 'version-text').textContent).toContain(text.title || text.id);
+    await chooseOption(fixture, el, 'version-text', '');
+    expect(navigate).toHaveBeenCalledWith('/versions');
   });
 
   it('lists the versions with the words added and removed since', async () => {

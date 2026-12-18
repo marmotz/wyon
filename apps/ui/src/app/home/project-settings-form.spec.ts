@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 import { ProjectState } from '../core/project/project-state';
-import { byTestId, fill, setupHarness } from '../../testing/harness';
+import { byTestId, chooseOption, fill, setupHarness } from '../../testing/harness';
 import { ProjectSettingsForm } from './project-settings-form';
 
 const wait = (ms = 25): Promise<void> => new Promise((r) => setTimeout(r, ms));
@@ -20,8 +20,8 @@ describe('ProjectSettingsForm', () => {
     const { api, fixture, el } = await render();
     expect(byTestId<HTMLInputElement>(el, 'project-title').value).toBe('Demo project');
     fill(byTestId(el, 'project-title'), 'Renamed', 'change');
-    fill(byTestId(el, 'work-language'), 'en-US', 'change');
-    fill(byTestId(el, 'footnotes'), 'book-end', 'change');
+    await chooseOption(fixture, el, 'work-language', 'en-US');
+    await chooseOption(fixture, el, 'footnotes', 'book-end');
     fill(byTestId(el, 'author'), 'A. Writer', 'change');
     await wait(60);
     await fixture.whenStable();

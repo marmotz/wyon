@@ -1,7 +1,9 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { TranslocoPipe } from '@jsverse/transloco';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { FOOTNOTE_PLACEMENTS, type FootnotePlacement, type PlanViewNode } from '@wyon/core';
+import { Select, type SelectOption } from '../shared/ui/select';
 import { checkState, type CheckState } from './export-selection';
 import { EXPORT_FORMATS, ExportStore, PAGE_MARGINS, PAGE_SIZES } from './export-store';
 
@@ -18,7 +20,7 @@ interface Row {
  */
 @Component({
   selector: 'wyon-export',
-  imports: [TranslocoPipe, RouterLink],
+  imports: [TranslocoPipe, RouterLink, Select],
   template: `
     <section class="page export" data-testid="export">
       <h1>{{ 'nav.export' | transloco }}</h1>
@@ -53,14 +55,9 @@ interface Row {
       </ul>
 
       <h2>{{ 'export.notes' | transloco }}</h2>
-      <label class="field">
-        <select (change)="setNotes($event)" data-testid="notes">
-          <option value="" [selected]="store.notes() === ''">{{ 'export.notes-default' | transloco: { setting: ('settings.footnotes.' + settingLabel() | transloco) } }}</option>
-          @for (p of placements; track p) {
-            <option [value]="p" [selected]="store.notes() === p">{{ 'settings.footnotes.' + p | transloco }}</option>
-          }
-        </select>
-      </label>
+      <div class="field">
+        <wyon-select [label]="'export.notes' | transloco" [options]="noteOptions()" [emptyLabel]="notesDefaultLabel()" [value]="store.notes()" [block]="true" (picked)="setNotes($event)" testId="notes" />
+      </div>
 
       @if (store.format() === 'docx') {
         <h2>{{ 'export.recipients' | transloco }}</h2>
@@ -89,24 +86,14 @@ interface Row {
       @if (store.format() === 'pdf') {
         <h2>{{ 'export.pdf' | transloco }}</h2>
         <div class="grid2">
-          <label class="field">
+          <div class="field">
             <span>{{ 'export.page-size' | transloco }}</span>
-            <select (change)="store.pageSize.set(value($event))" data-testid="page-size">
-              <option value="" [selected]="store.pageSize() === ''">{{ 'export.page-default' | transloco }}</option>
-              @for (s of sizes; track s) {
-                <option [value]="s" [selected]="store.pageSize() === s">{{ s }}</option>
-              }
-            </select>
-          </label>
-          <label class="field">
+            <wyon-select [label]="'export.page-size' | transloco" [options]="sizeOptions" [emptyLabel]="'export.page-default' | transloco" [value]="store.pageSize()" [block]="true" (picked)="store.pageSize.set($event)" testId="page-size" />
+          </div>
+          <div class="field">
             <span>{{ 'export.page-margin' | transloco }}</span>
-            <select (change)="store.pageMargin.set(value($event))" data-testid="page-margin">
-              <option value="" [selected]="store.pageMargin() === ''">{{ 'export.page-default' | transloco }}</option>
-              @for (m of margins; track m) {
-                <option [value]="m" [selected]="store.pageMargin() === m">{{ m }}</option>
-              }
-            </select>
-          </label>
+            <wyon-select [label]="'export.page-margin' | transloco" [options]="marginOptions" [emptyLabel]="'export.page-default' | transloco" [value]="store.pageMargin()" [block]="true" (picked)="store.pageMargin.set($event)" testId="page-margin" />
+          </div>
         </div>
       }
 
@@ -136,9 +123,20 @@ export class Export {
   protected readonly store = inject(ExportStore);
 
   protected readonly formats = EXPORT_FORMATS;
-  protected readonly placements = FOOTNOTE_PLACEMENTS;
-  protected readonly sizes = PAGE_SIZES;
-  protected readonly margins = PAGE_MARGINS;
+  protected readonly sizeOptions: readonly SelectOption[] = PAGE_SIZES.map((id) => ({ id, label: id }));
+  protected readonly marginOptions: readonly SelectOption[] = PAGE_MARGINS.map((id) => ({ id, label: id }));
+
+  private readonly transloco = inject(TranslocoService);
+  private readonly lang = toSignal(this.transloco.langChanges$);
+  protected readonly noteOptions = computed<SelectOption[]>(() => {
+    this.lang();
+    return FOOTNOTE_PLACEMENTS.map((id) => ({ id, label: this.transloco.translate(`settings.footnotes.${id}`) }));
+  });
+  /** "Default (<the placement set in the project settings>)": the choice that follows the project. */
+  protected readonly notesDefaultLabel = computed(() => {
+    this.lang();
+    return this.transloco.translate('export.notes-default', { setting: this.transloco.translate(`settings.footnotes.${this.settingLabel()}`) });
+  });
 
   protected readonly rows = computed<readonly Row[]>(() => {
     const checked = this.store.checked();
@@ -158,12 +156,8 @@ export class Export {
   /** Recipients typed by hand: those not already offered as a known person. */
   protected readonly extraTargets = computed(() => this.store.targets().filter((t) => !this.store.knownPeople().includes(t)));
 
-  protected value(event: Event): string {
-    return (event.target as HTMLSelectElement).value;
-  }
-
-  protected setNotes(event: Event): void {
-    this.store.notes.set(this.value(event) as FootnotePlacement | '');
+  protected setNotes(placement: string): void {
+    this.store.notes.set(placement as FootnotePlacement | '');
   }
 
   protected settingLabel(): string {

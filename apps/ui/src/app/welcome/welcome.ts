@@ -1,14 +1,15 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, type OnInit, signal } from '@angular/core';
+import { Component, computed, inject, type OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { LanguageService } from '../core/i18n/i18n';
 import { ProjectState } from '../core/project/project-state';
+import { Select, type SelectOption } from '../shared/ui/select';
 
 /** Start screen (D61): open, create, recent projects. Nothing here is mandatory. */
 @Component({
   selector: 'wyon-welcome',
-  imports: [TranslocoPipe, DatePipe],
+  imports: [TranslocoPipe, DatePipe, Select],
   template: `
     <section class="page" data-testid="welcome">
       <h1>{{ 'welcome.title' | transloco }}</h1>
@@ -49,14 +50,10 @@ import { ProjectState } from '../core/project/project-state';
             <span>{{ 'welcome.project-title' | transloco }}</span>
             <input type="text" [value]="title()" (input)="title.set(value($event))" data-testid="new-title" />
           </label>
-          <label class="field">
+          <div class="field">
             <span>{{ 'welcome.work-language' | transloco }}</span>
-            <select [value]="language()" (change)="language.set(value($event))" data-testid="new-language">
-              @for (pack of languages.workPacks(); track pack.code) {
-                <option [value]="pack.code" [selected]="pack.code === language()">{{ pack.name }}</option>
-              }
-            </select>
-          </label>
+            <wyon-select [label]="'welcome.work-language' | transloco" [options]="languageOptions()" [value]="language()" [block]="true" (valueChange)="language.set($event)" testId="new-language" />
+          </div>
           <button type="submit" class="btn primary" [disabled]="project.busy() || title().trim() === ''" data-testid="create-project">
             {{ 'welcome.create-button' | transloco }}
           </button>
@@ -72,6 +69,7 @@ export class Welcome implements OnInit {
 
   protected readonly title = signal('');
   protected readonly language = signal('fr');
+  protected readonly languageOptions = computed<SelectOption[]>(() => this.languages.workPacks().map((pack) => ({ id: pack.code, label: pack.name })));
 
   /** The list is re-read on every display: a folder may have disappeared since the last read. */
   async ngOnInit(): Promise<void> {

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { createProject, launch, noErrors } from './support';
+import { chooseOption, createProject, launch, noErrors } from './support';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -9,7 +9,7 @@ test('switches the interface language and saves it in the settings', async () =>
   try {
     await expect(page.getByTestId('nav')).toContainText('Projets');
     await page.getByTestId('nav-settings').click();
-    await page.getByTestId('interface-language').selectOption('en-GB');
+    await chooseOption(page, 'interface-language', 'en-GB');
     await expect(page.getByTestId('nav')).toContainText('Projects');
     await expect(page.getByTestId('nav')).not.toContainText('Projets');
     await expect

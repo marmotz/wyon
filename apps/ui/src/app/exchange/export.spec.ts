@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
-import { allByTestId, byTestId, fill, setupHarness, textOf, waitFor } from '../../testing/harness';
+import { allByTestId, byTestId, chooseOption, fill, selectedValue, setupHarness, textOf, waitFor } from '../../testing/harness';
 import { createWordDesk } from '../../testing/word-desk';
 import { Export } from './export';
 import { ExportStore } from './export-store';
@@ -93,14 +93,15 @@ describe('Export', () => {
   });
 
   it('takes the footnote placement from the project unless the author chooses another', async () => {
-    const { el, store, api, settle } = await render();
+    const { el, fixture, store, api, settle } = await render();
     await api.updateProjectSettings({ footnotes: 'book-end' });
     await store.load();
     await settle();
-    expect(el.querySelector('[data-testid="notes"] option')!.textContent).toContain('book');
-    fill(byTestId(el, 'notes'), 'chapter-end', 'change');
+    expect(byTestId(el, 'notes').textContent).toContain('book');
+    await chooseOption(fixture, el, 'notes', 'chapter-end');
     expect(store.request()).toEqual({ format: 'docx', notes: 'chapter-end' });
-    fill(byTestId(el, 'notes'), '', 'change');
+    expect(selectedValue(el, 'notes')).toBe('chapter-end');
+    await chooseOption(fixture, el, 'notes', '');
     expect(store.request()).toEqual({ format: 'docx' });
   });
 
@@ -126,12 +127,12 @@ describe('Export', () => {
   });
 
   it('offers the page size and margins for a PDF only', async () => {
-    const { el, store, settle } = await render();
+    const { el, fixture, store, settle } = await render();
     expect(el.querySelector('[data-testid="page-size"]')).toBeNull();
     byTestId(el, 'format-pdf').click();
     await settle();
-    fill(byTestId(el, 'page-size'), 'A5', 'change');
-    fill(byTestId(el, 'page-margin'), '3cm', 'change');
+    await chooseOption(fixture, el, 'page-size', 'A5');
+    await chooseOption(fixture, el, 'page-margin', '3cm');
     expect(store.request()).toEqual({ format: 'pdf', pageSize: 'A5', pageMargin: '3cm' });
     byTestId(el, 'format-epub').click();
     await settle();

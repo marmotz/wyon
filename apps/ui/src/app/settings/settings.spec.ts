@@ -27,7 +27,7 @@ describe('Settings', () => {
   it('switches the interface language live and remembers it', async () => {
     const { fixture, el, app } = await render();
     expect(el.querySelector('h1')?.textContent).toBe('Settings');
-    fill(byTestId(el, 'interface-language'), 'fr', 'change');
+    await chooseOption(fixture, el, 'interface-language', 'fr');
     await wait(60);
     await fixture.whenStable();
     expect(el.querySelector('h1')?.textContent).toBe('Réglages');
@@ -36,8 +36,9 @@ describe('Settings', () => {
   });
 
   it('changes the startup mode and the number of versions kept', async () => {
-    const { api, el, app } = await render();
-    fill(byTestId(el, 'startup'), 'last-project', 'change');
+    const { api, fixture, el, app } = await render();
+    expect(selectedValue(el, 'startup')).toBe('home');
+    await chooseOption(fixture, el, 'startup', 'last-project');
     fill(byTestId(el, 'versions-kept'), '7', 'change');
     await wait();
     expect(app.settings().startup).toBe('last-project');
@@ -52,9 +53,9 @@ describe('Settings', () => {
   });
 
   it('changes the theme (this device) and offers no panel side', async () => {
-    const { el } = await render();
+    const { fixture, el } = await render();
     const prefs = TestBed.inject(UiPrefs);
-    fill(byTestId(el, 'theme'), 'dark', 'change');
+    await chooseOption(fixture, el, 'theme', 'dark');
     expect(prefs.prefs()).toMatchObject({ theme: 'dark' });
     expect(el.querySelector('[data-testid="panel-side"]')).toBeNull();
   });

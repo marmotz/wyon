@@ -1,9 +1,10 @@
-import { Component, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { WyonError, type TextSummary, type TextVersionComparison, type TextVersionSummary } from '@wyon/core';
 import { WYON_API } from '../core/api/wyon-api';
 import { Notifier } from '../core/util/notifier';
+import { Select, type SelectOption } from '../shared/ui/select';
 import { buildDiffRows, formatSavedAt, type DiffRow } from './diff-rows';
 
 export type DiffMode = 'side' | 'inline';
@@ -25,20 +26,15 @@ function readMode(): DiffMode {
  */
 @Component({
   selector: 'wyon-versions',
-  imports: [TranslocoPipe, RouterLink],
+  imports: [TranslocoPipe, RouterLink, Select],
   template: `
     <section class="page versions" data-testid="versions">
       <div class="row wrap">
         <h1 class="grow">{{ 'versions.title' | transloco }}</h1>
-        <label class="row">
+        <div class="row">
           <span>{{ 'versions.text' | transloco }}</span>
-          <select (change)="chooseText($event)" data-testid="version-text">
-            <option value="" [selected]="!textId()">-</option>
-            @for (t of texts(); track t.id) {
-              <option [value]="t.id" [selected]="t.id === textId()">{{ t.title || t.id }}</option>
-            }
-          </select>
-        </label>
+          <wyon-select [label]="'versions.text' | transloco" [options]="textOptions()" emptyLabel="-" [value]="textId() ?? ''" (picked)="chooseText($event)" testId="version-text" />
+        </div>
         @if (textId(); as id) {
           <a class="btn" [routerLink]="['/writing', id]" data-testid="edit-current">{{ 'versions.edit-current' | transloco }}</a>
         }
@@ -155,6 +151,7 @@ export class Versions {
   private readonly transloco = inject(TranslocoService);
 
   protected readonly texts = signal<readonly TextSummary[]>([]);
+  protected readonly textOptions = computed<SelectOption[]>(() => this.texts().map((t) => ({ id: t.id, label: t.title || t.id })));
   protected readonly versions = signal<readonly TextVersionSummary[]>([]);
   protected readonly selected = signal<string | null>(null);
   protected readonly comparison = signal<TextVersionComparison | null>(null);
@@ -196,8 +193,7 @@ export class Versions {
     this.versions.set((await this.notifier.attempt(() => this.api.listTextVersions(id))) ?? []);
   }
 
-  protected chooseText(event: Event): void {
-    const id = (event.target as HTMLSelectElement).value;
+  protected chooseText(id: string): void {
     void this.router.navigateByUrl(id ? `/versions/${id}` : '/versions');
   }
 

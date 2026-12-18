@@ -30,14 +30,14 @@ _terminé — voir [technical.md](features/inbox-merged-into-bible/technical.md)
 
 ### Composants d'interface non uniformes, menus déroulants en particulier  ·  [overview](bugs/uniform-ui-components/overview.md)
 
-_tâches créées — voir [technical.md](bugs/uniform-ui-components/technical.md)_ — 3/7 tasks done
+_tâches créées — voir [technical.md](bugs/uniform-ui-components/technical.md)_ — 4/7 tasks done
 
 | Done | Issue | Title | Blocked by |
 |------|-------|-------|------------|
 | [x] | [#59](https://github.com/marmotz/wyon/issues/59) | feat(ui): add the select shell and wyon-select with keyboard and popover list | — |
 | [x] | [#60](https://github.com/marmotz/wyon/issues/60) | docs: inventory buttons, fields, cards and lists to define the shared component catalogue | — |
 | [x] | [#61](https://github.com/marmotz/wyon/issues/61) | refactor(ui): rebuild multi, type, status and color selects on the select shell | #59 |
-| [ ] | [#62](https://github.com/marmotz/wyon/issues/62) | refactor(ui): replace native selects in settings, welcome, project settings, versions and export | #59 |
+| [x] | [#62](https://github.com/marmotz/wyon/issues/62) | refactor(ui): replace native selects in settings, welcome, project settings, versions and export | #59 |
 | [ ] | [#63](https://github.com/marmotz/wyon/issues/63) | refactor(ui): replace native selects in the bible editors and the link map | #59 |
 | [ ] | [#64](https://github.com/marmotz/wyon/issues/64) | refactor(ui): replace native selects in writing, feedback and typography | #59, #61 |
 | [ ] | [#65](https://github.com/marmotz/wyon/issues/65) | chore(ui): remove the dead select styles and document the shared component rule in CLAUDE.md | #61, #62, #63, #64 |
