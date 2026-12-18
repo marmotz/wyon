@@ -44,7 +44,7 @@ let nextId = 0;
     .option + .option { margin-top: 0.1rem; }
     .menu:has(.chip.status) { padding: 0.4rem; }
     .menu:has(.chip.status) .option + .option { margin-top: 0.15rem; }
-    .option:hover, .option.active { background: var(--surface); }
+    .option:hover, .menu.kbd .option.active { background: var(--surface); }
     .option[aria-selected='true'], .option[aria-selected='true']:hover { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
   `,
   template: `
@@ -74,7 +74,7 @@ let nextId = 0;
       <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
     </button>
     @if (open()) {
-      <ul #list popover="auto" class="menu" role="listbox" [attr.id]="uid + '-list'" [attr.aria-multiselectable]="multiple() ? 'true' : null" [attr.aria-label]="label() || null" (toggle)="onToggle($event)">
+      <ul #list popover="auto" class="menu" [class.kbd]="kbd()" role="listbox" [attr.id]="uid + '-list'" [attr.aria-multiselectable]="multiple() ? 'true' : null" [attr.aria-label]="label() || null" (toggle)="onToggle($event)">
         @for (item of items(); track item.id; let i = $index) {
           <li
             class="option"
@@ -120,6 +120,8 @@ export class SelectShell {
 
   protected readonly uid = `wyon-select-${nextId++}`;
   protected readonly active = signal(-1);
+  /** The active row is only drawn once the keyboard drives the list: on open nothing is highlighted but the choice and the hovered row. */
+  protected readonly kbd = signal(false);
 
   private readonly trigger = viewChild.required<ElementRef<HTMLButtonElement>>('trigger');
   private readonly list = viewChild<ElementRef<HTMLUListElement>>('list');
@@ -129,10 +131,22 @@ export class SelectShell {
   private typedTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
-    effect(() => {
+    effect((onCleanup) => {
       const list = this.list()?.nativeElement;
       if (list) {
         afterNextRender(() => this.place(list), { injector: this.injector });
+        // The list lives in the top layer, outside the scrolling content: it follows the trigger when the page scrolls or resizes.
+        const follow = (event: Event) => {
+          if (!list.contains(event.target as Node)) {
+            this.position(list);
+          }
+        };
+        document.addEventListener('scroll', follow, true);
+        window.addEventListener('resize', follow);
+        onCleanup(() => {
+          document.removeEventListener('scroll', follow, true);
+          window.removeEventListener('resize', follow);
+        });
       }
     });
   }
@@ -168,6 +182,7 @@ export class SelectShell {
     if (this.disabled() || event.ctrlKey || event.metaKey || event.altKey) {
       return;
     }
+    this.kbd.set(true);
     const last = this.items().length - 1;
     switch (event.key) {
       case 'ArrowDown':
@@ -222,6 +237,7 @@ export class SelectShell {
     }
     const selected = this.items().findIndex((item) => item.id === this.value());
     this.active.set(selected >= 0 ? selected : 0);
+    this.kbd.set(false);
     this.open.set(true);
   }
 
@@ -256,6 +272,16 @@ export class SelectShell {
 
   /** Shows the list in the top layer under the trigger (above it when the space below is short), at least as wide as the trigger. */
   private place(list: HTMLElement): void {
+    this.position(list);
+    if (typeof list.showPopover === 'function' && !list.matches(':popover-open')) {
+      list.showPopover();
+    }
+    this.align(list);
+    document.getElementById(`${this.uid}-opt-${this.active()}`)?.scrollIntoView?.({ block: 'nearest' });
+  }
+
+  /** Puts the list under (or above) the trigger; called again while the page scrolls. */
+  private position(list: HTMLElement): void {
     const rect = this.trigger().nativeElement.getBoundingClientRect();
     const below = window.innerHeight - rect.bottom - 8;
     const above = rect.top - 8;
@@ -270,15 +296,16 @@ export class SelectShell {
       list.style.bottom = 'auto';
       list.style.top = `${rect.bottom + 4}px`;
     }
-    if (typeof list.showPopover === 'function' && !list.matches(':popover-open')) {
-      list.showPopover();
-    }
+    this.align(list);
+  }
+
+  private align(list: HTMLElement): void {
+    const rect = this.trigger().nativeElement.getBoundingClientRect();
     // Multi-choice lists hang from the trigger's right edge (as before), and no list runs off the window.
     const width = list.getBoundingClientRect().width;
     if (width > 0) {
       const left = this.multiple() ? rect.right - width : rect.left;
       list.style.left = `${Math.max(8, Math.min(left, window.innerWidth - width - 8))}px`;
     }
-    document.getElementById(`${this.uid}-opt-${this.active()}`)?.scrollIntoView?.({ block: 'nearest' });
   }
 }

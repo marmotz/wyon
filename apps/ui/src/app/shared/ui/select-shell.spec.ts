@@ -62,6 +62,35 @@ describe('SelectShell', () => {
     expect(el.querySelector('[role="listbox"]')).toBeNull();
   });
 
+  it('follows the trigger when the page scrolls', async () => {
+    const { fixture, el } = await render();
+    const trigger = byTestId(el, 's');
+    let top = 100;
+    trigger.getBoundingClientRect = () => ({ top, bottom: top + 30, left: 10, right: 110, width: 100, height: 30, x: 10, y: top, toJSON: () => ({}) });
+    trigger.click();
+    await fixture.whenStable();
+    const list = el.querySelector('ul.menu') as HTMLElement;
+    expect(list.style.top).toBe('134px');
+    top = 40;
+    document.dispatchEvent(new Event('scroll'));
+    expect(list.style.top).toBe('74px');
+    // a scroll inside the list itself leaves it where it is
+    top = 10;
+    list.dispatchEvent(new Event('scroll'));
+    expect(list.style.top).toBe('74px');
+  });
+
+  it('highlights the keyboard row only once the keyboard is used', async () => {
+    const { fixture, el } = await render();
+    byTestId(el, 's').click();
+    await fixture.whenStable();
+    const list = el.querySelector('ul.menu') as HTMLElement;
+    expect(list.classList.contains('kbd')).toBe(false);
+    byTestId(el, 's').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+    await fixture.whenStable();
+    expect(list.classList.contains('kbd')).toBe(true);
+  });
+
   it('emits chosen then closes, and Tab closes without choosing', async () => {
     const { fixture, host, el } = await render();
     byTestId(el, 's').click();
