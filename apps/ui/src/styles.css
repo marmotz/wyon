@@ -390,7 +390,8 @@ wyon-field-editor > [wyon-field] { flex: 1 1 auto; min-width: 0; }
   outline: none; border-color: transparent; padding-left: 0;
 }
 /* inside a field card the card shows the focus, the drop-down trigger stays bare (same as the inputs) */
-.sheet-detail [wyon-field] wyon-select .trigger:not(.chip) { border-color: transparent; background-color: transparent; padding-left: 0; box-shadow: none; }
+.sheet-detail [wyon-field] wyon-select .trigger:not(.chip),
+.sheet-detail [wyon-field] wyon-select .trigger:not(.chip):focus { border-color: transparent; background-color: transparent; padding-left: 0; box-shadow: none; }
 .sheet-detail .title-input:focus-visible { outline: none; }
 
 /* identities */

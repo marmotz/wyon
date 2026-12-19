@@ -22,3 +22,27 @@ test('does not move the date of a sheet field when it gets the focus', async () 
     await session.close();
   }
 });
+
+test('keeps the drop-down of a sheet field bare when it has the focus', async () => {
+  const session = await launch();
+  const { page } = session;
+  try {
+    await createProject(session, 'Focus');
+    await page.getByTestId('nav-bible').click();
+    await page.getByTestId('new-sheet').click();
+    await chooseOption(page, 'create-type', 'character');
+    await page.getByTestId('create-title').fill('Marie');
+    await page.getByTestId('create-submit').click();
+
+    const type = page.getByTestId('type');
+    await type.click();
+    await page.keyboard.press('Escape');
+    await expect(type).toBeFocused();
+    await expect(type).toHaveAttribute('aria-expanded', 'false');
+    await expect(type).toHaveCSS('box-shadow', 'none');
+    await expect(type).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+    noErrors(session);
+  } finally {
+    await session.close();
+  }
+});
