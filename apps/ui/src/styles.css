@@ -385,6 +385,7 @@ wyon-field-editor > [wyon-field] { flex: 1 1 auto; min-width: 0; }
 /* the card shows the focus; the control inside stays borderless (no second border, no second ring) */
 .sheet-detail [wyon-field]:where(:not([data-spaced])):focus-within, .sheet-detail [wyon-field]:where([data-spaced]):focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .sheet-detail [wyon-field]:where(:not([data-spaced])) input:focus, .sheet-detail [wyon-field]:where([data-spaced]) > input:focus, .sheet-detail [wyon-field]:where([data-spaced]) textarea:focus,
+.sheet-detail [wyon-field] .date-field > input:focus,
 .sheet-detail [wyon-field]:where(:not([data-spaced])) input:focus-visible, .sheet-detail [wyon-field]:where([data-spaced]) > input:focus-visible, .sheet-detail [wyon-field]:where([data-spaced]) textarea:focus-visible {
   outline: none; border-color: transparent; padding-left: 0;
 }
