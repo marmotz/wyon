@@ -131,6 +131,20 @@ describe('ProjectState', () => {
     expect(state.isOpen()).toBe(false);
   });
 
+  it('puts the name of the open project in the window title', async () => {
+    await setupHarness();
+    const state = TestBed.inject(ProjectState);
+    await state.create({ title: 'My book' });
+    TestBed.tick();
+    expect(document.title).toBe('My book - WYON');
+    state.applyTitle('Renamed');
+    TestBed.tick();
+    expect(document.title).toBe('Renamed - WYON');
+    await state.close();
+    TestBed.tick();
+    expect(document.title).toBe('WYON');
+  });
+
   it('reports a refused creation instead of throwing', async () => {
     await setupHarness();
     const state = TestBed.inject(ProjectState);

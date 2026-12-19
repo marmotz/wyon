@@ -51,6 +51,7 @@ test('opens a second project in a new window, brings an open one to the front, r
     await first.getByTestId('open-in-window-new').click();
     const second = await waitForProjectWindow(await created, 'Projet B');
     expect(session.app.windows()).toHaveLength(2);
+    await expect.poll(() => session.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map((w) => w.getTitle()).sort())).toEqual(['Projet A - WYON', 'Projet B - WYON']);
 
     // the first window kept its own project
     await first.getByTestId('nav-welcome').click();

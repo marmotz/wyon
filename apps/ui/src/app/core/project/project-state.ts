@@ -1,13 +1,17 @@
-import { Service, computed, inject, signal } from '@angular/core';
+import { Service, computed, effect, inject, signal } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import type { ConsistencyReport, CreateProjectInput, OpenedProject, OpenOutcome, OpenTarget, RecentProject } from '@wyon/core';
 import { WYON_API } from '../api/wyon-api';
 import { AppSettingsService } from '../settings/app-settings.service';
 import { Notifier } from '../util/notifier';
 
+const APP_NAME = 'WYON';
+
 /** The open project (at most one) and its consistency report (D55). */
 @Service()
 export class ProjectState {
   private readonly api = inject(WYON_API);
+  private readonly title = inject(Title);
   private readonly notifier = inject(Notifier);
   private readonly settings = inject(AppSettingsService);
 
@@ -21,6 +25,14 @@ export class ProjectState {
   readonly reportDismissed = signal(false);
   /** Bumped on every change that other screens may want to reload for. */
   readonly revision = signal(0);
+
+  constructor() {
+    // the window title follows the page title: it tells the windows of several projects apart
+    effect(() => {
+      const name = this.project()?.meta.title;
+      this.title.setTitle(name ? `${name} - ${APP_NAME}` : APP_NAME);
+    });
+  }
 
   readonly isOpen = computed(() => this.project() !== null);
   readonly problemCount = computed(() => this.report()?.problems.length ?? 0);
