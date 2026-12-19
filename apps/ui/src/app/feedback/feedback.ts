@@ -7,6 +7,7 @@ import { ProjectState } from '../core/project/project-state';
 import { Select, type SelectOption } from '../shared/ui/select';
 import { formatSavedAt } from '../versions/diff-rows';
 import { FeedbackStore } from './feedback-store';
+import { Button } from '../shared/ui/button';
 
 const KINDS: readonly ('change' | 'comment')[] = ['change', 'comment'];
 const STATUSES: readonly FeedbackStatus[] = ['open', 'accepted', 'refused', 'resolved'];
@@ -21,13 +22,13 @@ export const isChange = (kind: FeedbackKind): boolean => kind !== 'comment';
  */
 @Component({
   selector: 'wyon-feedback',
-  imports: [TranslocoPipe, RouterLink, Select],
+  imports: [Button, TranslocoPipe, RouterLink, Select],
   template: `
     <section class="page feedback" data-testid="feedback">
       <div class="row wrap">
         <h1 class="grow">{{ 'nav.feedback' | transloco }}</h1>
-        <button type="button" class="btn primary" [disabled]="store.busy()" (click)="store.importWord()" data-testid="import-word">{{ 'feedback.import' | transloco }}</button>
-        <a class="btn" routerLink="/export" data-testid="to-export">{{ 'nav.export' | transloco }}</a>
+        <button type="button" wyon-button variant="primary" [disabled]="store.busy()" (click)="store.importWord()" data-testid="import-word">{{ 'feedback.import' | transloco }}</button>
+        <a wyon-button routerLink="/export" data-testid="to-export">{{ 'nav.export' | transloco }}</a>
       </div>
       <p class="muted small">{{ 'feedback.hint' | transloco }}</p>
 
@@ -47,8 +48,8 @@ export const isChange = (kind: FeedbackKind): boolean => kind !== 'comment';
             @if (round.exportId && !round.snapshotUsed) {
               <span class="chip" data-testid="round-nosnapshot" [attr.title]="'feedback.no-snapshot-hint' | transloco">{{ 'feedback.no-snapshot' | transloco }}</span>
             }
-            <button type="button" class="btn ghost" (click)="store.setFilter({ roundId: store.filter().roundId === round.id ? null : round.id })" [attr.aria-pressed]="store.filter().roundId === round.id" data-testid="round-filter">{{ 'feedback.round-show' | transloco }}</button>
-            <button type="button" class="btn ghost danger" (click)="store.deleteRound(round.id)" data-testid="round-delete">{{ 'feedback.round-delete' | transloco }}</button>
+            <button type="button" wyon-button variant="ghost" (click)="store.setFilter({ roundId: store.filter().roundId === round.id ? null : round.id })" [attr.aria-pressed]="store.filter().roundId === round.id" data-testid="round-filter">{{ 'feedback.round-show' | transloco }}</button>
+            <button type="button" wyon-button variant="ghost-danger" (click)="store.deleteRound(round.id)" data-testid="round-delete">{{ 'feedback.round-delete' | transloco }}</button>
           </div>
           <ul class="plain" data-testid="authors">
             @for (author of round.authors; track author.name) {
@@ -106,7 +107,7 @@ export const isChange = (kind: FeedbackKind): boolean => kind !== 'comment';
           <ul class="plain list" data-testid="item-list">
             @for (item of store.items(); track item.id) {
               <li [class.selected]="item.id === store.selectedId()">
-                <button type="button" class="btn ghost left block" (click)="store.select(item.id)" [attr.aria-current]="item.id === store.selectedId()" data-testid="item" [attr.data-item]="item.id" [attr.data-status]="item.status">
+                <button type="button" wyon-button variant="ghost" left block (click)="store.select(item.id)" [attr.aria-current]="item.id === store.selectedId()" data-testid="item" [attr.data-item]="item.id" [attr.data-status]="item.status">
                   <span class="row wrap">
                     <span class="chip">{{ 'feedback.kind.' + item.kind | transloco }}</span>
                     <span class="chip" data-testid="item-status">{{ 'feedback.status.' + item.status | transloco }}</span>
@@ -130,8 +131,8 @@ export const isChange = (kind: FeedbackKind): boolean => kind !== 'comment';
               <article class="box" data-testid="detail" [attr.data-item]="item.id">
                 <div class="row wrap">
                   <h3 class="grow">{{ 'feedback.kind.' + item.kind | transloco }} - {{ item.person ?? item.author }}</h3>
-                  <button type="button" class="btn ghost" (click)="store.move(-1)" data-testid="item-previous">{{ 'feedback.previous' | transloco }}</button>
-                  <button type="button" class="btn ghost" (click)="store.move(1)" data-testid="item-next">{{ 'feedback.next' | transloco }}</button>
+                  <button type="button" wyon-button variant="ghost" (click)="store.move(-1)" data-testid="item-previous">{{ 'feedback.previous' | transloco }}</button>
+                  <button type="button" wyon-button variant="ghost" (click)="store.move(1)" data-testid="item-next">{{ 'feedback.next' | transloco }}</button>
                 </div>
                 @if (item.textId; as id) {
                   <p class="small">
@@ -172,7 +173,7 @@ export const isChange = (kind: FeedbackKind): boolean => kind !== 'comment';
                 @if (item.textId === null) {
                   <div class="row wrap" data-testid="attach">
                     <wyon-select [label]="'feedback.attach-to' | transloco" [options]="textOptions()" [value]="attachValue()" (picked)="attachTo.set($event)" testId="attach-text" />
-                    <button type="button" class="btn" (click)="store.attach(item.id, attachValue())" data-testid="attach-button">{{ 'feedback.attach' | transloco }}</button>
+                    <button type="button" wyon-button (click)="store.attach(item.id, attachValue())" data-testid="attach-button">{{ 'feedback.attach' | transloco }}</button>
                   </div>
                 }
 
@@ -182,23 +183,23 @@ export const isChange = (kind: FeedbackKind): boolean => kind !== 'comment';
                     <textarea rows="3" [value]="editText()" (input)="editText.set(value($event))" data-testid="modify-text"></textarea>
                   </label>
                   <div class="row">
-                    <button type="button" class="btn primary" [disabled]="store.busy()" (click)="takeEdited(item)" data-testid="modify-take">{{ 'feedback.modify-take' | transloco }}</button>
-                    <button type="button" class="btn ghost" (click)="editing.set(false)" data-testid="modify-cancel">{{ 'feedback.cancel' | transloco }}</button>
+                    <button type="button" wyon-button variant="primary" [disabled]="store.busy()" (click)="takeEdited(item)" data-testid="modify-take">{{ 'feedback.modify-take' | transloco }}</button>
+                    <button type="button" wyon-button variant="ghost" (click)="editing.set(false)" data-testid="modify-cancel">{{ 'feedback.cancel' | transloco }}</button>
                   </div>
                 }
 
                 <div class="row wrap" data-testid="actions">
                   @if (item.status === 'open') {
-                    <button type="button" class="btn primary" [disabled]="store.busy() || (isChange(item.kind) && item.textId === null)" (click)="store.accept(item.id)" data-testid="accept">{{ 'feedback.accept' | transloco }}</button>
+                    <button type="button" wyon-button variant="primary" [disabled]="store.busy() || (isChange(item.kind) && item.textId === null)" (click)="store.accept(item.id)" data-testid="accept">{{ 'feedback.accept' | transloco }}</button>
                     @if (isChange(item.kind)) {
-                      <button type="button" class="btn" [disabled]="item.textId === null" (click)="startEdit(item)" data-testid="modify">{{ 'feedback.modify' | transloco }}</button>
+                      <button type="button" wyon-button [disabled]="item.textId === null" (click)="startEdit(item)" data-testid="modify">{{ 'feedback.modify' | transloco }}</button>
                     }
-                    <button type="button" class="btn" (click)="store.refuse(item.id)" data-testid="refuse">{{ 'feedback.refuse' | transloco }}</button>
+                    <button type="button" wyon-button (click)="store.refuse(item.id)" data-testid="refuse">{{ 'feedback.refuse' | transloco }}</button>
                     @if (item.kind === 'comment') {
-                      <button type="button" class="btn" (click)="store.resolve(item.id)" data-testid="resolve">{{ 'feedback.resolve' | transloco }}</button>
+                      <button type="button" wyon-button (click)="store.resolve(item.id)" data-testid="resolve">{{ 'feedback.resolve' | transloco }}</button>
                     }
                   } @else {
-                    <button type="button" class="btn" (click)="store.reopen(item.id)" data-testid="reopen">{{ 'feedback.reopen' | transloco }}</button>
+                    <button type="button" wyon-button (click)="store.reopen(item.id)" data-testid="reopen">{{ 'feedback.reopen' | transloco }}</button>
                   }
                 </div>
 
@@ -206,7 +207,7 @@ export const isChange = (kind: FeedbackKind): boolean => kind !== 'comment';
                   <span>{{ 'feedback.reply' | transloco }}</span>
                   <textarea rows="2" [value]="replyText()" (input)="replyText.set(value($event))" data-testid="reply-text"></textarea>
                 </label>
-                <button type="button" class="btn" [disabled]="replyText().trim() === ''" (click)="sendReply(item)" data-testid="reply-send">{{ 'feedback.reply-send' | transloco }}</button>
+                <button type="button" wyon-button [disabled]="replyText().trim() === ''" (click)="sendReply(item)" data-testid="reply-send">{{ 'feedback.reply-send' | transloco }}</button>
               </article>
             } @else {
               <p class="muted">{{ 'feedback.select' | transloco }}</p>
@@ -227,7 +228,7 @@ export const isChange = (kind: FeedbackKind): boolean => kind !== 'comment';
                 <span class="chip">{{ s.targets.join(', ') }}</span>
               }
             </span>
-            <button type="button" class="btn ghost danger" (click)="store.deleteSnapshot(s.exportId)" data-testid="snapshot-delete">{{ 'feedback.snapshot-delete' | transloco }}</button>
+            <button type="button" wyon-button variant="ghost-danger" (click)="store.deleteSnapshot(s.exportId)" data-testid="snapshot-delete">{{ 'feedback.snapshot-delete' | transloco }}</button>
           </li>
         } @empty {
           <li class="muted" data-testid="snapshots-empty">{{ 'feedback.snapshots-empty' | transloco }}</li>

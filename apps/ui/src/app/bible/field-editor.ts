@@ -6,6 +6,7 @@ import { LanguageService } from '../core/i18n/i18n';
 import { DeleteButton } from '../shared/ui/delete-button';
 import { Select, type SelectOption } from '../shared/ui/select';
 import { datePlaceholder, formatDate, parseDate } from './date-format';
+import { Button } from '../shared/ui/button';
 
 interface Nickname {
   name: string;
@@ -32,7 +33,7 @@ const clean = <T extends object>(obj: T): T => Object.fromEntries(Object.entries
  */
 @Component({
   selector: 'wyon-field-editor',
-  imports: [TranslocoPipe, Select, DeleteButton],
+  imports: [Button, TranslocoPipe, Select, DeleteButton],
   template: `
     <div class="field-editor" [class.invalid]="problem()" [attr.data-testid]="'field-' + def().name">
       <label [for]="'f-' + def().name">{{ 'sheet.field.' + def().name | transloco }}</label>
@@ -78,12 +79,12 @@ const clean = <T extends object>(obj: T): T => Object.fromEntries(Object.entries
                   </div>
                 }
                 <div class="identity-actions">
-                  <button type="button" class="btn ghost" (click)="addNickname(i)" data-testid="nickname-add">{{ 'sheet.identity.add-nickname' | transloco }}</button>
+                  <button type="button" wyon-button variant="ghost" (click)="addNickname(i)" data-testid="nickname-add">{{ 'sheet.identity.add-nickname' | transloco }}</button>
                   <wyon-delete-button [label]="'sheet.identity.delete' | transloco" (pressed)="removeIdentity(i)" testId="identity-remove" />
                 </div>
               </fieldset>
             }
-            <button type="button" class="btn" (click)="addIdentity()" data-testid="identity-add">{{ 'sheet.identity.add' | transloco }}</button>
+            <button type="button" wyon-button (click)="addIdentity()" data-testid="identity-add">{{ 'sheet.identity.add' | transloco }}</button>
           </div>
         }
         @default {
@@ -92,7 +93,7 @@ const clean = <T extends object>(obj: T): T => Object.fromEntries(Object.entries
               @for (id of asList(); track id) {
                 <li class="chip">
                   {{ labelOf(id) }}
-                  <button type="button" class="btn ghost small" [attr.aria-label]="'sheet.remove-value' | transloco" (click)="removeId(id)" data-testid="multi-remove">&times;</button>
+                  <button type="button" wyon-button variant="ghost" class="small" [attr.aria-label]="'sheet.remove-value' | transloco" (click)="removeId(id)" data-testid="multi-remove">&times;</button>
                 </li>
               }
             </ul>

@@ -9,11 +9,12 @@ import { ColorSelect } from '../shared/ui/color-select';
 import { Select, type SelectOption } from '../shared/ui/select';
 import { AppSettingsService } from '../core/settings/app-settings.service';
 import { PALETTES, UiPrefs, type Palette, type Theme } from '../core/settings/ui-prefs';
+import { Button } from '../shared/ui/button';
 
 /** Application-wide settings (all projects); the project settings live on the project home. Sensible defaults everywhere (D9). */
 @Component({
   selector: 'wyon-settings',
-  imports: [TranslocoPipe, ColorSelect, Select],
+  imports: [Button, TranslocoPipe, ColorSelect, Select],
   template: `
     <section class="page" data-testid="settings">
       <h1>{{ 'nav.settings' | transloco }}</h1>
@@ -69,7 +70,7 @@ import { PALETTES, UiPrefs, type Palette, type Theme } from '../core/settings/ui
               </td>
               <td>
                 @if (registry.shortcutOverrides()[c.id] !== undefined) {
-                  <button type="button" class="btn ghost" (click)="resetShortcut(c.id)" [attr.data-testid]="'shortcut-reset-' + c.id">{{ 'settings.shortcut-reset' | transloco }}</button>
+                  <button type="button" wyon-button variant="ghost" (click)="resetShortcut(c.id)" [attr.data-testid]="'shortcut-reset-' + c.id">{{ 'settings.shortcut-reset' | transloco }}</button>
                 }
               </td>
             </tr>

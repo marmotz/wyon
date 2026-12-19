@@ -7,6 +7,7 @@ import { NarrativeStrip } from './narrative-strip';
 import { NodeDetails } from './node-details';
 import { PlanTree } from './plan-tree.component';
 import { StructureStore, type StructureView } from './structure-store';
+import { Button } from '../shared/ui/button';
 
 /**
  * Structure space (structure.md): the plan as a tree, the narrative strip and the chronological strip, the two
@@ -14,13 +15,13 @@ import { StructureStore, type StructureView } from './structure-store';
  */
 @Component({
   selector: 'wyon-structure',
-  imports: [TranslocoPipe, PlanTree, NarrativeStrip, ChronologyStrip, NodeDetails, ArcsPanel],
+  imports: [Button, TranslocoPipe, PlanTree, NarrativeStrip, ChronologyStrip, NodeDetails, ArcsPanel],
   template: `
     <section class="page structure" data-testid="structure">
       <div class="row wrap">
         <h1 class="grow">{{ 'nav.structure' | transloco }}</h1>
-        <button type="button" class="btn" (click)="store.createSection()" data-testid="new-section">{{ 'structure.new-section' | transloco }}</button>
-        <button type="button" class="btn primary" (click)="store.createText()" data-testid="new-text">{{ 'structure.new-text' | transloco }}</button>
+        <button type="button" wyon-button (click)="store.createSection()" data-testid="new-section">{{ 'structure.new-section' | transloco }}</button>
+        <button type="button" wyon-button variant="primary" (click)="store.createText()" data-testid="new-text">{{ 'structure.new-text' | transloco }}</button>
       </div>
 
       <div class="row wrap" role="tablist" [attr.aria-label]="'structure.views' | transloco">
@@ -28,7 +29,7 @@ import { StructureStore, type StructureView } from './structure-store';
           <button
             type="button"
             role="tab"
-            class="btn"
+            wyon-button
             [attr.aria-selected]="store.view() === view"
             (click)="store.view.set(view)"
             [attr.data-testid]="'view-' + view"

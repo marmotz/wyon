@@ -6,6 +6,7 @@ import { arcColor, arcLetter } from './arc-colors';
 import type { DropEdge, Located, MoveStep } from './plan-tree';
 import { StatusStore } from '../core/project/status-store';
 import { StructureStore } from './structure-store';
+import { Button } from '../shared/ui/button';
 
 /** Edge of a row a pointer is over: the top quarter is before, the bottom quarter after, the middle inside a section. */
 export function edgeAt(ratio: number, isSection: boolean): DropEdge {
@@ -20,7 +21,7 @@ export function edgeAt(ratio: number, isSection: boolean): DropEdge {
  */
 @Component({
   selector: 'wyon-plan-tree',
-  imports: [TranslocoPipe],
+  imports: [Button, TranslocoPipe],
   template: `
     <ul class="tree plain" role="tree" #tree [attr.aria-label]="'structure.tree' | transloco" (keydown)="onKey($event)" data-testid="tree">
       @for (row of store.rows(); track row.node.id) {
@@ -50,7 +51,7 @@ export function edgeAt(ratio: number, isSection: boolean): DropEdge {
           data-testid="tree-row"
         >
           @if (row.node.kind === 'section') {
-            <button type="button" class="btn ghost fold" tabindex="-1" [attr.aria-label]="'structure.fold' | transloco" (click)="fold($event, row.node.id)" data-testid="fold">
+            <button type="button" wyon-button variant="ghost" class="fold" tabindex="-1" [attr.aria-label]="'structure.fold' | transloco" (click)="fold($event, row.node.id)" data-testid="fold">
               {{ store.collapsed().has(row.node.id) ? '▸' : '▾' }}
             </button>
           } @else {
@@ -88,8 +89,8 @@ export function edgeAt(ratio: number, isSection: boolean): DropEdge {
             (dragend)="onDragEnd()"
             data-testid="unplaced-row"
           >
-            <button type="button" class="btn link grow left" (click)="store.select(text.id)">{{ text.title || ('structure.untitled' | transloco) }}</button>
-            <button type="button" class="btn ghost" (click)="store.move(text.id, { parentId: null })" data-testid="unplaced-place">{{ 'structure.place' | transloco }}</button>
+            <button type="button" wyon-button variant="link" left class="grow" (click)="store.select(text.id)">{{ text.title || ('structure.untitled' | transloco) }}</button>
+            <button type="button" wyon-button variant="ghost" (click)="store.move(text.id, { parentId: null })" data-testid="unplaced-place">{{ 'structure.place' | transloco }}</button>
           </li>
         }
       </ul>

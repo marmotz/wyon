@@ -6,6 +6,7 @@ import { WYON_API } from '../core/api/wyon-api';
 import { Notifier } from '../core/util/notifier';
 import { Select, type SelectOption } from '../shared/ui/select';
 import { buildDiffRows, formatSavedAt, type DiffRow } from './diff-rows';
+import { Button } from '../shared/ui/button';
 
 export type DiffMode = 'side' | 'inline';
 
@@ -26,7 +27,7 @@ function readMode(): DiffMode {
  */
 @Component({
   selector: 'wyon-versions',
-  imports: [TranslocoPipe, RouterLink, Select],
+  imports: [Button, TranslocoPipe, RouterLink, Select],
   template: `
     <section class="page versions" data-testid="versions">
       <div class="row wrap">
@@ -36,7 +37,7 @@ function readMode(): DiffMode {
           <wyon-select [label]="'versions.text' | transloco" [options]="textOptions()" emptyLabel="-" [value]="textId() ?? ''" (picked)="chooseText($event)" testId="version-text" />
         </div>
         @if (textId(); as id) {
-          <a class="btn" [routerLink]="['/writing', id]" data-testid="edit-current">{{ 'versions.edit-current' | transloco }}</a>
+          <a wyon-button [routerLink]="['/writing', id]" data-testid="edit-current">{{ 'versions.edit-current' | transloco }}</a>
         }
       </div>
 
@@ -52,7 +53,7 @@ function readMode(): DiffMode {
             <ul class="plain list" data-testid="version-list">
               @for (v of versions(); track v.id) {
                 <li [class.selected]="v.id === selected()">
-                  <button type="button" class="btn ghost left block" (click)="select(v.id)" [attr.aria-pressed]="v.id === selected()" data-testid="version">
+                  <button type="button" wyon-button variant="ghost" left block (click)="select(v.id)" [attr.aria-pressed]="v.id === selected()" data-testid="version">
                     <span>{{ date(v.savedAt) }}</span>
                     <span class="small"><span class="added" data-testid="version-added">+{{ v.added }}</span> <span class="removed" data-testid="version-removed">-{{ v.removed }}</span></span>
                   </button>
@@ -68,12 +69,12 @@ function readMode(): DiffMode {
             @if (comparison(); as c) {
               <div class="row wrap">
                 <div role="group" class="row" [attr.aria-label]="'versions.mode' | transloco">
-                  <button type="button" class="btn" [attr.aria-pressed]="mode() === 'side'" (click)="setMode('side')" data-testid="mode-side">{{ 'versions.mode-side' | transloco }}</button>
-                  <button type="button" class="btn" [attr.aria-pressed]="mode() === 'inline'" (click)="setMode('inline')" data-testid="mode-inline">{{ 'versions.mode-inline' | transloco }}</button>
+                  <button type="button" wyon-button [attr.aria-pressed]="mode() === 'side'" (click)="setMode('side')" data-testid="mode-side">{{ 'versions.mode-side' | transloco }}</button>
+                  <button type="button" wyon-button [attr.aria-pressed]="mode() === 'inline'" (click)="setMode('inline')" data-testid="mode-inline">{{ 'versions.mode-inline' | transloco }}</button>
                 </div>
                 <span class="grow"></span>
-                <button type="button" class="btn" [disabled]="chosen().size === 0 || busy()" (click)="takeChosen()" data-testid="take-selected">{{ 'versions.take-selected' | transloco: { count: chosen().size } }}</button>
-                <button type="button" class="btn primary" [disabled]="c.hunks.length === 0 || busy()" (click)="takeAll()" data-testid="take-all">{{ 'versions.take-all' | transloco }}</button>
+                <button type="button" wyon-button [disabled]="chosen().size === 0 || busy()" (click)="takeChosen()" data-testid="take-selected">{{ 'versions.take-selected' | transloco: { count: chosen().size } }}</button>
+                <button type="button" wyon-button variant="primary" [disabled]="c.hunks.length === 0 || busy()" (click)="takeAll()" data-testid="take-all">{{ 'versions.take-all' | transloco }}</button>
               </div>
 
               @if (c.hunks.length === 0) {
@@ -91,7 +92,7 @@ function readMode(): DiffMode {
                           <p class="ins" data-testid="hunk-previous">{{ row.previous }}</p>
                           <span class="diff-actions">
                             <input type="checkbox" [checked]="chosen().has(row.index)" (change)="toggle(row.index)" [attr.aria-label]="'versions.choose' | transloco" data-testid="hunk-choose" />
-                            <button type="button" class="btn" [disabled]="busy()" (click)="take([row.index])" data-testid="hunk-take">{{ 'versions.take' | transloco }}</button>
+                            <button type="button" wyon-button [disabled]="busy()" (click)="take([row.index])" data-testid="hunk-take">{{ 'versions.take' | transloco }}</button>
                           </span>
                           <p class="del" data-testid="hunk-current">{{ row.current }}</p>
                         </div>
@@ -112,7 +113,7 @@ function readMode(): DiffMode {
                           @if (row.previous) {
                             <ins class="ins" data-testid="hunk-previous">{{ row.previous }}</ins>
                           }
-                          <button type="button" class="btn" [disabled]="busy()" (click)="take([row.index])" data-testid="hunk-take">{{ 'versions.take' | transloco }}</button>
+                          <button type="button" wyon-button [disabled]="busy()" (click)="take([row.index])" data-testid="hunk-take">{{ 'versions.take' | transloco }}</button>
                         </p>
                       }
                     }

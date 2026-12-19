@@ -7,6 +7,7 @@ import { Notifier } from '../core/util/notifier';
 import { ColorSelect } from '../shared/ui/color-select';
 import { DeleteButton } from '../shared/ui/delete-button';
 import type { SelectOption } from '../shared/ui/select';
+import { Button } from '../shared/ui/button';
 
 interface StatusDraft {
   id: string;
@@ -19,7 +20,7 @@ interface StatusDraft {
 /** Progress statuses of the open project: id, name and colour, edited from the project home. */
 @Component({
   selector: 'wyon-status-editor',
-  imports: [TranslocoPipe, ColorSelect, DeleteButton],
+  imports: [Button, TranslocoPipe, ColorSelect, DeleteButton],
   template: `
     <div class="status-editor" data-testid="status-editor">
       <h3>{{ 'settings.statuses' | transloco }}</h3>
@@ -54,7 +55,7 @@ interface StatusDraft {
         }
       </ul>
       <div class="row">
-        <button type="button" class="btn" (click)="add()" data-testid="status-add">{{ 'settings.status-add' | transloco }}</button>
+        <button type="button" wyon-button (click)="add()" data-testid="status-add">{{ 'settings.status-add' | transloco }}</button>
       </div>
     </div>
   `,

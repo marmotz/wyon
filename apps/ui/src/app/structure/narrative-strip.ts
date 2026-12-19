@@ -5,6 +5,7 @@ import { arcSpan } from '@wyon/core';
 import { arcColor, arcLetter } from './arc-colors';
 import { sectionPaths } from './plan-tree';
 import { StructureStore } from './structure-store';
+import { Button } from '../shared/ui/button';
 
 /** One cell of an arc line: the arc is in this text, runs through it, or is not there. */
 export type ArcCell = 'on' | 'through' | 'off';
@@ -15,7 +16,7 @@ export type ArcCell = 'on' | 'through' | 'off';
  */
 @Component({
   selector: 'wyon-narrative-strip',
-  imports: [TranslocoPipe],
+  imports: [Button, TranslocoPipe],
   template: `
     <div class="strip-scroll" data-testid="narrative">
       <div class="strip" [style.grid-template-columns]="'9rem repeat(' + blocks().length + ', 9rem)'">
@@ -51,7 +52,7 @@ export type ArcCell = 'on' | 'through' | 'off';
         @for (arc of lanes(); track arc.name) {
           <button
             type="button"
-            class="lane-name btn ghost left"
+            wyon-button variant="ghost" left class="lane-name"
             [attr.aria-pressed]="store.focusedArc() === arc.name"
             (click)="store.focusedArc.set(store.focusedArc() === arc.name ? null : arc.name)"
             data-testid="lane-name"

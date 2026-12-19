@@ -51,6 +51,8 @@ describe('SheetEditor', () => {
     expect(del.getAttribute('aria-label')).toBe(`Delete the sheet "${sheet.title}"`);
     expect(del.title).toBe(`Delete the sheet "${sheet.title}"`);
     expect(del.classList.contains('danger-icon')).toBe(true);
+    expect(del.getAttribute('data-variant')).toBe('ghost-danger');
+    expect(del.hasAttribute('data-icon')).toBe(true);
     expect(byTestId(el, 'to-map').compareDocumentPosition(del) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const popover = el.querySelector<HTMLElement>('.delete-popover')!;
     expect(popover.getAttribute('popover')).toBe('auto');

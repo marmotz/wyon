@@ -9,6 +9,7 @@ import { NAV_ICONS } from './nav-icons';
 import { SPACES, type SpaceDefinition } from '../spaces';
 import { CaptureService } from './capture/capture.service';
 import { PaletteService } from './palette/palette.service';
+import { Button } from '../shared/ui/button';
 
 interface NavItem {
   readonly space: SpaceDefinition;
@@ -18,7 +19,7 @@ interface NavItem {
 /** Left bar of the spaces (screens.md): a space, then always-visible capture and palette buttons. */
 @Component({
   selector: 'wyon-nav',
-  imports: [RouterLink, RouterLinkActive, TranslocoPipe, NgTemplateOutlet],
+  imports: [Button, RouterLink, RouterLinkActive, TranslocoPipe, NgTemplateOutlet],
   template: `
     <nav class="nav" [class.collapsed]="prefs.prefs().navCollapsed" [attr.aria-label]="'nav.label' | transloco" data-testid="nav">
       <div class="nav-head">
@@ -43,10 +44,10 @@ interface NavItem {
         </div>
       }
       <div class="nav-actions">
-        <button type="button" class="btn" [disabled]="!project.isOpen()" (click)="capture.open()" data-testid="capture-button">
+        <button type="button" wyon-button [disabled]="!project.isOpen()" (click)="capture.open()" data-testid="capture-button">
           {{ 'cmd.capture.open' | transloco }} <kbd>{{ shortcut('capture.open') }}</kbd>
         </button>
-        <button type="button" class="btn" (click)="palette.open()" data-testid="palette-button">
+        <button type="button" wyon-button (click)="palette.open()" data-testid="palette-button">
           {{ 'cmd.palette.open' | transloco }} <kbd>{{ shortcut('palette.open') }}</kbd>
         </button>
       </div>

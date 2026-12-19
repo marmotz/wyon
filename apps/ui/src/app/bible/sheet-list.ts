@@ -13,6 +13,7 @@ import { MultiSelect, type MultiSelectOption } from '../shared/ui/multi-select';
 import { TypeSelect } from '../shared/ui/type-select';
 import { SHEET_TYPE_ICONS } from './sheet-type-icons';
 import { fold } from '../shell/palette/command-palette';
+import { Button } from '../shared/ui/button';
 
 interface ActiveFilter {
   kind: 'type' | 'status' | 'tag' | 'text';
@@ -29,19 +30,19 @@ const TEXT_ICON = 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4';
 /** Bible: every sheet, filtered by type, text, status and tag. Opening a row goes to its editor. */
 @Component({
   selector: 'wyon-sheet-list',
-  imports: [RouterLink, RouterLinkActive, TranslocoPipe, MultiSelect, SheetIdentity, TypeSelect],
+  imports: [Button, RouterLink, RouterLinkActive, TranslocoPipe, MultiSelect, SheetIdentity, TypeSelect],
   template: `
     <section class="sheet-list" data-testid="sheet-list">
       <div class="list-head">
         <h1 class="grow">{{ 'nav.bible' | transloco }}</h1>
-        <button type="button" class="btn primary small-btn" (click)="creating.set(!creating())" data-testid="new-sheet">+ {{ 'cmd.sheet.new' | transloco }}</button>
+        <button type="button" wyon-button variant="primary" size="sm" (click)="creating.set(!creating())" data-testid="new-sheet">+ {{ 'cmd.sheet.new' | transloco }}</button>
       </div>
 
       @if (creating()) {
         <form class="create-form" (submit)="create($event)" data-testid="create-form">
           <wyon-type-select [types]="types" [label]="'sheet.type-label' | transloco" testId="create-type" [(value)]="newType" />
           <input type="text" [attr.aria-label]="'sheet.title' | transloco" [placeholder]="'sheet.title' | transloco" [value]="newTitle()" (input)="newTitle.set(text($event))" data-testid="create-title" />
-          <button type="submit" class="btn primary" data-testid="create-submit">{{ 'sheet.create' | transloco }}</button>
+          <button type="submit" wyon-button variant="primary" data-testid="create-submit">{{ 'sheet.create' | transloco }}</button>
         </form>
       }
 
@@ -69,7 +70,7 @@ const TEXT_ICON = 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4';
             </button>
           }
           @if (activeFilters().length > 0) {
-            <button type="button" class="btn ghost small-btn" (click)="reset()" data-testid="filter-reset">{{ 'bible.reset' | transloco }}</button>
+            <button type="button" wyon-button variant="ghost" size="sm" (click)="reset()" data-testid="filter-reset">{{ 'bible.reset' | transloco }}</button>
           }
         </div>
       </div>
@@ -80,7 +81,7 @@ const TEXT_ICON = 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4';
             <p class="muted small list-count" data-testid="sheet-count">{{ 'bible.count' | transloco: { count: filtered().length } }}</p>
           }
           @if (groups().length > 0) {
-            <button type="button" class="btn ghost small-btn toggle-all" (click)="toggleAll()" data-testid="toggle-all-groups">
+            <button type="button" wyon-button variant="ghost" size="sm" class="toggle-all" (click)="toggleAll()" data-testid="toggle-all-groups">
               @if (anyExpanded()) {
                 <svg viewBox="0 0 24 24" aria-hidden="true" data-testid="icon-collapse-all"><path d="M7 4l5 5 5-5M7 20l5-5 5 5" /></svg>
               } @else {
@@ -95,7 +96,7 @@ const TEXT_ICON = 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4';
       <div class="list-scroll" data-testid="sheet-rows">
         @for (group of groups(); track group.type) {
           <h2 class="group-title">
-            <button type="button" class="group-toggle" [attr.aria-expanded]="!isCollapsed(group.type)" [attr.aria-controls]="'group-' + group.type" (click)="collapsedTypes.toggle(group.type)" [attr.data-testid]="'group-toggle-' + group.type">
+            <button type="button" wyon-button variant="ghost" class="group-toggle" [attr.aria-expanded]="!isCollapsed(group.type)" [attr.aria-controls]="'group-' + group.type" (click)="collapsedTypes.toggle(group.type)" [attr.data-testid]="'group-toggle-' + group.type">
               <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
               <span>{{ 'sheet.type.' + group.type | transloco }}</span>
               <span>{{ group.sheets.length }}</span>

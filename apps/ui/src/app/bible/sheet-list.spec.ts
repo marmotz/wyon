@@ -191,6 +191,7 @@ describe('SheetList', () => {
   it('collapses a type group, hides its rows and keeps the state across renders', async () => {
     const { fixture, el } = await render();
     const toggle = byTestId(el, 'group-toggle-character');
+    expect(toggle.hasAttribute('wyon-button')).toBe(true);
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     toggle.click();
     await fixture.whenStable();

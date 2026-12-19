@@ -5,11 +5,12 @@ import { DeleteButton } from '../shared/ui/delete-button';
 import { Select, type SelectOption } from '../shared/ui/select';
 import { SheetPanelService } from '../shell/panel/sheet-panel.service';
 import { BibleStore } from './bible-store';
+import { Button } from '../shared/ui/button';
 
 /** Links of one sheet: create (written on both sides, T16), name, remove, follow. */
 @Component({
   selector: 'wyon-links-editor',
-  imports: [RouterLink, TranslocoPipe, Select, DeleteButton],
+  imports: [Button, RouterLink, TranslocoPipe, Select, DeleteButton],
   template: `
     <section class="links-editor" [attr.aria-label]="'sheet.links' | transloco" data-testid="links-editor">
       <h2>{{ 'sheet.links' | transloco }}</h2>
@@ -18,7 +19,7 @@ import { BibleStore } from './bible-store';
           <li class="row wrap link-row deletable" data-testid="link-row">
             <button
               type="button"
-              class="btn ghost icon-btn"
+              wyon-button icon variant="ghost"
               [title]="'sheet.link-open-panel' | transloco"
               [attr.aria-label]="'sheet.link-open-panel' | transloco"
               (click)="panel.open(link.to)"
@@ -44,7 +45,7 @@ import { BibleStore } from './bible-store';
       <div class="row wrap link-add">
         <wyon-select [label]="'sheet.link-add' | transloco" [options]="candidateOptions()" [value]="target()" [placeholder]="'sheet.link-add' | transloco" (picked)="target.set($event)" testId="link-target" />
         <input type="text" [attr.aria-label]="'sheet.link-label' | transloco" [placeholder]="'sheet.link-label' | transloco" [value]="newLabel()" (input)="newLabel.set(value($event))" data-testid="link-new-label" />
-        <button type="button" class="btn" [disabled]="target() === ''" (click)="add()" data-testid="link-add">{{ 'sheet.link-create' | transloco }}</button>
+        <button type="button" wyon-button [disabled]="target() === ''" (click)="add()" data-testid="link-add">{{ 'sheet.link-create' | transloco }}</button>
       </div>
     </section>
   `,

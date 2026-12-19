@@ -20,6 +20,7 @@ import { EDITOR_FONTS, EDITOR_THEMES, EDITOR_WIDTHS, EditorPrefs, LINE_RANGE, SI
 import { sheetIdOfHref } from './format/editor-factory';
 import type { NoteKind } from './format/note-syntax';
 import { WritingService } from './writing.service';
+import { Button } from '../shared/ui/button';
 
 const SAVE_DELAY_MS = 800;
 const CARD_GAP = 76;
@@ -31,7 +32,7 @@ const CARD_GAP = 76;
  */
 @Component({
   selector: 'wyon-writing',
-  imports: [TiptapEditorDirective, TranslocoPipe, Select, TypeSelect],
+  imports: [Button, TiptapEditorDirective, TranslocoPipe, Select, TypeSelect],
   host: { '(window:resize)': 'layoutMargin()', '(window:click)': 'menu.set(null)' },
   template: `
     <section
@@ -50,21 +51,21 @@ const CARD_GAP = 76;
             <button
               type="button"
               role="tab"
-              class="btn ghost tab-label"
+              wyon-button variant="ghost" class="tab-label"
               [attr.aria-selected]="tab.id === writing.activeId()"
               (click)="writing.activate(tab.id)"
               data-testid="tab"
             >{{ tab.title || ('writing.untitled' | transloco) }}</button>
             <button
               type="button"
-              class="btn ghost tab-close"
+              wyon-button variant="ghost" class="tab-close"
               [attr.aria-label]="'writing.tab-close' | transloco: { title: tab.title || ('writing.untitled' | transloco) }"
               (click)="writing.close(tab.id)"
               data-testid="tab-close"
             >&times;</button>
           </span>
         }
-        <button type="button" class="btn ghost" (click)="writing.newText()" data-testid="new-text">+ {{ 'writing.new-text' | transloco }}</button>
+        <button type="button" wyon-button variant="ghost" (click)="writing.newText()" data-testid="new-text">+ {{ 'writing.new-text' | transloco }}</button>
       </div>
 
       @if (writing.activeId(); as activeId) {
@@ -82,10 +83,10 @@ const CARD_GAP = 76;
           />
           <span class="muted" role="status" data-testid="word-count">{{ 'writing.words' | transloco: { count: controller.words() } }}</span>
           <span class="muted small" role="status" data-testid="save-state">{{ 'writing.save.' + writing.saveState() | transloco }}</span>
-          <button type="button" class="btn ghost" [attr.aria-pressed]="prefs.prefs().assistOpen" (click)="prefs.set({ assistOpen: !prefs.prefs().assistOpen })" data-testid="assist-toggle">
+          <button type="button" wyon-button variant="ghost" [attr.aria-pressed]="prefs.prefs().assistOpen" (click)="prefs.set({ assistOpen: !prefs.prefs().assistOpen })" data-testid="assist-toggle">
             {{ 'writing.assist.title' | transloco }}
           </button>
-          <button type="button" class="btn ghost" [attr.aria-pressed]="appearanceOpen()" (click)="appearanceOpen.set(!appearanceOpen())" data-testid="appearance-toggle">
+          <button type="button" wyon-button variant="ghost" [attr.aria-pressed]="appearanceOpen()" (click)="appearanceOpen.set(!appearanceOpen())" data-testid="appearance-toggle">
             {{ 'writing.appearance.title' | transloco }}
           </button>
         </div>
@@ -141,7 +142,7 @@ const CARD_GAP = 76;
                   data-testid="margin-item"
                 >
                   <div class="row">
-                    <button type="button" class="btn link" (click)="controller.reveal(item)" [attr.aria-label]="'writing.note.go' | transloco" data-testid="margin-go">
+                    <button type="button" wyon-button variant="link" (click)="controller.reveal(item)" [attr.aria-label]="'writing.note.go' | transloco" data-testid="margin-go">
                       <span class="note-icon" aria-hidden="true"></span> {{ 'writing.note.' + item.kind | transloco }} {{ item.n }}
                     </button>
                     <span class="grow"></span>
@@ -152,11 +153,11 @@ const CARD_GAP = 76;
                       </label>
                     }
                     @if (item.kind === 'footnote' || item.kind === 'author') {
-                      <button type="button" class="btn ghost small" (click)="convert(item)" data-testid="margin-convert">
+                      <button type="button" wyon-button variant="ghost" class="small" (click)="convert(item)" data-testid="margin-convert">
                         {{ (item.kind === 'footnote' ? 'writing.note.to-author' : 'writing.note.to-footnote') | transloco }}
                       </button>
                     }
-                    <button type="button" class="btn ghost small" (click)="removeItem(item)" [attr.aria-label]="'writing.note.remove' | transloco" data-testid="margin-remove">&times;</button>
+                    <button type="button" wyon-button variant="ghost" class="small" (click)="removeItem(item)" [attr.aria-label]="'writing.note.remove' | transloco" data-testid="margin-remove">&times;</button>
                   </div>
                   <input
                     type="text"
@@ -188,7 +189,7 @@ const CARD_GAP = 76;
               <ul class="plain" data-testid="repetitions">
                 @for (rep of repetitions(); track rep.key) {
                   <li>
-                    <button type="button" class="btn link" (click)="goToRepetition(rep.key)" data-testid="repetition">
+                    <button type="button" wyon-button variant="link" (click)="goToRepetition(rep.key)" data-testid="repetition">
                       {{ rep.key }} <span class="muted small">{{ 'writing.assist.times' | transloco: { count: rep.occurrences.length } }}</span>
                     </button>
                   </li>
@@ -208,7 +209,7 @@ const CARD_GAP = 76;
                   <li class="box tip" data-testid="tip">
                     <strong>{{ 'tip.' + tip.id + '.title' | transloco }}</strong>
                     <p class="small">{{ 'tip.' + tip.id + '.body' | transloco }}</p>
-                    <button type="button" class="btn ghost small" (click)="dismissTip(tip.id)" data-testid="tip-dismiss">{{ 'writing.assist.dismiss' | transloco }}</button>
+                    <button type="button" wyon-button variant="ghost" class="small" (click)="dismissTip(tip.id)" data-testid="tip-dismiss">{{ 'writing.assist.dismiss' | transloco }}</button>
                   </li>
                 } @empty {
                   <li class="muted small" data-testid="tips-empty">{{ 'writing.assist.no-tip' | transloco }}</li>
@@ -223,12 +224,12 @@ const CARD_GAP = 76;
         <div class="page" data-testid="writing-empty">
           <h1>{{ 'nav.writing' | transloco }}</h1>
           <p class="muted">{{ 'writing.empty' | transloco }}</p>
-          <button type="button" class="btn primary" (click)="writing.newText()" data-testid="empty-new">{{ 'writing.new-text' | transloco }}</button>
+          <button type="button" wyon-button variant="primary" (click)="writing.newText()" data-testid="empty-new">{{ 'writing.new-text' | transloco }}</button>
           <h2>{{ 'writing.choose' | transloco }}</h2>
           <ul class="plain list" data-testid="text-choices">
             @for (text of texts(); track text.id) {
               <li>
-                <button type="button" class="btn link" (click)="writing.open(text.id, text.title)" data-testid="text-choice">{{ text.title || ('writing.untitled' | transloco) }}</button>
+                <button type="button" wyon-button variant="link" (click)="writing.open(text.id, text.title)" data-testid="text-choice">{{ text.title || ('writing.untitled' | transloco) }}</button>
               </li>
             }
           </ul>
@@ -238,7 +239,7 @@ const CARD_GAP = 76;
       @if (menu(); as m) {
         <div class="context-menu box" role="menu" [style.left.px]="m.x" [style.top.px]="m.y" data-testid="context-menu">
           @for (entry of menuEntries; track entry.id) {
-            <button type="button" role="menuitem" class="btn ghost left block" (click)="runCommand(entry.id)" data-testid="menu-entry">{{ entry.labelKey | transloco }}</button>
+            <button type="button" role="menuitem" wyon-button variant="ghost" left block (click)="runCommand(entry.id)" data-testid="menu-entry">{{ entry.labelKey | transloco }}</button>
           }
         </div>
       }
@@ -270,9 +271,9 @@ const CARD_GAP = 76;
               }
             </ul>
             <div class="row">
-              <button type="button" class="btn" (click)="openCreate()" data-testid="link-create">{{ 'writing.sheet.create-title' | transloco }}</button>
+              <button type="button" wyon-button (click)="openCreate()" data-testid="link-create">{{ 'writing.sheet.create-title' | transloco }}</button>
               <span class="grow"></span>
-              <button type="button" class="btn ghost" (click)="closeDialog()">{{ 'common.cancel' | transloco }}</button>
+              <button type="button" wyon-button variant="ghost" (click)="closeDialog()">{{ 'common.cancel' | transloco }}</button>
             </div>
           </div>
         </div>
@@ -287,8 +288,8 @@ const CARD_GAP = 76;
               <input type="text" class="grow" [attr.aria-label]="'sheet.title' | transloco" [value]="newTitle()" (input)="newTitle.set(text($event))" data-testid="new-sheet-title" />
             </div>
             <div class="row">
-              <button type="submit" class="btn primary" data-testid="new-sheet-submit">{{ 'sheet.create' | transloco }}</button>
-              <button type="button" class="btn ghost" (click)="closeDialog()">{{ 'common.cancel' | transloco }}</button>
+              <button type="submit" wyon-button variant="primary" data-testid="new-sheet-submit">{{ 'sheet.create' | transloco }}</button>
+              <button type="button" wyon-button variant="ghost" (click)="closeDialog()">{{ 'common.cancel' | transloco }}</button>
             </div>
           </form>
         </div>

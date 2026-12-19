@@ -3,6 +3,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { Notifier } from '../core/util/notifier';
 import { arcColor, arcLetter } from './arc-colors';
 import { StructureStore } from './structure-store';
+import { Button } from '../shared/ui/button';
 
 /**
  * Narrative arcs and parallel plots (structure.md): list, rename, delete, and a new arc for the selected text.
@@ -10,7 +11,7 @@ import { StructureStore } from './structure-store';
  */
 @Component({
   selector: 'wyon-arcs-panel',
-  imports: [TranslocoPipe],
+  imports: [Button, TranslocoPipe],
   template: `
     <section class="box arcs" [attr.aria-label]="'structure.arcs' | transloco" data-testid="arcs">
       <h2>{{ 'structure.arcs' | transloco }}</h2>
@@ -19,7 +20,7 @@ import { StructureStore } from './structure-store';
           <li class="row wrap" data-testid="arc">
             <button
               type="button"
-              class="btn ghost grow left"
+              wyon-button variant="ghost" left class="grow"
               [attr.aria-pressed]="store.focusedArc() === arc.name"
               (click)="store.focusedArc.set(store.focusedArc() === arc.name ? null : arc.name)"
               data-testid="arc-focus"
@@ -39,9 +40,9 @@ import { StructureStore } from './structure-store';
                 data-testid="arc-rename-input"
               />
             } @else {
-              <button type="button" class="btn ghost small" (click)="renaming.set(arc.name)" data-testid="arc-rename">{{ 'structure.arc.rename' | transloco }}</button>
+              <button type="button" wyon-button variant="ghost" class="small" (click)="renaming.set(arc.name)" data-testid="arc-rename">{{ 'structure.arc.rename' | transloco }}</button>
             }
-            <button type="button" class="btn ghost small" (click)="store.deleteArc(arc.name)" data-testid="arc-delete">{{ 'structure.arc.delete' | transloco }}</button>
+            <button type="button" wyon-button variant="ghost" class="small" (click)="store.deleteArc(arc.name)" data-testid="arc-delete">{{ 'structure.arc.delete' | transloco }}</button>
           </li>
         } @empty {
           <li class="muted small" data-testid="arcs-empty">{{ 'structure.arc.none' | transloco }}</li>
@@ -49,7 +50,7 @@ import { StructureStore } from './structure-store';
       </ul>
       <form class="row" (submit)="create($event)">
         <input type="text" [attr.aria-label]="'structure.arc.new' | transloco" [placeholder]="'structure.arc.new' | transloco" [value]="name()" (input)="name.set(val($event))" data-testid="arc-new-name" />
-        <button type="submit" class="btn" data-testid="arc-new">{{ 'structure.arc.create' | transloco }}</button>
+        <button type="submit" wyon-button data-testid="arc-new">{{ 'structure.arc.create' | transloco }}</button>
       </form>
     </section>
   `,

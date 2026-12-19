@@ -4,11 +4,12 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { StatusSelect } from '../shared/ui/status-select';
 import { StructureStore } from './structure-store';
 import { arcColor, arcLetter } from './arc-colors';
+import { Button } from '../shared/ui/button';
 
 /** Details of the selected section or text: name, label, summary, notes (structure.md), status, date and arcs. */
 @Component({
   selector: 'wyon-node-details',
-  imports: [TranslocoPipe, StatusSelect],
+  imports: [Button, TranslocoPipe, StatusSelect],
   template: `
     <section class="box node-details" [attr.aria-label]="'structure.details' | transloco" data-testid="node-details">
       @if (section(); as s) {
@@ -29,7 +30,7 @@ import { arcColor, arcLetter } from './arc-colors';
           <label for="nd-notes">{{ 'structure.notes' | transloco }}</label>
           <textarea id="nd-notes" rows="3" [value]="s.notes ?? ''" (change)="store.patchSection(s.id, { notes: nul($event) })" data-testid="detail-notes"></textarea>
         </div>
-        <button type="button" class="btn danger" (click)="store.removeSection(s.id)" data-testid="remove-section">{{ 'structure.remove-section' | transloco }}</button>
+        <button type="button" wyon-button variant="danger" (click)="store.removeSection(s.id)" data-testid="remove-section">{{ 'structure.remove-section' | transloco }}</button>
       } @else if (text(); as t) {
         <h2>{{ 'structure.text' | transloco }}</h2>
         <div class="field">
@@ -59,7 +60,7 @@ import { arcColor, arcLetter } from './arc-colors';
           @for (name of textArcs(); track name) {
             <span class="chip" [style.border-left]="'0.4rem solid ' + colorOf(name)">
               {{ name }}
-              <button type="button" class="btn link" (click)="store.removeFromArc(t.id, name)" [attr.aria-label]="'structure.arc.leave' | transloco: { name }" data-testid="arc-leave">&times;</button>
+              <button type="button" wyon-button variant="link" (click)="store.removeFromArc(t.id, name)" [attr.aria-label]="'structure.arc.leave' | transloco: { name }" data-testid="arc-leave">&times;</button>
             </span>
           } @empty {
             <span class="muted small">{{ 'structure.arc.none-for-text' | transloco }}</span>
@@ -72,14 +73,14 @@ import { arcColor, arcLetter } from './arc-colors';
               <option [value]="a.name"></option>
             }
           </datalist>
-          <button type="submit" class="btn" data-testid="arc-join">{{ 'structure.arc.join' | transloco }}</button>
+          <button type="submit" wyon-button data-testid="arc-join">{{ 'structure.arc.join' | transloco }}</button>
         </form>
         <div class="row wrap">
-          <button type="button" class="btn primary" (click)="write(t.id)" data-testid="write-text">{{ 'structure.write' | transloco }}</button>
+          <button type="button" wyon-button variant="primary" (click)="write(t.id)" data-testid="write-text">{{ 'structure.write' | transloco }}</button>
           @if (placed()) {
-            <button type="button" class="btn" (click)="store.detachText(t.id)" data-testid="detach-text">{{ 'structure.detach' | transloco }}</button>
+            <button type="button" wyon-button (click)="store.detachText(t.id)" data-testid="detach-text">{{ 'structure.detach' | transloco }}</button>
           } @else {
-            <button type="button" class="btn" (click)="store.move(t.id, { parentId: null })" data-testid="place-text">{{ 'structure.place' | transloco }}</button>
+            <button type="button" wyon-button (click)="store.move(t.id, { parentId: null })" data-testid="place-text">{{ 'structure.place' | transloco }}</button>
           }
         </div>
       } @else {

@@ -5,11 +5,12 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { LanguageService } from '../core/i18n/i18n';
 import { ProjectState } from '../core/project/project-state';
 import { Select, type SelectOption } from '../shared/ui/select';
+import { Button } from '../shared/ui/button';
 
 /** Start screen (D61): open, create, recent projects. Nothing here is mandatory. */
 @Component({
   selector: 'wyon-welcome',
-  imports: [TranslocoPipe, DatePipe, Select],
+  imports: [Button, TranslocoPipe, DatePipe, Select],
   template: `
     <section class="page" data-testid="welcome">
       <h1>{{ 'welcome.title' | transloco }}</h1>
@@ -21,7 +22,7 @@ import { Select, type SelectOption } from '../shared/ui/select';
       <div class="grid2">
         <div class="box">
           <h2>{{ 'welcome.open' | transloco }}</h2>
-          <button type="button" class="btn primary" [disabled]="project.busy()" (click)="open()" data-testid="open-project">
+          <button type="button" wyon-button variant="primary" [disabled]="project.busy()" (click)="open()" data-testid="open-project">
             {{ 'welcome.open-button' | transloco }}
           </button>
           @if (project.recent().length) {
@@ -29,7 +30,7 @@ import { Select, type SelectOption } from '../shared/ui/select';
             <ul class="plain list" data-testid="recent-list">
               @for (r of project.recent(); track r.folder) {
                 <li class="row wrap">
-                  <button type="button" class="btn link" (click)="openRecent(r.folder)" data-testid="recent-item">
+                  <button type="button" wyon-button variant="link" (click)="openRecent(r.folder)" data-testid="recent-item">
                     {{ r.title || r.folder }}
                   </button>
                   <span class="muted small">{{ r.folder }}</span>
@@ -54,7 +55,7 @@ import { Select, type SelectOption } from '../shared/ui/select';
             <span>{{ 'welcome.work-language' | transloco }}</span>
             <wyon-select [label]="'welcome.work-language' | transloco" [options]="languageOptions()" [value]="language()" [block]="true" (valueChange)="language.set($event)" testId="new-language" />
           </div>
-          <button type="submit" class="btn primary" [disabled]="project.busy() || title().trim() === ''" data-testid="create-project">
+          <button type="submit" wyon-button variant="primary" [disabled]="project.busy() || title().trim() === ''" data-testid="create-project">
             {{ 'welcome.create-button' | transloco }}
           </button>
         </form>

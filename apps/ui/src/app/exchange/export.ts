@@ -6,6 +6,7 @@ import { FOOTNOTE_PLACEMENTS, type FootnotePlacement, type PlanViewNode } from '
 import { Select, type SelectOption } from '../shared/ui/select';
 import { checkState, type CheckState } from './export-selection';
 import { EXPORT_FORMATS, ExportStore, PAGE_MARGINS, PAGE_SIZES } from './export-store';
+import { Button } from '../shared/ui/button';
 
 interface Row {
   readonly node: PlanViewNode;
@@ -20,7 +21,7 @@ interface Row {
  */
 @Component({
   selector: 'wyon-export',
-  imports: [TranslocoPipe, RouterLink, Select],
+  imports: [Button, TranslocoPipe, RouterLink, Select],
   template: `
     <section class="page export" data-testid="export">
       <h1>{{ 'nav.export' | transloco }}</h1>
@@ -29,7 +30,7 @@ interface Row {
       <h2>{{ 'export.format' | transloco }}</h2>
       <div class="row wrap" role="radiogroup" [attr.aria-label]="'export.format' | transloco">
         @for (f of formats; track f) {
-          <button type="button" role="radio" class="btn" [attr.aria-checked]="store.format() === f" [attr.aria-pressed]="store.format() === f" (click)="store.format.set(f)" [attr.data-testid]="'format-' + f">
+          <button type="button" role="radio" wyon-button [attr.aria-checked]="store.format() === f" [attr.aria-pressed]="store.format() === f" (click)="store.format.set(f)" [attr.data-testid]="'format-' + f">
             {{ 'export.format.' + f | transloco }}
           </button>
         }
@@ -37,8 +38,8 @@ interface Row {
 
       <h2>{{ 'export.selection' | transloco }}</h2>
       <div class="row wrap">
-        <button type="button" class="btn ghost" (click)="store.selectAll(true)" data-testid="select-all">{{ 'export.select-all' | transloco }}</button>
-        <button type="button" class="btn ghost" (click)="store.selectAll(false)" data-testid="select-none">{{ 'export.select-none' | transloco }}</button>
+        <button type="button" wyon-button variant="ghost" (click)="store.selectAll(true)" data-testid="select-all">{{ 'export.select-all' | transloco }}</button>
+        <button type="button" wyon-button variant="ghost" (click)="store.selectAll(false)" data-testid="select-none">{{ 'export.select-none' | transloco }}</button>
         <span class="muted small" data-testid="selection-count">{{ 'export.selection-count' | transloco: { checked: store.checkedCount(), total: store.textCount() } }}</span>
       </div>
       <ul class="plain" data-testid="selection-tree">
@@ -74,11 +75,11 @@ interface Row {
         </ul>
         <div class="row">
           <input type="text" #other [placeholder]="'export.recipient-add' | transloco" (keydown.enter)="addRecipient(other)" data-testid="recipient-input" />
-          <button type="button" class="btn" (click)="addRecipient(other)" data-testid="recipient-add">{{ 'export.add' | transloco }}</button>
+          <button type="button" wyon-button (click)="addRecipient(other)" data-testid="recipient-add">{{ 'export.add' | transloco }}</button>
         </div>
         <ul class="plain row wrap" data-testid="recipients-chosen">
           @for (name of extraTargets(); track name) {
-            <li class="chip">{{ name }} <button type="button" class="btn link" (click)="store.toggleTarget(name)" [attr.aria-label]="'sheet.link-remove' | transloco">x</button></li>
+            <li class="chip">{{ name }} <button type="button" wyon-button variant="link" (click)="store.toggleTarget(name)" [attr.aria-label]="'sheet.link-remove' | transloco">x</button></li>
           }
         </ul>
       }
@@ -98,9 +99,9 @@ interface Row {
       }
 
       <div class="row wrap action">
-        <button type="button" class="btn primary" [disabled]="!store.canExport()" (click)="store.run()" data-testid="export-run">{{ 'export.run' | transloco }}</button>
-        <a class="btn" routerLink="/typography" data-testid="to-typography">{{ 'nav.typography' | transloco }}</a>
-        <a class="btn" routerLink="/feedback" data-testid="to-feedback">{{ 'nav.feedback' | transloco }}</a>
+        <button type="button" wyon-button variant="primary" [disabled]="!store.canExport()" (click)="store.run()" data-testid="export-run">{{ 'export.run' | transloco }}</button>
+        <a wyon-button routerLink="/typography" data-testid="to-typography">{{ 'nav.typography' | transloco }}</a>
+        <a wyon-button routerLink="/feedback" data-testid="to-feedback">{{ 'nav.feedback' | transloco }}</a>
       </div>
 
       @if (store.result(); as r) {

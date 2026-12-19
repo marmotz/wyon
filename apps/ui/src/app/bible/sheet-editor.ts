@@ -32,6 +32,7 @@ import { cleanFieldValue, sameValue } from './field-format';
 import { LinksEditor } from './links-editor';
 import { SheetAvatar } from './sheet-avatar';
 import { TagsInput } from './tags-input';
+import { Button } from '../shared/ui/button';
 
 /**
  * Form of one sheet: common fields, the fields suggested by its type (all optional, D10), appearances and
@@ -44,7 +45,7 @@ const AVATAR_DEFAULT = 'default';
 
 @Component({
   selector: 'wyon-sheet-editor',
-  imports: [RouterLink, TranslocoPipe, FieldEditor, LinksEditor, SheetAvatar, TagsInput, StatusSelect, ColorSelect, Select, DeleteButton],
+  imports: [Button, RouterLink, TranslocoPipe, FieldEditor, LinksEditor, SheetAvatar, TagsInput, StatusSelect, ColorSelect, Select, DeleteButton],
   template: `
     <section class="sheet-detail" data-testid="sheet-editor" (focusout)="flush()">
       @if (original(); as sheet) {
@@ -55,19 +56,18 @@ const AVATAR_DEFAULT = 'default';
             <svg class="nav-icon title-edit-icon" viewBox="0 0 24 24" aria-hidden="true" data-testid="title-edit-icon"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" /></svg>
           </div>
           @if (!panel.visible()) {
-            <a class="icon-btn" routerLink="/bible/map" [title]="'bible.map' | transloco" [attr.aria-label]="'bible.map' | transloco" data-testid="to-map">
+            <a wyon-button icon routerLink="/bible/map" [title]="'bible.map' | transloco" [attr.aria-label]="'bible.map' | transloco" data-testid="to-map">
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="7" r="2.5" /><circle cx="18" cy="6" r="2.5" /><circle cx="12" cy="18" r="2.5" /><path d="M8 8l3 8M16.5 8l-3.5 8M8.5 7h7" /></svg>
             </a>
           }
           <button
-            #deleteButton
             type="button"
-            class="icon-btn danger-icon"
+            wyon-button icon variant="ghost-danger" class="danger-icon"
             [title]="'sheet.delete-named' | transloco: { title: sheetName() }"
             [attr.aria-label]="'sheet.delete-named' | transloco: { title: sheetName() }"
             aria-haspopup="dialog"
             [attr.aria-expanded]="confirmDelete()"
-            (click)="openDeletePopover(deletePopover, deleteButton)"
+            (click)="openDeletePopover(deletePopover, $any($event.currentTarget))"
             data-testid="delete"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>
@@ -76,8 +76,8 @@ const AVATAR_DEFAULT = 'default';
         <div #deletePopover popover="auto" class="delete-popover" role="alertdialog" (toggle)="confirmDelete.set($any($event).newState === 'open')">
           <p class="delete-message">{{ 'sheet.delete-confirm' | transloco }}</p>
           <div class="delete-actions">
-            <button type="button" class="btn" (click)="closeDeletePopover(deletePopover)">{{ 'common.cancel' | transloco }}</button>
-            <button type="button" class="btn danger" (click)="remove()" data-testid="delete-confirm">{{ 'sheet.delete' | transloco }}</button>
+            <button type="button" wyon-button (click)="closeDeletePopover(deletePopover)">{{ 'common.cancel' | transloco }}</button>
+            <button type="button" wyon-button variant="danger" (click)="remove()" data-testid="delete-confirm">{{ 'sheet.delete' | transloco }}</button>
           </div>
         </div>
         <div class="row wrap detail-bar">
@@ -111,9 +111,9 @@ const AVATAR_DEFAULT = 'default';
         <div class="avatar-edit" role="group" [attr.aria-label]="'sheet.avatar' | transloco" data-testid="avatar-editor">
           <wyon-sheet-avatar [sheet]="avatarSheet()" />
           <wyon-color-select [options]="avatarColorOptions()" [label]="'sheet.avatar' | transloco" [value]="avatarColorValue()" (valueChange)="chooseAvatarColor($event)" testId="avatar-color" />
-          <button type="button" class="btn" (click)="avatarFile.click()" data-testid="avatar-image-button">{{ (hasAvatarImage() ? 'sheet.avatar-image-replace' : 'sheet.avatar-image') | transloco }}</button>
+          <button type="button" wyon-button (click)="avatarFile.click()" data-testid="avatar-image-button">{{ (hasAvatarImage() ? 'sheet.avatar-image-replace' : 'sheet.avatar-image') | transloco }}</button>
           <input #avatarFile type="file" accept="image/*" hidden tabindex="-1" (change)="pickAvatarImage($event)" data-testid="avatar-file" />
-          <button type="button" class="btn ghost" [disabled]="avatarSheet().avatar === undefined" (click)="clearAvatar()" data-testid="avatar-remove">{{ 'sheet.avatar-remove' | transloco }}</button>
+          <button type="button" wyon-button variant="ghost" [disabled]="avatarSheet().avatar === undefined" (click)="clearAvatar()" data-testid="avatar-remove">{{ 'sheet.avatar-remove' | transloco }}</button>
         </div>
 
         <div class="grid2 meta">

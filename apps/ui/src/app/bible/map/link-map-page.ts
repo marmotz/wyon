@@ -7,23 +7,24 @@ import { Select, type SelectOption } from '../../shared/ui/select';
 import { SheetPanelService } from '../../shell/panel/sheet-panel.service';
 import { LinkMapCanvas } from './link-map-canvas';
 import { LinkMapStore } from './link-map.store';
+import { Button } from '../../shared/ui/button';
 
 /** Link map space (D60, D65): all sheets as cards, lines for links, filters, and a small inspector. */
 @Component({
   selector: 'wyon-link-map-page',
-  imports: [RouterLink, TranslocoPipe, LinkMapCanvas, Select, DeleteButton],
+  imports: [Button, RouterLink, TranslocoPipe, LinkMapCanvas, Select, DeleteButton],
   template: `
     <section class="map-page" data-testid="link-map">
       <div class="filters row wrap" role="group" [attr.aria-label]="'bible.filters' | transloco">
         <a routerLink="/bible">&larr; {{ 'nav.bible' | transloco }}</a>
         @for (type of types; track type) {
-          <button type="button" class="btn chip-btn" [attr.aria-pressed]="store.filters().types.has(type)" (click)="store.toggleType(type)" [attr.data-testid]="'map-filter-' + type">
+          <button type="button" wyon-button class="chip-btn" [attr.aria-pressed]="store.filters().types.has(type)" (click)="store.toggleType(type)" [attr.data-testid]="'map-filter-' + type">
             {{ 'sheet.type.' + type | transloco }}
           </button>
         }
         <input type="search" [attr.aria-label]="'bible.search' | transloco" [placeholder]="'bible.search' | transloco" [value]="store.filters().text" (input)="store.setText(value($event))" data-testid="map-filter-text" />
         <wyon-select [label]="'map.linked-to' | transloco" [options]="cardOptions()" [emptyLabel]="'map.linked-any' | transloco" [value]="store.filters().linkedTo ?? ''" (picked)="onLinkedTo($event)" testId="map-filter-linked" />
-        <button type="button" class="btn ghost" (click)="store.resetFilters()" data-testid="map-filter-reset">{{ 'bible.reset' | transloco }}</button>
+        <button type="button" wyon-button variant="ghost" (click)="store.resetFilters()" data-testid="map-filter-reset">{{ 'bible.reset' | transloco }}</button>
         <span class="muted small" data-testid="map-summary">
           {{ 'map.summary' | transloco: { cards: store.visibleCards().length, total: store.cards().length, links: store.visibleLinks().length } }}
         </span>
@@ -35,9 +36,9 @@ import { LinkMapStore } from './link-map.store';
           <aside class="map-inspector" [attr.aria-label]="'map.inspector' | transloco" data-testid="map-inspector">
             <h2>{{ card.title }}</h2>
             <div class="row wrap">
-              <a class="btn" [routerLink]="['/bible/sheets', card.id]">{{ 'panel.edit' | transloco }}</a>
-              <button type="button" class="btn" (click)="panel.open(card.id)" data-testid="map-open-panel">{{ 'sheet.open-in-panel' | transloco }}</button>
-              <button type="button" class="btn" (click)="store.setLinkedTo(card.id)" data-testid="map-only-linked">{{ 'map.only-linked' | transloco }}</button>
+              <a wyon-button [routerLink]="['/bible/sheets', card.id]">{{ 'panel.edit' | transloco }}</a>
+              <button type="button" wyon-button (click)="panel.open(card.id)" data-testid="map-open-panel">{{ 'sheet.open-in-panel' | transloco }}</button>
+              <button type="button" wyon-button (click)="store.setLinkedTo(card.id)" data-testid="map-only-linked">{{ 'map.only-linked' | transloco }}</button>
             </div>
             <ul class="plain list" data-testid="map-links">
               @for (l of store.selectedLinks(); track l.id) {
@@ -50,7 +51,7 @@ import { LinkMapStore } from './link-map.store';
               }
             </ul>
             <wyon-select [label]="'sheet.link-add' | transloco" [options]="linkableOptions()" value="" [placeholder]="'sheet.link-add' | transloco" (picked)="onLinkTo($event, card.id)" testId="map-link-to" />
-            <button type="button" class="btn ghost" (click)="store.select(null)">{{ 'panel.close' | transloco }}</button>
+            <button type="button" wyon-button variant="ghost" (click)="store.select(null)">{{ 'panel.close' | transloco }}</button>
           </aside>
         }
       </div>

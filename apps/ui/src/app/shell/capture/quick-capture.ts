@@ -4,10 +4,11 @@ import { SHEET_TYPES, type SheetType } from '@wyon/core';
 import { TypeSelect } from '../../shared/ui/type-select';
 import { NAV_ICONS } from '../nav-icons';
 import { CaptureService } from './capture.service';
+import { Button } from '../../shared/ui/button';
 
 @Component({
   selector: 'wyon-quick-capture',
-  imports: [TranslocoPipe, TypeSelect],
+  imports: [Button, TranslocoPipe, TypeSelect],
   template: `
     @if (capture.isOpen()) {
       <div class="overlay" (click)="capture.close()" data-testid="capture-overlay">
@@ -64,7 +65,7 @@ import { CaptureService } from './capture.service';
                 {{ 'capture.goes-to.text' | transloco }}
               }
             </span>
-            <button type="button" class="btn primary" (click)="capture.close()" data-testid="capture-done">
+            <button type="button" wyon-button variant="primary" (click)="capture.close()" data-testid="capture-done">
               {{ 'capture.done' | transloco }} <kbd data-testid="capture-done-shortcut">{{ 'capture.done-shortcut' | transloco }}</kbd>
             </button>
           </div>

@@ -9,6 +9,7 @@ import { ProjectState } from '../core/project/project-state';
 import { Notifier } from '../core/util/notifier';
 import { Select, type SelectOption } from '../shared/ui/select';
 import { LAYOUT_FIELDS, SPACE_KINDS, TEXT_FIELDS, blankProfile, duplicateProfile, getPath, setDialogueDash, setPath, type FieldSpec } from './profile-edit';
+import { Button } from '../shared/ui/button';
 
 export type ProfileOrigin = 'starter' | 'global' | 'project' | 'new';
 
@@ -25,7 +26,7 @@ interface ListItem {
  */
 @Component({
   selector: 'wyon-typography',
-  imports: [TranslocoPipe, NgTemplateOutlet, Select],
+  imports: [Button, TranslocoPipe, NgTemplateOutlet, Select],
   template: `
     <section class="page typography" data-testid="typography">
       <h1>{{ 'nav.typography' | transloco }}</h1>
@@ -37,14 +38,14 @@ interface ListItem {
           <ul class="plain list" data-testid="profile-list">
             @for (item of items(); track item.key) {
               <li [class.selected]="selectedKey() === item.key">
-                <button type="button" class="btn ghost left block" (click)="select(item)" [attr.aria-current]="selectedKey() === item.key" data-testid="profile" [attr.data-key]="item.key">
+                <button type="button" wyon-button variant="ghost" left block (click)="select(item)" [attr.aria-current]="selectedKey() === item.key" data-testid="profile" [attr.data-key]="item.key">
                   <span>{{ item.profile.name }}</span>
                   <span class="muted small">{{ item.profile.language }} - {{ 'typo.source.' + item.origin | transloco }}</span>
                 </button>
               </li>
             }
           </ul>
-          <button type="button" class="btn" (click)="create()" data-testid="profile-new">{{ 'typo.new' | transloco }}</button>
+          <button type="button" wyon-button (click)="create()" data-testid="profile-new">{{ 'typo.new' | transloco }}</button>
 
           @if (project.isOpen()) {
             <h2>{{ 'typo.project' | transloco }}</h2>
@@ -58,9 +59,9 @@ interface ListItem {
                   <p class="error small" data-testid="project-warning">{{ w }}</p>
                 }
                 <div class="row wrap">
-                  <button type="button" class="btn" (click)="editProject()" data-testid="project-edit">{{ 'typo.project-edit' | transloco }}</button>
+                  <button type="button" wyon-button (click)="editProject()" data-testid="project-edit">{{ 'typo.project-edit' | transloco }}</button>
                   @if (pp.embedded) {
-                    <button type="button" class="btn ghost" (click)="removeProjectCopy()" data-testid="project-remove">{{ 'typo.project-remove' | transloco }}</button>
+                    <button type="button" wyon-button variant="ghost" (click)="removeProjectCopy()" data-testid="project-remove">{{ 'typo.project-remove' | transloco }}</button>
                   }
                 </div>
                 <p class="muted small">{{ 'typo.project-hint' | transloco }}</p>
@@ -115,12 +116,12 @@ interface ListItem {
               </div>
 
               <div class="row wrap">
-                <button type="button" class="btn" (click)="duplicate()" data-testid="profile-duplicate">{{ 'typo.duplicate' | transloco }}</button>
+                <button type="button" wyon-button (click)="duplicate()" data-testid="profile-duplicate">{{ 'typo.duplicate' | transloco }}</button>
                 @if (project.isOpen() && origin() !== 'project') {
-                  <button type="button" class="btn" (click)="useInProject()" data-testid="profile-use">{{ 'typo.use-in-project' | transloco }}</button>
+                  <button type="button" wyon-button (click)="useInProject()" data-testid="profile-use">{{ 'typo.use-in-project' | transloco }}</button>
                 }
                 @if (origin() === 'global') {
-                  <button type="button" class="btn ghost danger" (click)="remove()" data-testid="profile-delete">{{ 'typo.delete' | transloco }}</button>
+                  <button type="button" wyon-button variant="ghost-danger" (click)="remove()" data-testid="profile-delete">{{ 'typo.delete' | transloco }}</button>
                 }
               </div>
             </form>

@@ -8,11 +8,12 @@ import { SheetIdentity } from '../../bible/sheet-identity';
 import { filledFields } from '../../bible/field-format';
 import { LanguageService } from '../../core/i18n/i18n';
 import { SheetPanelService, type PanelEntry } from './sheet-panel.service';
+import { Button } from '../../shared/ui/button';
 
 /** One sheet of the panel: identity header with hover actions, then what the sheet says. Links are followable. */
 @Component({
   selector: 'wyon-sheet-card',
-  imports: [RouterLink, TranslocoPipe, SheetAvatar, SheetIdentity],
+  imports: [Button, RouterLink, TranslocoPipe, SheetAvatar, SheetIdentity],
   template: `
     <article
       class="sheet-card"
@@ -45,7 +46,7 @@ import { SheetPanelService, type PanelEntry } from './sheet-panel.service';
         <div class="card-actions">
           <button
             type="button"
-            class="btn ghost icon-btn card-pin"
+            wyon-button icon variant="ghost" class="card-pin"
             [class.on]="entry().pinned"
             [attr.aria-pressed]="entry().pinned"
             [attr.aria-label]="(entry().pinned ? 'panel.unpin' : 'panel.pin') | transloco"
@@ -57,13 +58,13 @@ import { SheetPanelService, type PanelEntry } from './sheet-panel.service';
               <path d="M9 3h6l-1 7 3 3v2H7v-2l3-3z" />
             </svg>
           </button>
-          <a class="btn ghost icon-btn" [routerLink]="['/bible/sheets', entry().id]" [attr.aria-label]="'panel.edit' | transloco" data-testid="card-edit">
+          <a wyon-button icon variant="ghost" [routerLink]="['/bible/sheets', entry().id]" [attr.aria-label]="'panel.edit' | transloco" data-testid="card-edit">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 20h9" />
               <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
             </svg>
           </a>
-          <button type="button" class="btn ghost icon-btn" [attr.aria-label]="'panel.close' | transloco" (click)="panel.close(entry().id)" data-testid="card-close">
+          <button type="button" wyon-button icon variant="ghost" [attr.aria-label]="'panel.close' | transloco" (click)="panel.close(entry().id)" data-testid="card-close">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M18 6 6 18" />
               <path d="m6 6 12 12" />
@@ -97,7 +98,7 @@ import { SheetPanelService, type PanelEntry } from './sheet-panel.service';
                       @if (summaryOf(l.to); as target) {
                         <wyon-sheet-avatar class="mini" [sheet]="target" />
                       }
-                      <button type="button" class="btn link" (click)="panel.open(l.to)" data-testid="card-follow">
+                      <button type="button" wyon-button variant="link" (click)="panel.open(l.to)" data-testid="card-follow">
                         {{ titleOf(l.to) }}
                       </button>
                       @if (l.label) {

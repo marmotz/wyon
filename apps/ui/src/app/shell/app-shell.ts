@@ -11,6 +11,7 @@ import { QuickCapture } from './capture/quick-capture';
 import { CommandPalette } from './palette/command-palette';
 import { SheetPanel } from './panel/sheet-panel';
 import { SheetPanelService } from './panel/sheet-panel.service';
+import { Button } from '../shared/ui/button';
 
 /**
  * The single window (screens.md): spaces bar, main zone, sheet panel on the right.
@@ -18,14 +19,14 @@ import { SheetPanelService } from './panel/sheet-panel.service';
  */
 @Component({
   selector: 'wyon-shell',
-  imports: [RouterOutlet, RouterLink, Nav, SheetPanel, CommandPalette, QuickCapture, TranslocoPipe],
+  imports: [Button, RouterOutlet, RouterLink, Nav, SheetPanel, CommandPalette, QuickCapture, TranslocoPipe],
   host: { '(window:keydown)': 'onKey($event)' },
   template: `
     <a class="skip" href="#main">{{ 'shell.skip' | transloco }}</a>
     <div class="shell">
       <wyon-nav />
       <div class="center">
-        <button type="button" class="btn ghost icon-btn panel-toggle" [disabled]="!project.isOpen()" [attr.aria-pressed]="panel.visible()" [attr.aria-label]="(panel.visible() ? 'nav.panel.close' : 'nav.panel.open') | transloco" [title]="(panel.visible() ? 'nav.panel.close' : 'nav.panel.open') | transloco" (click)="panel.toggle()" data-testid="panel-button">
+        <button type="button" wyon-button icon variant="ghost" class="panel-toggle" [disabled]="!project.isOpen()" [attr.aria-pressed]="panel.visible()" [attr.aria-label]="(panel.visible() ? 'nav.panel.close' : 'nav.panel.open') | transloco" [title]="(panel.visible() ? 'nav.panel.close' : 'nav.panel.open') | transloco" (click)="panel.toggle()" data-testid="panel-button">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" /><path d="M14.5 4.5v15" />@if (panel.visible()) {<rect class="fill" x="14.5" y="4.5" width="6" height="15" rx="2.5" />}</svg>
         </button>
         <main id="main" class="main" tabindex="-1">
@@ -43,9 +44,9 @@ import { SheetPanelService } from './panel/sheet-panel.service';
         <div class="notice" [class.error]="n.kind === 'error'" data-testid="notice">
           <span>{{ n.key | transloco: n.params }} @if (n.detail) { <span class="muted small">({{ n.detail }})</span> }</span>
           @if (n.link; as link) {
-            <a class="btn small-btn" [routerLink]="link.url" (click)="notifier.dismiss(n.id)" data-testid="notice-link">{{ link.labelKey | transloco }}</a>
+            <a wyon-button size="sm" [routerLink]="link.url" (click)="notifier.dismiss(n.id)" data-testid="notice-link">{{ link.labelKey | transloco }}</a>
           }
-          <button type="button" class="btn ghost" [attr.aria-label]="'notice.dismiss' | transloco" (click)="notifier.dismiss(n.id)">&times;</button>
+          <button type="button" wyon-button variant="ghost" [attr.aria-label]="'notice.dismiss' | transloco" (click)="notifier.dismiss(n.id)">&times;</button>
         </div>
       }
     </div>

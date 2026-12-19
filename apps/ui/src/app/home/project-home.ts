@@ -5,11 +5,12 @@ import { ProjectState } from '../core/project/project-state';
 import { NAV_ICONS } from '../shell/nav-icons';
 import { ProjectSettingsForm } from './project-settings-form';
 import { StatusEditor } from './status-editor';
+import { Button } from '../shared/ui/button';
 
 /** Entry page of a project (D61): overview and quick access. The opening report is shown, never blocking (D55). */
 @Component({
   selector: 'wyon-project-home',
-  imports: [RouterLink, TranslocoPipe, ProjectSettingsForm, StatusEditor],
+  imports: [Button, RouterLink, TranslocoPipe, ProjectSettingsForm, StatusEditor],
   template: `
     @if (project.project(); as p) {
       <section class="page" data-testid="project-home">
@@ -18,8 +19,8 @@ import { StatusEditor } from './status-editor';
         @if (showReport()) {
           <div class="banner warn" role="alert" data-testid="report-banner">
             <span class="grow">{{ 'home.report' | transloco: { count: project.problemCount() } }}</span>
-            <a class="btn" routerLink="/consistency" data-testid="report-review">{{ 'home.report-review' | transloco }}</a>
-            <button type="button" class="btn ghost" (click)="project.reportDismissed.set(true)" data-testid="report-dismiss">
+            <a wyon-button routerLink="/consistency" data-testid="report-review">{{ 'home.report-review' | transloco }}</a>
+            <button type="button" wyon-button variant="ghost" (click)="project.reportDismissed.set(true)" data-testid="report-dismiss">
               {{ 'home.report-dismiss' | transloco }}
             </button>
           </div>

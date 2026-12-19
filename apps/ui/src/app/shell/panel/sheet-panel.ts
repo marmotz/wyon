@@ -6,6 +6,7 @@ import { fold } from '../palette/command-palette';
 import { SheetCard } from './sheet-card';
 import { matchSegments } from './match-segments';
 import { SheetPanelService } from './sheet-panel.service';
+import { Button } from '../../shared/ui/button';
 
 /**
  * Sheet panel (sheet-panel.md), embeddable anywhere: `<wyon-sheet-panel />`. All state lives in
@@ -14,7 +15,7 @@ import { SheetPanelService } from './sheet-panel.service';
  */
 @Component({
   selector: 'wyon-sheet-panel',
-  imports: [RouterLink, SheetCard, TranslocoPipe],
+  imports: [Button, RouterLink, SheetCard, TranslocoPipe],
   template: `
     <section
       class="sheet-panel"
@@ -23,7 +24,7 @@ import { SheetPanelService } from './sheet-panel.service';
       (drop)="onPanelDrop($event)"
       data-testid="sheet-panel"
     >
-      <a class="btn panel-map" routerLink="/bible/map" data-testid="panel-map">
+      <a wyon-button class="panel-map" routerLink="/bible/map" data-testid="panel-map">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="5" cy="6" r="2" />
           <circle cx="19" cy="6" r="2" />
@@ -35,7 +36,7 @@ import { SheetPanelService } from './sheet-panel.service';
       <div class="row">
         <h2 class="grow">{{ 'panel.title' | transloco }}</h2>
         @if (panel.entries().length > 0) {
-          <button type="button" class="btn ghost small-btn toggle-all" (click)="panel.toggleAll()" data-testid="panel-toggle-all">
+          <button type="button" wyon-button variant="ghost" size="sm" class="toggle-all" (click)="panel.toggleAll()" data-testid="panel-toggle-all">
             @if (panel.anyExpanded()) {
               <svg viewBox="0 0 24 24" aria-hidden="true" data-testid="icon-collapse-all"><path d="M7 4l5 5 5-5M7 20l5-5 5 5" /></svg>
             } @else {
@@ -58,7 +59,7 @@ import { SheetPanelService } from './sheet-panel.service';
           <ul class="plain type-select-list suggestions" role="listbox" [attr.aria-label]="'panel.search' | transloco" data-testid="panel-suggestions">
             @for (s of suggestions(); track s.id) {
               <li role="option">
-                <button type="button" class="btn ghost suggestion" (click)="pick(s.id)" data-testid="panel-suggestion">
+                <button type="button" wyon-button variant="ghost" class="suggestion" (click)="pick(s.id)" data-testid="panel-suggestion">
                   <span class="grow suggestion-title">
                     @for (seg of segments(s.title); track $index) {
                       @if (seg.match) {<strong data-testid="suggestion-match">{{ seg.text }}</strong>} @else {<span>{{ seg.text }}</span>}
