@@ -123,7 +123,7 @@ describe('project IPC (the shell side of WyonApi)', () => {
   it('exposes exactly the contract: session calls plus every operation', () => {
     const { api } = wire({ next: null });
     expect(Object.keys(api).sort()).toEqual(
-      [...PROJECT_OPERATION_NAMES, ...APP_OPERATION_NAMES, 'openProject', 'createProject', 'openRecentProject', 'resolvePendingOpen', 'getOpenedProject', 'closeProject', 'exportProject', 'importWord'].sort(),
+      [...PROJECT_OPERATION_NAMES, ...APP_OPERATION_NAMES, 'openProject', 'createProject', 'openExistingProject', 'openRecentProject', 'resolvePendingOpen', 'getOpenedProject', 'closeProject', 'exportProject', 'importWord'].sort(),
     );
   });
 
@@ -214,12 +214,32 @@ describe('project IPC (the shell side of WyonApi)', () => {
     expect((await api.getMeta()).title).toBe('Good');
   });
 
-  it('refuses to create a project over an existing one', async () => {
+  it.each([
+    ['/p', false],
+    ['/p/notes', true],
+    ['/p/a/b/c', true],
+  ])('creates nothing in %s and reports the project already there', async (chosen, nested) => {
     const folders = memoryFolders();
     await ProjectService.create(folders.storeFor('/p'), { title: 'Existing' });
-    const { api } = wire({ next: '/p' }, folders.storeFor);
-    await expect(api.createProject({ title: 'Other' })).rejects.toMatchObject({ code: 'project-exists' });
+    const { api } = wire({ next: chosen }, folders.storeFor);
+    expect(await api.createProject({ title: 'Other' })).toEqual({ kind: 'exists', folder: '/p', nested });
     expect(folders.stores.get('/p')!.files.get('wyon.yaml')).toContain('Existing');
+    if (nested) expect(folders.stores.get(chosen)!.files.size).toBe(0);
+    await expect(api.getMeta()).rejects.toThrow(/no project is open/);
+    expect(await api.openExistingProject()).toMatchObject({ kind: 'opened', project: { folder: '/p' } });
+    expect((await api.getMeta()).title).toBe('Existing');
+  });
+
+  it('opens an existing project only right after a creation found it', async () => {
+    const folders = memoryFolders();
+    await ProjectService.create(folders.storeFor('/p'), { title: 'Existing' });
+    const dialogs = { next: '/p' as string | null };
+    const { api } = wire(dialogs, folders.storeFor);
+    await expect(api.openExistingProject()).rejects.toMatchObject({ code: 'invalid' });
+    await api.createProject({ title: 'Other' });
+    dialogs.next = null;
+    await api.createProject({ title: 'Other' }); // a new attempt forgets the previous answer
+    await expect(api.openExistingProject()).rejects.toMatchObject({ code: 'invalid' });
   });
 
   it('closing forgets the project', async () => {

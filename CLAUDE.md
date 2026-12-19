@@ -34,7 +34,7 @@
 
 | Component | Use |
 |-----------|-----|
-| `wyon-dialog` | Every modal window: `label`, `testId` (backdrop), `roomy`, `closed`. Rendered by the parent while open; mark the field to focus with `data-autofocus`. It handles Escape, the backdrop click and the focus. |
+| `wyon-dialog` | Every modal window: `label`, `testId` (backdrop), `closed`. It gives every window the same width, padding and title spacing (project a `<h2>` first). A row of answer buttons takes the class `dialog-actions`. Rendered by the parent while open; mark the field to focus with `data-autofocus`. It handles Escape, the backdrop click and the focus. |
 | `wyon-confirm` | Confirmation of a destructive action, a popover under its trigger: `message`, `confirmLabel`, `testId`, `confirmed`, `open(anchor)`. |
 | `wyon-context-menu` | Floating menu at `x`, `y`; projected `wyon-button` entries, `closed` on any click or Escape. |
 

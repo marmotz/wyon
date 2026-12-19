@@ -4,6 +4,7 @@ import type { AppOps, ProjectOps } from '@wyon/core';
 export const CHANNELS = {
   openProject: 'project:open',
   createProject: 'project:create',
+  openExistingProject: 'project:open-existing',
   openRecentProject: 'project:open-recent',
   resolvePendingOpen: 'project:resolve-pending',
   getOpenedProject: 'project:get-opened',

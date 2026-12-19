@@ -26,7 +26,9 @@ export type OpenTarget = 'same-window' | 'new-window';
 export type OpenOutcome =
   | { readonly kind: 'opened'; readonly project: OpenedProject }
   | { readonly kind: 'elsewhere' }
-  | { readonly kind: 'ask'; readonly title: string };
+  | { readonly kind: 'ask'; readonly title: string }
+  /** Nothing was created: `folder` is the chosen folder or, when `nested`, one above it, and already holds a project. */
+  | { readonly kind: 'exists'; readonly folder: string; readonly nested: boolean };
 
 /** A file written by an export, in the place the author chose. */
 export interface ExportResult {
@@ -48,6 +50,8 @@ export interface WyonApi extends ProjectOps, AppOps {
   openProject(): Promise<OpenOutcome | null>;
   /** Asks the author for a folder and creates a new project in it. Null when the dialog is cancelled. */
   createProject(input: CreateProjectInput): Promise<OpenOutcome | null>;
+  /** Opens the project that made `createProject` answer `exists`. Refused when there is none. */
+  openExistingProject(): Promise<OpenOutcome | null>;
   /** Opens a project of the recent list (`listRecentProjects`). Refused for any other folder. Null when it no longer opens. */
   openRecentProject(folder: string): Promise<OpenOutcome | null>;
   /** Settles an `ask` outcome: open the pending project in this or a new window, or `cancel`. Null when cancelled or nothing is pending. */

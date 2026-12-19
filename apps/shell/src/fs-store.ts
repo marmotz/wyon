@@ -29,6 +29,9 @@ async function writeWhole(target: string, content: string | Uint8Array): Promise
   }
 }
 
+/** True when `path` is `folder` or below it. The root of a disk already ends with a separator. */
+const within = (path: string, folder: string): boolean => path === folder || path.startsWith(folder.endsWith(sep) ? folder : folder + sep);
+
 /**
  * Reads and writes a project folder on the disk. The only place where the core meets the file system.
  * Every path is checked: it must stay inside the project folder, symbolic links included.
@@ -41,7 +44,7 @@ export function createFsStore(folder: string): ProjectStore {
 
   const lexical = (relative: string): string => {
     const full = resolve(root, relative);
-    if (full !== root && !full.startsWith(root + sep)) {
+    if (!within(full, root)) {
       throw new Error(`path leaves the project folder: ${relative}`);
     }
     return full;
@@ -62,7 +65,7 @@ export function createFsStore(folder: string): ProjectStore {
     for (;;) {
       try {
         const real = await realpath(probe);
-        if (real !== realRoot && !real.startsWith(realRoot + sep)) {
+        if (!within(real, realRoot)) {
           throw new Error(`path leaves the project folder: ${relative}`);
         }
         return full;

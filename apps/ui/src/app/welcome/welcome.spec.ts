@@ -122,4 +122,81 @@ describe('Welcome', () => {
     const [first] = await api.listRecentProjects();
     expect(allByTestId(fixture.nativeElement, 'recent-item')[0]!.textContent).toContain(`Last opened on ${formatTimestamp(first!.openedAt, TestBed.inject(TranslocoService))}`);
   });
+
+  it('closes the creation window when the author is asked where to open the project', async () => {
+    const { api } = await setupHarness({ routes });
+    api.createProject = vi.fn(async () => ({ kind: 'ask' as const, title: 'My novel' }));
+    const fixture = TestBed.createComponent(Welcome);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    byTestId(el, 'new-project').click();
+    await fixture.whenStable();
+    fill(byTestId(el, 'new-title'), 'My novel');
+    await fixture.whenStable();
+    byTestId(el, 'create-project').click();
+    await new Promise((r) => setTimeout(r, 20));
+    await fixture.whenStable();
+    expect(el.querySelector('[data-testid="create-dialog"]')).toBeNull();
+    expect(TestBed.inject(ProjectState).pendingOpen()).toBe('My novel');
+  });
+
+  describe('creating where a project already is', () => {
+    async function refused(nested: boolean) {
+      const { api } = await setupHarness({ routes });
+      api.createProject = vi.fn(async () => ({ kind: 'exists' as const, folder: '/books/old', nested }));
+      const fixture = TestBed.createComponent(Welcome);
+      await fixture.whenStable();
+      const el = fixture.nativeElement as HTMLElement;
+      const settle = async () => {
+        await new Promise((r) => setTimeout(r, 20));
+        await fixture.whenStable();
+      };
+      byTestId(el, 'new-project').click();
+      await fixture.whenStable();
+      fill(byTestId(el, 'new-title'), 'My novel');
+      await fixture.whenStable();
+      byTestId(el, 'create-project').click();
+      await settle();
+      return { api, el, settle };
+    }
+
+    it.each([
+      [false, 'already a WYON project in this folder'],
+      [true, 'is inside the WYON project'],
+    ])('explains it, in place of the form (nested: %s)', async (nested, message) => {
+      const { el } = await refused(nested);
+      expect(byTestId(el, 'existing-message').textContent).toContain(message);
+      expect(byTestId(el, 'existing-message').textContent).toContain('/books/old');
+      expect(el.querySelector('[data-testid="create-dialog"]')).toBeNull();
+    });
+
+    it('opens the existing project', async () => {
+      const { api, el, settle } = await refused(false);
+      const opened = await api.openProject();
+      api.openExistingProject = vi.fn(async () => opened);
+      byTestId(el, 'existing-open').click();
+      await settle();
+      expect(TestBed.inject(Router).url).toBe('/home');
+      expect(el.querySelector('[data-testid="existing-project"]')).toBeNull();
+      expect(el.querySelector('[data-testid="create-dialog"]')).toBeNull();
+    });
+
+    it('asks for another folder, and keeps the form when that is cancelled', async () => {
+      const { api, el, settle } = await refused(false);
+      api.createProject = vi.fn(async () => null);
+      byTestId(el, 'existing-other').click();
+      await settle();
+      expect(api.createProject).toHaveBeenCalledWith({ title: 'My novel', language: 'fr' });
+      expect(el.querySelector('[data-testid="existing-project"]')).toBeNull();
+      expect((byTestId(el, 'new-title') as HTMLInputElement).value).toBe('My novel');
+    });
+
+    it('gives up on cancel', async () => {
+      const { el, settle } = await refused(false);
+      byTestId(el, 'existing-cancel').click();
+      await settle();
+      expect(el.querySelector('[data-testid="existing-project"]')).toBeNull();
+      expect(el.querySelector('[data-testid="create-dialog"]')).toBeNull();
+    });
+  });
 });

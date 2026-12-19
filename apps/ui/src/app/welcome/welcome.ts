@@ -55,8 +55,22 @@ import { Empty } from '../shared/ui/empty';
         <p wyon-empty data-testid="recent-empty">{{ 'welcome.no-recent' | transloco }}</p>
       }
 
-      @if (creating()) {
-        <wyon-dialog [label]="'welcome.create' | transloco" testId="create-dialog" roomy (closed)="creating.set(false)">
+      @if (project.existing(); as found) {
+        <wyon-dialog [label]="'welcome.existing.title' | transloco" testId="existing-project" (closed)="abandon()">
+          <h2>{{ 'welcome.existing.title' | transloco }}</h2>
+          <p data-testid="existing-message">{{ (found.nested ? 'welcome.existing.nested' : 'welcome.existing.here') | transloco: { folder: found.folder } }}</p>
+          <div class="dialog-actions">
+            <button type="button" wyon-button variant="primary" data-autofocus [disabled]="project.busy()" (click)="openExisting()" data-testid="existing-open">
+              {{ 'welcome.existing.open' | transloco }}
+            </button>
+            <button type="button" wyon-button [disabled]="project.busy()" (click)="createIn()" data-testid="existing-other">
+              {{ 'welcome.existing.other' | transloco }}
+            </button>
+            <button type="button" wyon-button variant="ghost" (click)="abandon()" data-testid="existing-cancel">{{ 'common.cancel' | transloco }}</button>
+          </div>
+        </wyon-dialog>
+      } @else if (creating()) {
+        <wyon-dialog [label]="'welcome.create' | transloco" testId="create-dialog" (closed)="creating.set(false)">
           <form (submit)="create($event)">
             <h2>{{ 'welcome.create' | transloco }}</h2>
             <label wyon-field [label]="'welcome.project-title' | transloco">
@@ -74,7 +88,6 @@ import { Empty } from '../shared/ui/empty';
     </section>
   `,
   styles: `
-    h2 { margin-top: 0; }
     .projects { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(28rem, 100%), 1fr)); gap: 0.75rem; }
     .projects li { display: flex; min-width: 0; }
     .projects .project { --avatar-size: 3rem; --avatar-font: 1.25rem; flex: 1; min-width: 0; align-items: flex-start; text-align: left; font: inherit; }
@@ -120,10 +133,34 @@ export class Welcome implements OnInit {
 
   protected async create(event: Event): Promise<void> {
     event.preventDefault();
+    await this.createIn();
+  }
+
+  protected abandon(): void {
+    this.creating.set(false);
+    this.project.existing.set(null);
+  }
+
+  protected async openExisting(): Promise<void> {
+    this.creating.set(false);
+    if (await this.project.openExisting()) {
+      await this.router.navigateByUrl('/home');
+    }
+  }
+
+  /** Asks for a folder and creates the project described by the form in it. */
+  protected async createIn(): Promise<void> {
     const title = this.title().trim();
-    if (title !== '' && (await this.project.create({ title, language: this.language() }))) {
+    if (title === '') {
+      return;
+    }
+    const entered = await this.project.create({ title, language: this.language() });
+    // the question of where to open it takes over: the form has done its job
+    if (entered || this.project.pendingOpen() !== null) {
       this.title.set('');
       this.creating.set(false);
+    }
+    if (entered) {
       await this.router.navigateByUrl('/home');
     }
   }

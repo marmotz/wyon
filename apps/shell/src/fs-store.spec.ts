@@ -199,4 +199,8 @@ describe('fs store (the shell side of the ProjectStore port)', () => {
     expect(await readFile(join(dir, 'fiches', 'marie.md'), 'utf8')).toContain('label: sister of');
     expect(await readdir(dir)).toEqual(expect.arrayContaining(['fiches', 'plan.yaml', 'textes', 'wyon.yaml']));
   });
+
+  it('reads at the root of a disk, which already ends with a separator', async () => {
+    await expect(createFsStore('/').exists('no-such-file.yaml')).resolves.toBe(false);
+  });
 });

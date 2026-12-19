@@ -203,6 +203,9 @@ export function createMockApi(options: MockApiOptions = {}): WyonApi {
       stores.set(folder, store);
       return opened(folder, store);
     },
+    async openExistingProject() {
+      return null; // the mock never creates in a folder already used
+    },
     async openRecentProject(folder: string) {
       const recent = await app.listRecentProjects();
       const store = stores.get(folder);

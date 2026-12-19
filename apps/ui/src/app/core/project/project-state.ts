@@ -19,6 +19,8 @@ export class ProjectState {
   readonly report = signal<ConsistencyReport | null>(null);
   /** Title of the project waiting for the author to choose where it opens, or null (the open-in-window question). */
   readonly pendingOpen = signal<string | null>(null);
+  /** The project that stopped a creation, waiting for the author to open it or pick another folder. */
+  readonly existing = signal<{ readonly folder: string; readonly nested: boolean } | null>(null);
   readonly recent = signal<readonly RecentProject[]>([]);
   readonly busy = signal(false);
   /** True once the opening report has been looked at (or dismissed) by the author. */
@@ -63,6 +65,10 @@ export class ProjectState {
 
   create(input: CreateProjectInput): Promise<boolean> {
     return this.enter(() => this.api.createProject(input));
+  }
+
+  openExisting(): Promise<boolean> {
+    return this.enter(() => this.api.openExistingProject());
   }
 
   openRecent(folder: string): Promise<boolean> {
@@ -113,6 +119,7 @@ export class ProjectState {
     try {
       const outcome = await this.notifier.attempt(work);
       this.pendingOpen.set(outcome?.kind === 'ask' ? outcome.title : null);
+      this.existing.set(outcome?.kind === 'exists' ? outcome : null);
       if (outcome?.kind === 'elsewhere') {
         await this.refreshRecent(); // the project now open in another window joined the recent list
       }
