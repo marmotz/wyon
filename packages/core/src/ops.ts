@@ -191,6 +191,8 @@ export interface TimelineItem {
 export interface TimelineView {
   /** Columns in time order; entries of a column are simultaneous or unordered between themselves. */
   readonly columns: readonly (readonly TimelineItem[])[];
+  /** Entries with neither a date nor an order relation: nothing places them in time. */
+  readonly undated: readonly TimelineItem[];
   readonly issues: readonly TimelineIssue[];
 }
 

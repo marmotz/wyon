@@ -16,7 +16,7 @@ import { Icon } from './icon';
   host: { style: 'display: block' },
   template: `
     <div class="date-field">
-      <input type="text" [attr.id]="inputId() || null" [placeholder]="placeholder()" [value]="shown()" (input)="valueChange.emit(read($event))" (change)="committed.emit(read($event))" [attr.data-testid]="testId() || null" />
+      <input type="text" [attr.id]="inputId() || null" [placeholder]="placeholder()" [value]="shown()" (input)="valueChange.emit(read($event))" (change)="commit($event)" [attr.data-testid]="testId() || null" />
       <button type="button" wyon-button icon class="date-pick" [attr.aria-label]="'sheet.pick-date' | transloco" (click)="openPicker(picker)" data-testid="date-pick">
         <svg wyon-icon name="calendar"></svg>
       </button>
@@ -41,6 +41,13 @@ export class DateField {
 
   protected read(event: Event): string {
     return parseDate((event.target as HTMLInputElement).value, this.language.active());
+  }
+
+  /** Rewrites what was typed the usual way: `value` may not change, so the binding would leave it as typed. */
+  protected commit(event: Event): void {
+    const value = this.read(event);
+    (event.target as HTMLInputElement).value = formatDate(value, this.language.active());
+    this.committed.emit(value);
   }
 
   /** The value when it is a full date (the native picker only knows those). */

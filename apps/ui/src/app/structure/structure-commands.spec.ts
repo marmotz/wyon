@@ -61,7 +61,8 @@ describe('structure commands (D64)', () => {
     expect(store.selected()).toMatchObject({ kind: 'section', title: 'New section' });
     await registry.run('structure.new-text');
     const text = store.selectedId()!;
-    expect(store.rows().find((r) => r.node.id === text)?.parentId).toBe(section);
+    expect(store.plan()!.unplaced.map((t) => t.id)).toContain(text);
+    await store.move(text, { parentId: section });
     await registry.run('structure.move.outdent');
     expect(store.rows().find((r) => r.node.id === text)?.parentId).toBeNull();
     await registry.run('structure.move.indent');

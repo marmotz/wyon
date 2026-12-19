@@ -231,7 +231,8 @@ describe('chronological order (T17)', () => {
     await service.setOrderRelation(a, 'before', b);
     expect((await service.getText(a)).before).toEqual([b]);
     expect((await service.getText(b)).after).toEqual([a]);
-    expect(await titles(service)).toEqual([['A', 'C'], ['B']]);
+    expect(await titles(service)).toEqual([['A'], ['B']]);
+    expect((await service.getTimeline()).undated.map((i) => i.title)).toEqual(['C']);
     expect((await service.check()).problems).toEqual([]);
   });
 
@@ -271,7 +272,8 @@ describe('chronological order (T17)', () => {
     await service.setOrderRelation(a, 'same-time', b);
     const columns = (await service.getTimeline()).columns.map((col) => col.map((i) => i.id));
     expect(columns).toHaveLength(1);
-    expect(columns[0].sort()).toEqual([a, b, 'p3']);
+    expect(columns[0].sort()).toEqual([a, b]);
+    expect((await service.getTimeline()).undated.map((i) => i.id)).toEqual(['p3']);
     await service.clearOrderRelations(a);
     expect((await service.getText(b)).sameTime).toEqual([]);
     expect((await service.getText(a)).sameTime).toEqual([]);
@@ -298,6 +300,7 @@ describe('chronological order (T17)', () => {
     expect(kinds).toContain('order-conflict');
     const view = await service.getTimeline();
     expect(view.issues.map((i) => i.kind)).toContain('date-contradiction');
-    expect(view.columns.flat()).toHaveLength(3);
+    expect(view.columns.flat()).toHaveLength(2);
+    expect(view.undated).toHaveLength(1);
   });
 });

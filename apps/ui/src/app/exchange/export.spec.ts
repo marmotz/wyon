@@ -43,6 +43,18 @@ describe('Export', () => {
     expect(['docx', 'markdown', 'txt', 'epub', 'pdf'].every((f) => el.querySelector(`[data-testid="format-${f}"]`))).toBe(true);
   });
 
+  it('warns about the texts outside the plan, which are not exported', async () => {
+    const { el, api, a, settle } = await render();
+    expect(el.querySelector('[data-testid="export-unplaced"]')).toBeNull();
+    await api.detachText(a.id);
+    await TestBed.inject(ExportStore).load();
+    await settle();
+    const warning = byTestId(el, 'export-unplaced');
+    expect(warning.textContent).toContain('One text outside the plan will not be exported');
+    expect(warning.textContent).toContain('Alpha');
+    expect(byTestId(el, 'to-structure').getAttribute('href')).toContain('/structure');
+  });
+
   it('exports the whole work in the chosen format and reports the file', async () => {
     const { el, desk, settle, run } = await render();
     byTestId(el, 'format-markdown').click();

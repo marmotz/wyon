@@ -43,4 +43,12 @@ describe('DateField', () => {
     expect(host.typed).toEqual(['2026-05-02']);
     expect(host.done).toEqual(['2026-05-02']);
   });
+
+  it('rewrites a date typed without separators once the field is left', async () => {
+    const { host, text } = await render();
+    text.value = '13022026';
+    text.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(text.value).toBe('13/02/2026');
+    expect(host.done.at(-1)).toBe('2026-02-13');
+  });
 });

@@ -32,6 +32,12 @@ export function formatDate(stored: string, locale: string): string {
     .join(separator);
 }
 
+/** A full date typed without separators (`13022026`), cut in the order of `locale`. */
+function splitCompact(digits: string, locale: string): string[] {
+  let at = 0;
+  return orderOf(locale).map((k) => digits.slice(at, (at += k === 'year' ? 4 : 2)));
+}
+
 /**
  * What the author typed, back to the stored form: ISO is accepted as is, otherwise numbers are read in the
  * order of `locale`. Unreadable text is returned unchanged, so the consistency check can report it.
@@ -41,7 +47,7 @@ export function parseDate(text: string, locale: string): string {
   if (PARTIAL.test(trimmed)) {
     return trimmed;
   }
-  const numbers = trimmed.split(/\D+/).filter((n) => n !== '');
+  const numbers = /^\d{8}$/.test(trimmed) ? splitCompact(trimmed, locale) : trimmed.split(/\D+/).filter((n) => n !== '');
   if (numbers.length === 0 || numbers.length > 3 || !/^[\d\s./-]+$/.test(trimmed)) {
     return text;
   }

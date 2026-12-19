@@ -1,6 +1,6 @@
 import type { PlanViewNode } from '@wyon/core';
 import { describe, expect, it } from 'vitest';
-import { canMoveInto, dropPlacement, flattenTree, locateNode, narrativeTextIds, placementAfter, sectionPaths, stepPlacement } from './plan-tree';
+import { canMoveInto, dropPlacement, flattenTree, locateNode, narrativeTextIds, sectionPaths, stepPlacement } from './plan-tree';
 
 const text = (id: string, extra: object = {}): PlanViewNode => ({ kind: 'text', id, title: id, ...extra });
 const section = (id: string, children: PlanViewNode[]): PlanViewNode => ({ kind: 'section', id, title: id, children });
@@ -71,7 +71,12 @@ describe('dropPlacement', () => {
     expect(dropPlacement(plan, 't5', 't1', 'inside')).toBeNull();
     expect(dropPlacement(plan, 's1', 's2', 'inside')).toBeNull();
     expect(dropPlacement(plan, 's1', 't2', 'before')).toBeNull();
-    expect(dropPlacement(plan, 'nope', 't1', 'before')).toBeNull();
+  });
+
+  it('places a text that is outside the plan', () => {
+    expect(dropPlacement(plan, 'outside', 't1', 'before')).toEqual({ parentId: 's1', index: 0 });
+    expect(dropPlacement(plan, 'outside', 's1', 'inside')).toEqual({ parentId: 's1', index: expect.any(Number) });
+    expect(canMoveInto(plan, 'outside', 's2')).toBe(true);
   });
 });
 
@@ -94,14 +99,5 @@ describe('stepPlacement (keyboard moves)', () => {
     expect(stepPlacement(plan, 't1', 'outdent')).toEqual({ parentId: null, index: 1 });
     expect(stepPlacement(plan, 't5', 'outdent')).toBeNull();
     expect(stepPlacement(plan, 'nope', 'up')).toBeNull();
-  });
-});
-
-describe('placementAfter', () => {
-  it('puts a new node right after another in the same section, or at the end of the root', () => {
-    expect(placementAfter(plan, 't2')).toEqual({ parentId: 's2', index: 1 });
-    expect(placementAfter(plan, 't5')).toEqual({ parentId: null, index: 2 });
-    expect(placementAfter(plan, null)).toEqual({ parentId: null });
-    expect(placementAfter(plan, 'unknown')).toEqual({ parentId: null });
   });
 });

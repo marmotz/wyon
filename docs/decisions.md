@@ -78,7 +78,7 @@ Journal des décisions fonctionnelles validées.
 | D67 | Vocabulaire : **Section** = groupe (contient des sections et des textes, s'imbrique) ; **Texte** = contenu écrit, feuille de l'arbre. Remplace "scène" : le type de fiche "Scène" devient "Texte (et Section)" | Discussion 11 |
 | D68 | Une section ou un texte peut recevoir une étiquette libre ("partie", "chapitre", "scène", "poème") sans que cela change son comportement | Discussion 11 |
 
-| D69 | Éditeur : un seul texte à la fois, onglets pour passer d'un texte à l'autre, panneau de fiches à côté ; raccourci pour créer un nouveau texte dans la même section | Discussion 12 |
+| D69 | Éditeur : un seul texte à la fois, onglets pour passer d'un texte à l'autre, panneau de fiches à côté ; raccourci pour créer un nouveau texte (hors du plan : l'auteur le place ensuite) | Discussion 12 |
 | D70 | Actions sur texte sélectionné (raccourci, palette, clic droit) : lier à une fiche, créer une fiche depuis le texte (choix du type, fiche ouverte sur le côté, à remplir maintenant ou plus tard), ajouter une note | Discussion 12 |
 | D71 | Notes : création par raccourci, bouton, palette ou clic droit ; pastille en exposant ; distinction visuelle entre notes de bas de page et notes d'auteur ; commentaires affichés en marge ; liste des notes par texte, section ou oeuvre | Discussion 12 |
 | D72 | Versions : une version est enregistrée quand l'auteur quitte le texte ; entre-temps il modifie la prochaine version | Discussion 12 |

@@ -55,20 +55,21 @@ export function canMoveInto(items: readonly PlanViewNode[], id: string, targetSe
   if (targetSectionId === null) return true;
   if (id === targetSectionId) return false;
   const moving = locateNode(items, id);
-  return moving !== null && !descendantIds(moving.node).has(targetSectionId);
+  // A node that is not in the tree is a text outside the plan: it can go into any section.
+  return moving === null || !descendantIds(moving.node).has(targetSectionId);
 }
 
 export type DropEdge = 'before' | 'after' | 'inside';
 
 /**
  * Placement for dropping `id` on `targetId`: before it, after it, or inside it (at the end, when it is a section).
- * The index is the one the plan will have once `id` has been taken out of its old place, which is what
+ * `id` may be a text outside the plan, which the drop places. The index is the one the plan will have once `id` has been taken out of its old place, which is what
  * `movePlanNode` expects. Null when the drop is not allowed.
  */
 export function dropPlacement(items: readonly PlanViewNode[], id: string, targetId: string, edge: DropEdge): Placement | null {
   const target = locateNode(items, targetId);
   const moving = locateNode(items, id);
-  if (!target || !moving || id === targetId) return null;
+  if (!target || id === targetId) return null;
   if (edge === 'inside') {
     if (target.node.kind !== 'section' || !canMoveInto(items, id, target.node.id)) return null;
     const count = target.node.children.filter((c) => c.id !== id).length;
@@ -107,10 +108,4 @@ export function stepPlacement(items: readonly PlanViewNode[], id: string, step: 
       return { parentId: parent.parentId, index: parent.index + 1 };
     }
   }
-}
-
-/** Where to create a text next to `id`: in the same section, right after it. Root end when `id` is unknown. */
-export function placementAfter(items: readonly PlanViewNode[], id: string | null): Placement {
-  const at = id === null ? null : locateNode(items, id);
-  return at ? { parentId: at.parentId, index: at.index + 1 } : { parentId: null };
 }

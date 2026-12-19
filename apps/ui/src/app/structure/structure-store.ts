@@ -59,6 +59,15 @@ export class StructureStore {
   readonly arcs = computed(() =>
     collectArcs(this.narrativeIds().map((id) => ({ id, tags: this.details()[id]?.tags ?? [] }))),
   );
+  /** Ids of every section of the plan. */
+  readonly sectionIds = computed(() => flattenTree(this.items()).filter((l) => l.node.kind === 'section').map((l) => l.node.id));
+  readonly anyExpanded = computed(() => this.sectionIds().some((id) => !this.collapsed().has(id)));
+
+  /** Collapses every section, or expands them all when they are already collapsed. */
+  toggleAllCollapsed(): void {
+    this.collapsed.set(new Set(this.anyExpanded() ? this.sectionIds() : []));
+  }
+
   /** Visible rows of the tree, depth first, collapsed sections hidden. */
   readonly rows = computed(() => {
     const hidden = this.collapsed();
@@ -145,8 +154,9 @@ export class StructureStore {
     return section?.id;
   }
 
-  async createText(placement: Placement = this.placementForNew()): Promise<string | undefined> {
-    const text = await this.run(() => this.api.createText(placement));
+  /** A new text starts outside the plan: the author places it when they know where it goes. */
+  async createText(): Promise<string | undefined> {
+    const text = await this.run(() => this.api.createText({ attach: false }));
     if (text) {
       this.details.update((d) => ({ ...d, [text.id]: text }));
       this.selectedId.set(text.id);
@@ -154,7 +164,7 @@ export class StructureStore {
     return text?.id;
   }
 
-  /** New nodes go into the selected section (at its end), or next to the selected text, or at the end of the plan. */
+  /** A new section goes into the selected section (at its end), next to the selected text, or at the end of the plan. */
   placementForNew(): Placement {
     const selected = this.selectedId();
     const at = selected === null ? null : locateNode(this.items(), selected);
@@ -198,6 +208,10 @@ export class StructureStore {
   async step(id: string, step: MoveStep): Promise<boolean> {
     const placement = stepPlacement(this.items(), id, step);
     return placement ? this.move(id, placement) : false;
+  }
+
+  isPlacedText(id: string): boolean {
+    return locateNode(this.items(), id)?.node.kind === 'text';
   }
 
   canDropInto(id: string, sectionId: string | null): boolean {

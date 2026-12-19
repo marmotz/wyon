@@ -39,6 +39,7 @@ import { Confirm } from '../shared/ui/confirm';
 import { Callout } from '../shared/ui/callout';
 import { List } from '../shared/ui/list';
 import { Icon } from '../shared/ui/icon';
+import { TitleField } from '../shared/ui/title-field';
 import { Empty } from '../shared/ui/empty';
 
 /**
@@ -52,16 +53,13 @@ const AVATAR_DEFAULT = 'default';
 
 @Component({
   selector: 'wyon-sheet-editor',
-  imports: [Empty, Icon, List, Callout, Confirm, Button, RouterLink, TranslocoPipe, FieldEditor, LinksEditor, SheetAvatar, TagsInput, StatusSelect, ColorSelect, Select, DeleteButton, Field, Checkbox],
+  imports: [TitleField, Empty, Icon, List, Callout, Confirm, Button, RouterLink, TranslocoPipe, FieldEditor, LinksEditor, SheetAvatar, TagsInput, StatusSelect, ColorSelect, Select, DeleteButton, Field, Checkbox],
   template: `
     <section class="sheet-detail" data-testid="sheet-editor" (focusout)="flush()">
       @if (original(); as sheet) {
         <header class="detail-head">
         <div class="title-row">
-          <div class="title-field" (click)="focusTitle($event, titleInput)">
-            <input #titleInput type="text" class="title-input" [attr.aria-label]="'sheet.title' | transloco" [placeholder]="'sheet.untitled' | transloco" [value]="title()" (input)="title.set(value($event))" data-testid="title" />
-            <svg wyon-icon class="nav-icon title-edit-icon" name="pencil" data-testid="title-edit-icon"></svg>
-          </div>
+          <wyon-title-field [label]="'sheet.title' | transloco" [placeholder]="'sheet.untitled' | transloco" [value]="title()" (valueChange)="title.set($event)" testId="title" />
           @if (!panel.visible()) {
             <a wyon-button icon routerLink="/bible/map" [title]="'bible.map' | transloco" [attr.aria-label]="'bible.map' | transloco" data-testid="to-map">
               <svg wyon-icon name="graph"></svg>
@@ -332,14 +330,6 @@ export class SheetEditor {
 
   protected textTitle(id: string): string {
     return this.store.texts().find((t) => t.id === id)?.title || id;
-  }
-
-  /** A click beside the title text (the field only is as wide as its text) still edits the title, caret at the end. */
-  protected focusTitle(event: MouseEvent, input: HTMLInputElement): void {
-    if (event.target !== input) {
-      input.focus();
-      input.setSelectionRange(input.value.length, input.value.length);
-    }
   }
 
   protected async chooseAvatarColor(color: string): Promise<void> {

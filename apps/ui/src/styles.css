@@ -236,33 +236,89 @@ f-flow .map-card .map-card-body.f-connector { position: static; width: auto; hei
 .writing .tip { margin-bottom: 0.5rem; }
 
 /* ---------- Structure space (structure.md) ---------- */
-.structure-layout { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: 1.25rem; align-items: start; }
-.structure-side { display: flex; flex-direction: column; gap: 1rem; }
+.structure-bar { margin: 1.25rem 0 0.9rem; }
+.tree-tools { grid-column: 1; display: flex; margin-bottom: 0.5rem; }
+.structure-layout { display: grid; grid-template-columns: minmax(0, 1fr) 23rem; column-gap: 1.25rem; align-items: start; }
+.structure-main { grid-column: 1; min-width: 0; }
+.structure-side { grid-column: 2; display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
 .page.structure { max-width: 90rem; }
-.tree-row .fold { padding: 0 0.3rem; min-width: 1.4rem; }
-.fold-space { display: inline-block; width: 1.4rem; }
+/* Above the padding-less rule of a plain card. */
+.structure [wyon-card].plan-card { border-radius: var(--radius-lg); padding: 0.75rem; }
+.tree-empty { padding: 0.5rem; }
+.structure [wyon-card].plan-card.chrono-undated { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; padding: 2.5rem 1.5rem; text-align: center; }
+.chrono-undated > svg { width: 2.8rem; height: 2.8rem; color: var(--accent); }
+.chrono-undated h2 { margin: 0.25rem 0 0; font-size: 1.2rem; }
+.chrono-undated p { margin: 0 0 0.6rem; max-width: 26rem; line-height: 1.5; }
+.tree-root-drop { position: relative; }
+.tree-root-drop.over { border-color: var(--accent); background: var(--accent-soft); }
+.tree-root-drop.over::before { content: ''; position: absolute; left: 0.5rem; right: 0.5rem; top: -0.45rem; height: 3px; background: var(--accent); }
+.unplaced-title { margin: 1.25rem 0 0.2rem; font-size: 1.05rem; }
+.loose-row + .loose-row { margin-top: 0.2rem; }
+.loose-row button { flex: none; white-space: nowrap; }
+.loose-row .node-icon { flex: none; }
+.loose-row .title { font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
+.loose-row:hover { box-shadow: inset 0 0 0 1px var(--border); }
+.structure [wyon-card].plan-card.unplaced-drop.over { border-color: var(--accent); background: var(--accent-soft); }
+.structure [wyon-list][data-variant='tree'] { display: flex; flex-direction: column; gap: 2px; margin: 0; }
+.tree-row { min-height: 2.3rem; box-sizing: border-box; }
+.tree-row .title { font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
+.tree-row.section > .title { font-weight: 700; }
+.structure .tree-row.selected { box-shadow: var(--shadow); }
+.tree-row .fold { justify-content: center; padding: 0; width: 1.4rem; height: 1.4rem; border: 0; background: none; color: var(--muted); }
+.tree-row .chevron { width: 0.9rem; height: 0.9rem; transition: transform 0.15s; }
+.tree-row .chevron.closed { transform: rotate(-90deg); }
+.fold-space { display: inline-block; width: 1.4rem; flex: none; }
+.node-icon { width: 1.05rem; height: 1.05rem; flex: none; color: var(--muted); }
+.tree-row.section .node-icon, .tree-row.selected .node-icon { color: var(--accent); }
 .title.missing { text-decoration: line-through; }
-.tree-root-drop { border: 1px dashed var(--border); border-radius: var(--radius); padding: 0.5rem; text-align: center; margin-top: 0.5rem; }
-.arc-dot { display: inline-flex; align-items: center; justify-content: center; min-width: 1.2rem; height: 1.2rem; border-radius: 50%; color: #fff; font-size: 0.7rem; font-weight: 700; padding: 0 0.1rem; }
-.strip-scroll { overflow-x: auto; padding-bottom: 1rem; }
-.strip { display: grid; gap: 0.35rem; align-items: stretch; width: max-content; }
-.strip .block { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.4rem 0.5rem; background: var(--surface); display: flex; flex-direction: column; gap: 0.2rem; cursor: grab; }
-.strip .block.selected { border-color: var(--accent); background: var(--surface-2); }
-.strip .block.drop-before { box-shadow: -4px 0 0 var(--accent); }
-.strip .block.drop-after { box-shadow: 4px 0 0 var(--accent); }
-.lane-name { white-space: nowrap; }
-.lane-cell { position: relative; min-height: 1.6rem; }
-.lane-cell.on::after, .lane-cell.through::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 4px; transform: translateY(-50%); background: var(--arc); }
+.tree-root-drop { border: 1px dashed var(--border); border-radius: var(--radius); padding: 0.5rem; text-align: center; margin-top: 0.6rem; }
+.arc-dot { display: inline-flex; flex: none; align-items: center; justify-content: center; min-width: 1.2rem; height: 1.2rem; border-radius: 50%; color: #fff; font-size: 0.7rem; font-weight: 700; padding: 0 0.1rem; }
+[wyon-card].node-details { background: var(--bg); padding: 1.1rem; }
+.node-details .kind { margin: 0; color: var(--accent); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.node-details .title-field { margin-bottom: 0.9rem; }
+.node-details .title-input { margin-bottom: 0; font-size: 1.6rem; }
+.node-details h3, .arcs h2 { margin: 1.1rem 0 0.5rem; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.arcs h2 { margin-top: 0; }
+.detail-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0 0.5rem; }
+.node-details textarea { width: 100%; box-sizing: border-box; resize: vertical; }
+.node-details .chips { margin-bottom: 0.5rem; }
+.node-details [wyon-field][data-spaced] { min-width: 0; margin-bottom: 0.6rem; }
+.arc-chip { display: inline-flex; align-items: center; gap: 0.3rem; padding-left: 0.2rem; }
+.structure h1 { margin-bottom: 0; }
+.structure > .row + p { margin: 0.15rem 0 0; }
+.arc-form { gap: 0.4rem; margin-top: 0.5rem; }
+.arc-form > wyon-suggest, .arc-form > input { flex: 1 1 9rem; min-width: 0; }
+.arc-form input { width: 100%; box-sizing: border-box; }
+.arc-form [wyon-button] { white-space: nowrap; }
+.detail-actions { margin-top: 1.1rem; }
+.arcs li { gap: 0.25rem; border-radius: var(--radius); }
+.lane-legend { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-bottom: 0.6rem; }
+/* one row per text, one narrow column per arc; rows touch so that the arc lines run unbroken */
+.strip { display: grid; column-gap: 0; align-items: stretch; }
+.strip .block { position: relative; grid-column: 1; min-width: 0; margin: 0.2rem 0.6rem 0.2rem 0; border: 1px solid var(--border); border-radius: var(--radius); padding: 0.5rem 0.75rem; background: var(--bg); display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.6rem; cursor: grab; overflow-wrap: anywhere; }
+.strip .block .order { min-width: 1.5rem; color: var(--accent); font-weight: 700; font-size: 0.8rem; }
+.strip .block small { margin-left: auto; }
+.strip .block:hover, .chrono-item:hover { border-color: var(--accent); }
+.strip .block.selected { border-color: var(--accent); background: var(--accent-soft); box-shadow: var(--shadow); }
+.strip .block.drop-before::before, .strip .block.drop-after::after { content: ''; position: absolute; left: 0; right: 0; height: 3px; background: var(--accent); }
+.strip .block.drop-before::before { top: -0.35rem; }
+.strip .block.drop-after::after { bottom: -0.35rem; }
+.lane-cell { position: relative; min-height: 2.6rem; }
+.lane-cell.on::after, .lane-cell.through::after { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 4px; transform: translateX(-50%); background: var(--arc); }
 .lane-cell.on::before { content: ''; position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; transform: translate(-50%, -50%); border-radius: 50%; background: var(--arc); border: 2px solid var(--surface); z-index: 1; }
-.lane-cell.through::after { height: 2px; opacity: 0.55; }
+.lane-cell.through::after { width: 2px; opacity: 0.55; }
 .lane-cell.dim { opacity: 0.2; }
-.chrono { display: flex; align-items: stretch; gap: 0; min-height: 8rem; }
-.chrono .gap { flex: 0 0 1.2rem; border-radius: var(--radius); }
-.chrono .gap:hover { background: var(--surface-2); }
-.chrono-column { flex: 0 0 11rem; display: flex; flex-direction: column; gap: 0.35rem; }
-.chrono-item { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.4rem 0.5rem; background: var(--surface); cursor: grab; display: flex; flex-direction: column; gap: 0.15rem; }
-.chrono-item.selected { border-color: var(--accent); background: var(--surface-2); }
+.chrono { display: flex; flex-direction: column; }
+.chrono .gap { flex: none; height: 0.6rem; border-radius: var(--radius); }
+.chrono .gap:hover { background: var(--accent-soft); }
+.chrono-column { display: grid; grid-template-columns: 2rem minmax(0, 1fr); align-items: center; gap: 0.5rem; padding: 0.4rem; border-radius: var(--radius); background: var(--surface-2); }
+.chrono-column .moment { justify-self: center; font-weight: 700; color: var(--accent); }
+.chrono-items { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.chrono-item { flex: 1 1 14rem; min-width: 0; border: 1px solid var(--border); border-radius: var(--radius); padding: 0.5rem 0.75rem; background: var(--surface); cursor: grab; display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.6rem; overflow-wrap: anywhere; }
+.chrono-item small { margin-left: auto; }
+.chrono-item.selected { border-color: var(--accent); background: var(--accent-soft); box-shadow: var(--shadow); }
 .chrono-item.sheet { border-style: dashed; }
+@media (max-width: 75rem) { .structure-layout { grid-template-columns: minmax(0, 1fr); } .structure-side { grid-column: 1; margin-top: 1.25rem; } }
 @media (max-width: 70rem) { .structure-layout { grid-template-columns: 1fr; } }
 
 /* ---------- Colour choices (wyon-select) ---------- */
@@ -362,10 +418,10 @@ wyon-color-select, wyon-status-select, wyon-type-select { display: block; }
 .sheet-detail .kind { color: var(--accent); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
 .title-input { width: 100%; box-sizing: border-box; border: 0; border-bottom: 1px solid transparent; border-radius: 0; background: transparent; padding: 0.2rem 0; margin-bottom: 1.25rem; font-size: 2.4rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
 .title-input:focus { border-bottom-color: transparent; }
-.sheet-detail [wyon-field]:where(:not([data-spaced])), .sheet-detail [wyon-field]:where([data-spaced]) { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.7rem 0.9rem; }
-.sheet-detail [wyon-field]:where(:not([data-spaced])) > span, .sheet-detail [wyon-field]:where([data-spaced]) > label { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-.sheet-detail [wyon-field]:where(:not([data-spaced])) input, .sheet-detail [wyon-field]:where([data-spaced]) input, .sheet-detail [wyon-field]:where([data-spaced]) textarea { border-color: transparent; background-color: transparent; padding-left: 0; }
-.sheet-detail [wyon-field]:where(:not([data-spaced])) input:focus, .sheet-detail [wyon-field]:where([data-spaced]) input:focus, .sheet-detail [wyon-field]:where([data-spaced]) textarea:focus { border-color: var(--accent); padding-left: 0.5rem; }
+:is(.sheet-detail, .node-details) [wyon-field]:where(:not([data-spaced])), :is(.sheet-detail, .node-details) [wyon-field]:where([data-spaced]) { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.7rem 0.9rem; }
+:is(.sheet-detail, .node-details) [wyon-field]:where(:not([data-spaced])) > span, :is(.sheet-detail, .node-details) [wyon-field]:where([data-spaced]) > label { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+:is(.sheet-detail, .node-details) [wyon-field]:where(:not([data-spaced])) input, :is(.sheet-detail, .node-details) [wyon-field]:where([data-spaced]) input, :is(.sheet-detail, .node-details) [wyon-field]:where([data-spaced]) textarea { border-color: transparent; background-color: transparent; padding-left: 0; }
+:is(.sheet-detail, .node-details) [wyon-field]:where(:not([data-spaced])) input:focus, :is(.sheet-detail, .node-details) [wyon-field]:where([data-spaced]) input:focus, :is(.sheet-detail, .node-details) [wyon-field]:where([data-spaced]) textarea:focus { border-color: var(--accent); padding-left: 0.5rem; }
 .sheet-detail .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.8rem; margin: 1rem 0; }
 .sheet-detail .fields [wyon-field]:where([data-spaced]) { margin-bottom: 0; }
 .sheet-detail .meta { margin-bottom: 0.5rem; }
@@ -385,15 +441,15 @@ wyon-color-select, wyon-status-select, wyon-type-select { display: block; }
 wyon-field-editor { display: flex; }
 wyon-field-editor > [wyon-field] { flex: 1 1 auto; min-width: 0; }
 /* the card shows the focus; the control inside stays borderless (no second border, no second ring) */
-.sheet-detail [wyon-field]:where(:not([data-spaced])):focus-within, .sheet-detail [wyon-field]:where([data-spaced]):focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-.sheet-detail [wyon-field]:where(:not([data-spaced])) input:focus, .sheet-detail [wyon-field]:where([data-spaced]) > input:focus, .sheet-detail [wyon-field]:where([data-spaced]) textarea:focus,
-.sheet-detail [wyon-field] .date-field > input:focus,
-.sheet-detail [wyon-field]:where(:not([data-spaced])) input:focus-visible, .sheet-detail [wyon-field]:where([data-spaced]) > input:focus-visible, .sheet-detail [wyon-field]:where([data-spaced]) textarea:focus-visible {
+:is(.sheet-detail, .node-details) [wyon-field]:where(:not([data-spaced])):focus-within, :is(.sheet-detail, .node-details) [wyon-field]:where([data-spaced]):focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+:is(.sheet-detail, .node-details) [wyon-field]:where(:not([data-spaced])) input:focus, :is(.sheet-detail, .node-details) [wyon-field]:where([data-spaced]) > input:focus, :is(.sheet-detail, .node-details) [wyon-field]:where([data-spaced]) textarea:focus,
+:is(.sheet-detail, .node-details) [wyon-field] .date-field > input:focus,
+:is(.sheet-detail, .node-details) [wyon-field]:where(:not([data-spaced])) input:focus-visible, :is(.sheet-detail, .node-details) [wyon-field]:where([data-spaced]) > input:focus-visible, :is(.sheet-detail, .node-details) [wyon-field]:where([data-spaced]) textarea:focus-visible {
   outline: none; border-color: transparent; padding-left: 0;
 }
 /* inside a field card the card shows the focus, the drop-down trigger stays bare (same as the inputs) */
-.sheet-detail [wyon-field] wyon-select .trigger:not(.chip),
-.sheet-detail [wyon-field] wyon-select .trigger:not(.chip):focus { border-color: transparent; background-color: transparent; padding-left: 0; box-shadow: none; }
+:is(.sheet-detail, .node-details) [wyon-field] wyon-select .trigger:not(.chip),
+:is(.sheet-detail, .node-details) [wyon-field] wyon-select .trigger:not(.chip):focus { border-color: transparent; background-color: transparent; padding-left: 0; box-shadow: none; }
 .sheet-detail .title-input:focus-visible { outline: none; }
 
 /* identities */
@@ -452,18 +508,20 @@ wyon-bible-layout { display: block; height: 100%; }
 /* One focus ring for every control: the control itself, never two. */
 *:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 input:focus-visible, textarea:focus-visible { outline: none; }
+/* A hint must never pass for an entered value. */
+input::placeholder, textarea::placeholder { color: var(--muted); opacity: 0.4; }
 input:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 /* inside a field card the card shows the focus, the control stays bare */
-.sheet-detail [wyon-field] :is(input, textarea):not([type='checkbox']),
-.sheet-detail [wyon-field] :is(input, textarea):not([type='checkbox']):focus,
-.sheet-detail [wyon-field] :is(input, textarea):not([type='checkbox']):focus-visible { border-color: transparent; box-shadow: none; outline: none; }
-.sheet-detail [wyon-field]:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+:is(.sheet-detail, .node-details) [wyon-field] :is(input, textarea):not([type='checkbox']),
+:is(.sheet-detail, .node-details) [wyon-field] :is(input, textarea):not([type='checkbox']):focus,
+:is(.sheet-detail, .node-details) [wyon-field] :is(input, textarea):not([type='checkbox']):focus-visible { border-color: transparent; box-shadow: none; outline: none; }
+:is(.sheet-detail, .node-details) [wyon-field]:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 /* identities keep their own bordered inputs, with a single ring */
 .sheet-detail .identity input { border-color: var(--border); }
 .sheet-detail .identity input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.sheet-detail .title-input:focus, .sheet-detail .title-input:focus-visible { box-shadow: none; outline: none; }
+.title-input:focus, .title-input:focus-visible { box-shadow: none; outline: none; }
 .tags-input:focus-within { outline: none; }
-.sheet-detail [wyon-field]:where([data-spaced]) textarea, .sheet-detail [wyon-field]:where(:not([data-spaced])) textarea { padding-left: 0; }
+:is(.sheet-detail, .node-details) [wyon-field]:where([data-spaced]) textarea, :is(.sheet-detail, .node-details) [wyon-field]:where(:not([data-spaced])) textarea { padding-left: 0; }
 
 .detail-head .title-input { margin-bottom: 0.3rem; }
 .detail-head .detail-bar { margin: 0 0 0.2rem; }

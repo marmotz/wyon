@@ -19,9 +19,11 @@ Bibliothèque : Foblex Flow (T7, voir [ui-framework.md](ui-framework.md)).
 ## Frise narrative
 
 - C'est l'**ordre de lecture**, un ordre total, porté par `plan.yaml` (T11) (T18).
-- Affichage : liste de blocs réordonnée par glisser-déposer. Composant de glisser-déposer à choisir à l'implémentation (non vérifié).
+- Affichage : liste verticale, un texte par ligne, réordonnée par glisser-déposer natif (ou Alt+Haut et Alt+Bas) ; les arcs sont des colonnes à droite.
 
 ## Frise chronologique
+
+Affichage vertical : un moment par ligne (les « colonnes » du calcul), les éléments simultanés côte à côte. Sans aucune date ni relation, la frise est remplacée par une explication.
 
 L'ordre vient de **deux sources combinables** (T17) :
 

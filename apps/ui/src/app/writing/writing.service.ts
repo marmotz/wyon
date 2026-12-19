@@ -5,7 +5,6 @@ import { WYON_API } from '../core/api/wyon-api';
 import { ProjectState } from '../core/project/project-state';
 import { Notifier } from '../core/util/notifier';
 import { SheetPanelService } from '../shell/panel/sheet-panel.service';
-import { placementAfter } from '../structure/plan-tree';
 import type { EditorController } from './editor-controller';
 
 export interface OpenTab {
@@ -110,17 +109,9 @@ export class WritingService {
     this.tabs.update((list) => list.map((t) => (t.id === id ? { ...t, title } : t)));
   }
 
-  /**
-   * A new text in the same section as the current one, right after it, and the author is placed in it (D69).
-   * Without a current text it goes at the end of the plan.
-   */
+  /** A new text, outside the plan until the author places it; the author is taken into it (D69). */
   async newText(): Promise<string | null> {
-    const plan = await this.notifier.attempt(() => this.api.getPlan());
-    if (!plan) {
-      return null;
-    }
-    const placement = placementAfter(plan.items, this.activeId());
-    const text = await this.notifier.attempt(() => this.api.createText(placement));
+    const text = await this.notifier.attempt(() => this.api.createText({ attach: false }));
     if (!text) {
       return null;
     }
