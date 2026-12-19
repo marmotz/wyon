@@ -67,6 +67,10 @@ export class CaptureService {
 
   /** Writes what is pending, hides the overlay, then turns the note into a text or a sheet. A blank page creates nothing. */
   async close(): Promise<void> {
+    // A second request (Escape, then a click on a backdrop not yet removed) must not classify the note twice.
+    if (!this.isOpen()) {
+      return;
+    }
     this.isOpen.set(false);
     await this.flush();
     const id = this.noteId();

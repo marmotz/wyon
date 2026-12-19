@@ -23,6 +23,8 @@ import { WritingService } from './writing.service';
 import { Button } from '../shared/ui/button';
 import { Field } from '../shared/ui/field';
 import { Checkbox } from '../shared/ui/checkbox';
+import { ContextMenu } from '../shared/ui/context-menu';
+import { Dialog } from '../shared/ui/dialog';
 
 const SAVE_DELAY_MS = 800;
 const CARD_GAP = 76;
@@ -34,8 +36,8 @@ const CARD_GAP = 76;
  */
 @Component({
   selector: 'wyon-writing',
-  imports: [Button, TiptapEditorDirective, TranslocoPipe, Select, TypeSelect, Field, Checkbox],
-  host: { '(window:resize)': 'layoutMargin()', '(window:click)': 'menu.set(null)' },
+  imports: [ContextMenu, Dialog, Button, TiptapEditorDirective, TranslocoPipe, Select, TypeSelect, Field, Checkbox],
+  host: { '(window:resize)': 'layoutMargin()' },
   template: `
     <section
       class="writing"
@@ -230,19 +232,18 @@ const CARD_GAP = 76;
       }
 
       @if (menu(); as m) {
-        <div class="context-menu box" role="menu" [style.left.px]="m.x" [style.top.px]="m.y" data-testid="context-menu">
+        <wyon-context-menu [x]="m.x" [y]="m.y" testId="context-menu" (closed)="menu.set(null)">
           @for (entry of menuEntries; track entry.id) {
             <button type="button" role="menuitem" wyon-button variant="ghost" left block (click)="runCommand(entry.id)" data-testid="menu-entry">{{ entry.labelKey | transloco }}</button>
           }
-        </div>
+        </wyon-context-menu>
       }
 
       @if (writing.dialog() === 'link') {
-        <div class="overlay" (click)="closeDialog()" data-testid="link-overlay">
-          <div class="dialog" role="dialog" aria-modal="true" [attr.aria-label]="'writing.link.title' | transloco" (click)="$event.stopPropagation()">
+        <wyon-dialog [label]="'writing.link.title' | transloco" testId="link-overlay" (closed)="closeDialog()">
             <h2>{{ 'writing.link.title' | transloco }}</h2>
             <input
-              #linkSearch
+              data-autofocus
               type="text"
               role="combobox"
               aria-expanded="true"
@@ -268,16 +269,15 @@ const CARD_GAP = 76;
               <span class="grow"></span>
               <button type="button" wyon-button variant="ghost" (click)="closeDialog()">{{ 'common.cancel' | transloco }}</button>
             </div>
-          </div>
-        </div>
+        </wyon-dialog>
       }
 
       @if (writing.dialog() === 'create-sheet') {
-        <div class="overlay" (click)="closeDialog()" data-testid="create-overlay">
-          <form class="dialog" role="dialog" aria-modal="true" [attr.aria-label]="'writing.sheet.create-title' | transloco" (click)="$event.stopPropagation()" (submit)="createSheet($event)">
+        <wyon-dialog [label]="'writing.sheet.create-title' | transloco" testId="create-overlay" (closed)="closeDialog()">
+          <form (submit)="createSheet($event)">
             <h2>{{ 'writing.sheet.create-title' | transloco }}</h2>
             <div class="row wrap">
-              <wyon-type-select #typeSelect [types]="sheetTypes" [label]="'sheet.type-label' | transloco" [(value)]="newType" testId="new-sheet-type" />
+              <wyon-type-select data-autofocus [types]="sheetTypes" [label]="'sheet.type-label' | transloco" [(value)]="newType" testId="new-sheet-type" />
               <input type="text" class="grow" [attr.aria-label]="'sheet.title' | transloco" [value]="newTitle()" (input)="newTitle.set(text($event))" data-testid="new-sheet-title" />
             </div>
             <div class="row">
@@ -285,7 +285,7 @@ const CARD_GAP = 76;
               <button type="button" wyon-button variant="ghost" (click)="closeDialog()">{{ 'common.cancel' | transloco }}</button>
             </div>
           </form>
-        </div>
+        </wyon-dialog>
       }
     </section>
   `,
@@ -348,8 +348,6 @@ export class Writing implements OnDestroy {
   });
 
   private readonly pageSheet = viewChild<ElementRef<HTMLElement>>('pageSheet');
-  private readonly linkSearch = viewChild<ElementRef<HTMLInputElement>>('linkSearch');
-  private readonly typeSelect = viewChild('typeSelect', { read: ElementRef });
 
   private current: string | null = null;
   private dirty = false;
@@ -437,11 +435,6 @@ export class Writing implements OnDestroy {
       const dialog = this.writing.dialog();
       untracked(() => {
         if (dialog === 'create-sheet') this.newTitle.set(this.writing.dialogText());
-        // The window is drawn after this effect: wait for it before focusing its field.
-        setTimeout(() => {
-          if (dialog === 'link') this.linkSearch()?.nativeElement.focus();
-          else if (dialog === 'create-sheet') this.typeSelect()?.nativeElement.querySelector('[data-testid="new-sheet-type"]')?.focus();
-        });
       });
     });
     effect(() => {
@@ -683,9 +676,6 @@ export class Writing implements OnDestroy {
       event.preventDefault();
       const hit = this.linkResults()[this.linkActive()];
       if (hit) this.chooseSheet(hit.id);
-    } else if (event.key === 'Escape') {
-      event.preventDefault();
-      this.closeDialog();
     }
   }
 

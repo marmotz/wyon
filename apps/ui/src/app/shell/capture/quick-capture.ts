@@ -1,28 +1,22 @@
-import { Component, ElementRef, effect, inject, viewChild } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { SHEET_TYPES, type SheetType } from '@wyon/core';
 import { TypeSelect } from '../../shared/ui/type-select';
 import { NAV_ICONS } from '../nav-icons';
+import { Dialog } from '../../shared/ui/dialog';
 import { CaptureService } from './capture.service';
 import { Button } from '../../shared/ui/button';
 
 @Component({
   selector: 'wyon-quick-capture',
-  imports: [Button, TranslocoPipe, TypeSelect],
+  imports: [Button, Dialog, TranslocoPipe, TypeSelect],
   template: `
     @if (capture.isOpen()) {
-      <div class="overlay" (click)="capture.close()" data-testid="capture-overlay">
-        <div
-          class="dialog capture"
-          role="dialog"
-          aria-modal="true"
-          [attr.aria-label]="'capture.title' | transloco"
-          (click)="$event.stopPropagation()"
-        >
+      <wyon-dialog roomy [label]="'capture.title' | transloco" testId="capture-overlay" (closed)="capture.close()">
           <h2 class="capture-title" data-testid="capture-title">{{ 'capture.title' | transloco }}</h2>
           <p class="capture-intro muted" data-testid="capture-intro">{{ 'capture.intro' | transloco }}</p>
           <textarea
-            #area
+            data-autofocus
             class="capture-area"
             [attr.aria-label]="'capture.title' | transloco"
             [value]="capture.body()"
@@ -69,12 +63,10 @@ import { Button } from '../../shared/ui/button';
               {{ 'capture.done' | transloco }} <kbd data-testid="capture-done-shortcut">{{ 'capture.done-shortcut' | transloco }}</kbd>
             </button>
           </div>
-        </div>
-      </div>
+      </wyon-dialog>
     }
   `,
   styles: `
-    .capture { padding: 1.5rem 1.75rem; }
     .capture-title { margin: 0 0 0.5rem; }
     .capture-intro { margin: 0 0 1rem; line-height: 1.5; }
     .kind-heading { margin: 1.1rem 0 0; font-size: 1rem; }
@@ -98,16 +90,6 @@ export class QuickCapture {
   protected readonly types = SHEET_TYPES;
   protected readonly textIcon = 'M4 6h16M4 12h16M4 18h10';
   protected readonly sheetIcon = NAV_ICONS['bible'] ?? '';
-  private readonly area = viewChild<ElementRef<HTMLTextAreaElement>>('area');
-
-  constructor() {
-    effect(() => {
-      if (this.capture.isOpen()) {
-        queueMicrotask(() => this.area()?.nativeElement.focus());
-      }
-    });
-  }
-
   protected pickType(type: SheetType): void {
     this.capture.setSheetType(type);
     this.capture.setKind('sheet');
@@ -118,7 +100,7 @@ export class QuickCapture {
   }
 
   protected onKey(event: KeyboardEvent): void {
-    if (event.key === 'Escape' || (event.key === 'Enter' && (event.ctrlKey || event.metaKey))) {
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
       event.preventDefault();
       void this.capture.close();
     }

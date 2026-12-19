@@ -35,6 +35,7 @@ import { TagsInput } from './tags-input';
 import { Button } from '../shared/ui/button';
 import { Field } from '../shared/ui/field';
 import { Checkbox } from '../shared/ui/checkbox';
+import { Confirm } from '../shared/ui/confirm';
 
 /**
  * Form of one sheet: common fields, the fields suggested by its type (all optional, D10), appearances and
@@ -47,7 +48,7 @@ const AVATAR_DEFAULT = 'default';
 
 @Component({
   selector: 'wyon-sheet-editor',
-  imports: [Button, RouterLink, TranslocoPipe, FieldEditor, LinksEditor, SheetAvatar, TagsInput, StatusSelect, ColorSelect, Select, DeleteButton, Field, Checkbox],
+  imports: [Confirm, Button, RouterLink, TranslocoPipe, FieldEditor, LinksEditor, SheetAvatar, TagsInput, StatusSelect, ColorSelect, Select, DeleteButton, Field, Checkbox],
   template: `
     <section class="sheet-detail" data-testid="sheet-editor" (focusout)="flush()">
       @if (original(); as sheet) {
@@ -62,26 +63,15 @@ const AVATAR_DEFAULT = 'default';
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="7" r="2.5" /><circle cx="18" cy="6" r="2.5" /><circle cx="12" cy="18" r="2.5" /><path d="M8 8l3 8M16.5 8l-3.5 8M8.5 7h7" /></svg>
             </a>
           }
-          <button
-            type="button"
-            wyon-button icon variant="ghost-danger" class="danger-icon"
-            [title]="'sheet.delete-named' | transloco: { title: sheetName() }"
-            [attr.aria-label]="'sheet.delete-named' | transloco: { title: sheetName() }"
-            aria-haspopup="dialog"
-            [attr.aria-expanded]="confirmDelete()"
-            (click)="openDeletePopover(deletePopover, $any($event.currentTarget))"
-            data-testid="delete"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>
-          </button>
+          <wyon-delete-button
+            testId="delete"
+            popup="dialog"
+            [label]="'sheet.delete-named' | transloco: { title: sheetName() }"
+            [expanded]="confirmDelete.isOpen()"
+            (pressed)="confirmDelete.open($event)"
+          />
         </div>
-        <div #deletePopover popover="auto" class="delete-popover" role="alertdialog" (toggle)="confirmDelete.set($any($event).newState === 'open')">
-          <p class="delete-message">{{ 'sheet.delete-confirm' | transloco }}</p>
-          <div class="delete-actions">
-            <button type="button" wyon-button (click)="closeDeletePopover(deletePopover)">{{ 'common.cancel' | transloco }}</button>
-            <button type="button" wyon-button variant="danger" (click)="remove()" data-testid="delete-confirm">{{ 'sheet.delete' | transloco }}</button>
-          </div>
-        </div>
+        <wyon-confirm #confirmDelete testId="delete-confirm" [message]="'sheet.delete-confirm' | transloco" [confirmLabel]="'sheet.delete' | transloco" (confirmed)="remove()" />
         <div class="row wrap detail-bar">
           <span class="kind grow">{{ knownType() ? ('sheet.type.' + type() | transloco) : type() }}</span>
           <span class="muted small save-state" aria-live="polite" data-testid="save-state">
@@ -212,7 +202,6 @@ export class SheetEditor {
   ]);
   protected readonly original = signal<Sheet | null>(null);
   protected readonly missing = signal(false);
-  protected readonly confirmDelete = signal(false);
   protected readonly saving = signal(false);
   private timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -420,24 +409,6 @@ export class SheetEditor {
     }
   }
 
-  /** Opens the confirmation popover under the delete icon (top layer, so the header never clips it). */
-  protected openDeletePopover(popover: HTMLElement, anchor: HTMLElement): void {
-    const rect = anchor.getBoundingClientRect();
-    popover.style.top = `${rect.bottom + 6}px`;
-    popover.style.right = `${Math.max(8, window.innerWidth - rect.right)}px`;
-    this.confirmDelete.set(true);
-    if (typeof popover.showPopover === 'function' && !popover.matches(':popover-open')) {
-      popover.showPopover();
-    }
-  }
-
-  protected closeDeletePopover(popover: HTMLElement): void {
-    this.confirmDelete.set(false);
-    if (typeof popover.hidePopover === 'function' && popover.matches(':popover-open')) {
-      popover.hidePopover();
-    }
-  }
-
   protected async remove(): Promise<void> {
     if (await this.store.remove(this.id())) {
       await this.project.recheck();
@@ -448,7 +419,6 @@ export class SheetEditor {
   private async load(id: string): Promise<void> {
     this.original.set(null);
     this.missing.set(false);
-    this.confirmDelete.set(false);
     if (!this.store.loaded()) {
       await this.store.load();
     }

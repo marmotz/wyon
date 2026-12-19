@@ -37,7 +37,7 @@ describe('QuickCapture', () => {
     expect(area.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(heading.compareDocumentPosition(byTestId(el, 'capture-kind-text')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // Roomier than the default dialog (1rem), without being large.
-    expect(parseFloat(getComputedStyle(el.querySelector('.capture')!).paddingLeft)).toBeGreaterThan(16);
+    expect(parseFloat(getComputedStyle(el.querySelector('.dialog')!).paddingLeft)).toBeGreaterThan(16);
   });
 
   it('saves while typing and closes with Escape, classifying the capture as a sheet', async () => {

@@ -137,6 +137,16 @@ describe('CaptureService', () => {
     expect((await api.listSheets()).length).toBe(sheets);
   });
 
+  it('classifies once when closing is requested twice in a row', async () => {
+    const { api } = await setupHarness({ project: true });
+    const capture = TestBed.inject(CaptureService);
+    capture.open();
+    capture.edit('Twice');
+    await Promise.all([capture.close(), capture.close()]);
+    expect((await api.listSheets()).filter((s) => s.title === 'Twice')).toHaveLength(1);
+    expect(TestBed.inject(Notifier).notices().map((n) => n.key)).toEqual(['capture.classified.sheet']);
+  });
+
   it('each opening is a fresh blank page', async () => {
     await setupHarness({ project: true });
     const capture = TestBed.inject(CaptureService);

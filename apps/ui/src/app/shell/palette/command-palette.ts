@@ -1,6 +1,7 @@
-import { Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { CommandRegistry } from '../../core/commands/command-registry';
+import { Dialog } from '../../shared/ui/dialog';
 import { PALETTE_SOURCES, PaletteService, type PaletteItem } from './palette.service';
 
 interface Row {
@@ -17,19 +18,12 @@ export const fold = (text: string): string =>
 /** Keyboard-first entry point (D59): a few letters to reach a space, a sheet, or an action. */
 @Component({
   selector: 'wyon-command-palette',
-  imports: [TranslocoPipe],
+  imports: [Dialog, TranslocoPipe],
   template: `
     @if (palette.isOpen()) {
-      <div class="overlay" (click)="palette.close()" data-testid="palette-overlay">
-        <div
-          class="dialog palette"
-          role="dialog"
-          aria-modal="true"
-          [attr.aria-label]="'palette.title' | transloco"
-          (click)="$event.stopPropagation()"
-        >
+      <wyon-dialog [label]="'palette.title' | transloco" testId="palette-overlay" (closed)="palette.close()">
           <input
-            #input
+            data-autofocus
             type="text"
             class="palette-input"
             role="combobox"
@@ -65,8 +59,7 @@ export const fold = (text: string): string =>
               <li class="muted" data-testid="palette-empty">{{ 'palette.empty' | transloco }}</li>
             }
           </ul>
-        </div>
-      </div>
+      </wyon-dialog>
     }
   `,
 })
@@ -75,7 +68,6 @@ export class CommandPalette {
   private readonly registry = inject(CommandRegistry);
   private readonly transloco = inject(TranslocoService);
   private readonly sources = inject(PALETTE_SOURCES, { optional: true }) ?? [];
-  private readonly input = viewChild<ElementRef<HTMLInputElement>>('input');
 
   protected readonly query = signal('');
   protected readonly active = signal(0);
@@ -109,7 +101,6 @@ export class CommandPalette {
         this.query.set('');
         this.active.set(0);
         void this.search('');
-        queueMicrotask(() => this.input()?.nativeElement.focus());
       }
     });
   }
@@ -143,10 +134,6 @@ export class CommandPalette {
       if (row) {
         this.choose(row);
       }
-    } else if (event.key === 'Escape') {
-      event.preventDefault();
-      event.stopPropagation();
-      this.palette.close();
     }
   }
 

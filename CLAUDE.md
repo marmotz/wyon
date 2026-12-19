@@ -9,6 +9,14 @@
 - Never wrap a `wyon-select` (or any select of the catalogue) in a `<label>`: a click on an option bubbles to the label, which forwards it to the trigger and re-opens the list. Use a `<div wyon-field [label]="...">` and pass `[label]` to the select for accessibility.
 - Keep this catalogue up to date when a component is added or removed. There is no automated check.
 
+### Window catalogue
+
+| Component | Use |
+|-----------|-----|
+| `wyon-dialog` | Every modal window: `label`, `testId` (backdrop), `roomy`, `closed`. Rendered by the parent while open; mark the field to focus with `data-autofocus`. It handles Escape, the backdrop click and the focus. |
+| `wyon-confirm` | Confirmation of a destructive action, a popover under its trigger: `message`, `confirmLabel`, `testId`, `confirmed`, `open(anchor)`. |
+| `wyon-context-menu` | Floating menu at `x`, `y`; projected `wyon-button` entries, `closed` on any click or Escape. |
+
 ### Field catalogue
 
 | Component | Use |
