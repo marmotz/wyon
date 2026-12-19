@@ -1,4 +1,5 @@
 import { Component, ElementRef, Injector, afterNextRender, computed, effect, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
+import { fold, matchSegments } from './match-segments';
 
 let nextId = 0;
 
@@ -31,7 +32,7 @@ let nextId = 0;
             data-testid="suggestion"
             (mousedown)="$event.preventDefault()"
             (click)="choose($event, item)"
-          >{{ item }}</li>
+          >@for (seg of segments(item); track $index) {@if (seg.match) {<strong data-testid="suggestion-match">{{ seg.text }}</strong>} @else {<span>{{ seg.text }}</span>}}</li>
         }
       </ul>
     }
@@ -46,6 +47,7 @@ let nextId = 0;
     .option { padding: 0.4rem 0.6rem; font-weight: 400; border-radius: calc(var(--radius) - 2px); cursor: pointer; white-space: nowrap; }
     .option + .option { margin-top: 0.1rem; }
     .option:hover, .option.active { background: var(--surface); }
+    strong { font-weight: 700; }
   `,
 })
 export class Suggest {
@@ -56,11 +58,15 @@ export class Suggest {
   /** What was typed since the list opened: the value the field already had does not filter. */
   private readonly query = signal('');
   protected readonly items = computed(() => {
-    const query = this.query().trim().toLowerCase();
-    return this.suggestions().filter((s) => s.toLowerCase().includes(query));
+    const query = fold(this.query()).trim();
+    return this.suggestions().filter((s) => fold(s).includes(query));
   });
   protected readonly visible = computed(() => this.open() && this.items().length > 0);
   protected readonly active = linkedSignal<readonly string[], number>({ source: this.items, computation: () => -1 });
+
+  protected segments(item: string) {
+    return matchSegments(item, this.query());
+  }
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly list = viewChild<ElementRef<HTMLUListElement>>('list');

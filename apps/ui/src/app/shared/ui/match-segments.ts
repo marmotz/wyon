@@ -1,4 +1,6 @@
-import { fold } from '../palette/command-palette';
+/** Lower case without accents, the folding every search of the application shares. */
+export const fold = (text: string): string =>
+  text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 export interface Segment {
   readonly text: string;

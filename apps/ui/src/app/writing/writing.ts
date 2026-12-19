@@ -14,7 +14,7 @@ import { Notifier } from '../core/util/notifier';
 import { Select, type SelectOption } from '../shared/ui/select';
 import { TypeSelect } from '../shared/ui/type-select';
 import { Autocomplete } from '../shared/ui/autocomplete';
-import { fold } from '../shell/palette/command-palette';
+import { fold } from '../shared/ui/match-segments';
 import { SheetPanelService } from '../shell/panel/sheet-panel.service';
 import { EditorController, type MarginItem } from './editor-controller';
 import { EDITOR_FONTS, EDITOR_THEMES, EDITOR_WIDTHS, EditorPrefs, LINE_RANGE, SIZE_RANGE, type EditorTheme } from './editor-prefs';

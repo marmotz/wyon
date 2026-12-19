@@ -1,4 +1,5 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
+import { fold } from '../../shared/ui/match-segments';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { CommandRegistry } from '../../core/commands/command-registry';
 import { Autocomplete } from '../../shared/ui/autocomplete';
@@ -12,9 +13,6 @@ interface Row {
   readonly shortcut: string | undefined;
   readonly run: () => void | Promise<void>;
 }
-
-export const fold = (text: string): string =>
-  text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 /** Keyboard-first entry point (D59): a few letters to reach a space, a sheet, or an action. */
 @Component({

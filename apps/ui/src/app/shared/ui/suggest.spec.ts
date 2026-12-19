@@ -51,6 +51,12 @@ describe('Suggest', () => {
     expect(options()).toEqual([]);
   });
 
+  it('draws the typed part in bold, ignoring case and accents', async () => {
+    await type('ÀNN');
+    expect(labels()).toEqual(['Anna', 'Annette']);
+    expect(options()[0]!.querySelector('strong')?.textContent).toBe('Ann');
+  });
+
   it('writes the clicked suggestion in the field, once, and closes', async () => {
     options()[0]!.click();
     await fixture.whenStable();

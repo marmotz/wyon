@@ -2,7 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { CommandRegistry } from '../../core/commands/command-registry';
 import { allByTestId, byTestId, fill, setupHarness } from '../../../testing/harness';
-import { CommandPalette, fold } from './command-palette';
+import { fold } from '../../shared/ui/match-segments';
+import { CommandPalette } from './command-palette';
 import { PaletteService, providePaletteSource } from './palette.service';
 
 async function render() {

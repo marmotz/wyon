@@ -12,7 +12,7 @@ import { SheetFilters } from './sheet-filters';
 import { MultiSelect, type MultiSelectOption } from '../shared/ui/multi-select';
 import { TypeSelect } from '../shared/ui/type-select';
 import { SHEET_TYPE_ICONS } from './sheet-type-icons';
-import { fold } from '../shell/palette/command-palette';
+import { fold } from '../shared/ui/match-segments';
 import { Button } from '../shared/ui/button';
 import { Chip } from '../shared/ui/chip';
 import { List } from '../shared/ui/list';
