@@ -18,11 +18,11 @@
 
 ### Composants d'interface non uniformes, menus déroulants en particulier  ·  [overview](bugs/uniform-ui-components/overview.md)
 
-_tâches créées — voir [technical.md](bugs/uniform-ui-components/technical.md)_ — 7/18 tasks done
+_tâches créées — voir [technical.md](bugs/uniform-ui-components/technical.md)_ — 8/18 tasks done
 
 | Done | Issue | Title | Blocked by |
 |------|-------|-------|------------|
-| [ ] | [#68](https://github.com/marmotz/wyon/issues/68) | feat(ui): add wyon-button | — |
+| [x] | [#68](https://github.com/marmotz/wyon/issues/68) | feat(ui): add wyon-button | — |
 | [ ] | [#69](https://github.com/marmotz/wyon/issues/69) | refactor(ui): replace ad hoc buttons with wyon-button | #68 |
 | [ ] | [#70](https://github.com/marmotz/wyon/issues/70) | feat(ui): add wyon-field and wyon-checkbox | #68 |
 | [ ] | [#71](https://github.com/marmotz/wyon/issues/71) | feat(ui): add wyon-dialog and wyon-confirm | #68 |

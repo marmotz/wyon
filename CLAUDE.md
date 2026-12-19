@@ -9,6 +9,13 @@
 - Never wrap a `wyon-select` (or any select of the catalogue) in a `<label>`: a click on an option bubbles to the label, which forwards it to the trigger and re-opens the list. Use a `<div class="field">` with a `<span>` and pass `[label]` for accessibility.
 - Keep this catalogue up to date when a component is added or removed. There is no automated check.
 
+### Button catalogue
+
+| Component | Use |
+|-----------|-----|
+| `wyon-button` | Attribute on a native `<button>` or `<a>`. `variant`: `default`, `primary`, `ghost`, `danger`, `ghost-danger`, `link`; `size`: `md`, `sm`; flags `icon` (single SVG, needs an `aria-label`), `left`, `block`. |
+| `wyon-delete-button` | Icon-only red trash button (hover background) for every "remove this row" action; never a text "Supprimer" button. Put it as a direct child of a row with the `deletable` class so the row turns red on hover. |
+
 ### Dropdown catalogue
 
 | Component | Use |
@@ -19,6 +26,5 @@
 | `wyon-status-select` | Status choice (colour dot). |
 | `wyon-color-select` | Colour choice. |
 | `wyon-type-select` | Sheet type choice (also used with the `bare` trigger). |
-| `wyon-delete-button` | Icon-only red trash button (hover background) for every "remove this row" action; never a text "Supprimer" button. Put it as a direct child of a row with the `deletable` class so the row turns red on hover. |
 
 In tests, use `chooseOption` and `selectedValue` from `apps/ui/src/testing/harness.ts` (and `chooseOption` from `apps/shell/e2e/support.ts` for e2e).
