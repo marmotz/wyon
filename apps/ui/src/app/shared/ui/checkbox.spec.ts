@@ -45,5 +45,6 @@ describe('Checkbox', () => {
     expect(get('box').disabled).toBe(true);
     expect(get('bare').indeterminate).toBe(true);
     expect(get('bare').getAttribute('aria-label')).toBe('Choose');
+    expect(get('bare').closest('label')?.className).toBe('alone');
   });
 });

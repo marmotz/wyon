@@ -7,7 +7,7 @@ import { Component, booleanAttribute, input, output } from '@angular/core';
 @Component({
   selector: 'wyon-checkbox',
   template: `
-    <label [class.row]="row()" [class.small]="small()" [class.chip]="chip()" [class.stacked]="stacked()">
+    <label [class.row]="row()" [class.small]="small()" [class.chip]="chip()" [class.stacked]="stacked()" [class.alone]="ariaLabel() !== ''">
       <input
         type="checkbox"
         [checked]="checked()"
@@ -17,12 +17,13 @@ import { Component, booleanAttribute, input, output } from '@angular/core';
         [attr.data-testid]="testId() || null"
         [attr.data-name]="name() || null"
         (change)="checkedChange.emit($any($event.target).checked)"
-      />
-      <ng-content />
+      />&ngsp;<ng-content />
     </label>
   `,
   styles: `
     :host { display: contents; }
+    /* A box without text takes no line of its own: the box itself is the item of the surrounding layout. */
+    .alone { display: contents; }
     .stacked { display: flex; flex-direction: column-reverse; align-items: center; gap: 0.25rem; margin-bottom: 0.5rem; }
     .stacked ::ng-deep span { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
   `,
