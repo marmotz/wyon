@@ -45,6 +45,17 @@ describe('Settings', () => {
     expect((await api.getSettings()).versionsKept).toBe(7);
   });
 
+  it('changes the open target for another project', async () => {
+    const { api, el, app, fixture } = await render();
+    expect(selectedValue(el, 'open-target')).toBe('ask');
+    for (const target of ['new-window', 'same-window', 'ask'] as const) {
+      await chooseOption(fixture, el, 'open-target', target);
+      await wait();
+      expect(app.settings().openTarget).toBe(target);
+      expect((await api.getSettings()).openTarget).toBe(target);
+    }
+  });
+
   it('refuses a bad number of versions and tells the author', async () => {
     const { el, app } = await render();
     fill(byTestId(el, 'versions-kept'), '-3', 'change');

@@ -13,7 +13,9 @@ describe('createMockApi', () => {
 
   it('opens the seeded demo project with its consistency report', async () => {
     const api = createMockApi();
-    const opened = await api.openProject();
+    const outcome = await api.openProject();
+    expect(outcome?.kind).toBe('opened');
+    const opened = outcome?.kind === 'opened' ? outcome.project : undefined;
     expect(opened?.folder).toBe(DEMO_FOLDER);
     expect(opened?.sheets).toBe(4);
     expect(opened?.problems).toEqual([]);
@@ -36,6 +38,16 @@ describe('createMockApi', () => {
     expect((await api.getSheet(sheet!.id)).avatar).toBeUndefined();
   });
 
+  it('reports the opened project of the window, and nothing once it is closed', async () => {
+    const api = createMockApi();
+    expect(await api.getOpenedProject()).toBeNull();
+    await api.openProject();
+    expect((await api.getOpenedProject())?.folder).toBe(DEMO_FOLDER);
+    await api.closeProject();
+    expect(await api.getOpenedProject()).toBeNull();
+    expect(await api.resolvePendingOpen('cancel')).toBeNull();
+  });
+
   it('can start without demo data', async () => {
     const api = createMockApi({ seed: false });
     await api.openProject();
@@ -46,8 +58,8 @@ describe('createMockApi', () => {
     const api = createMockApi();
     const a = await api.createProject({ title: 'Mon Roman' });
     const b = await api.createProject({ title: 'Mon Roman' });
-    expect(a?.folder).toBe('/projects/mon-roman');
-    expect(b?.folder).toBe('/projects/mon-roman-2');
+    expect(a?.kind === 'opened' && a.project.folder).toBe('/projects/mon-roman');
+    expect(b?.kind === 'opened' && b.project.folder).toBe('/projects/mon-roman-2');
     expect((await api.listRecentProjects()).map((r) => r.folder)).toEqual(['/projects/mon-roman-2', '/projects/mon-roman']);
   });
 
@@ -67,7 +79,8 @@ describe('createMockApi', () => {
     await api.captureNote('Left behind');
     await api.closeProject();
     const reopened = await api.openRecentProject('/projects/book');
-    expect(reopened?.adopted).toBe(1);
+    expect(reopened).toMatchObject({ kind: 'opened', project: { adopted: 1 } });
+    expect(await api.getOpenedProject()).not.toHaveProperty('adopted');
     expect((await api.listSheets()).map((s) => [s.type, s.title])).toEqual([['idea', 'Left behind']]);
   });
 

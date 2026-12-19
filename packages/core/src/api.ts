@@ -16,6 +16,18 @@ export type OpenedProject = ConsistencyReport & {
   readonly adopted?: number;
 };
 
+/** Where an opened project goes when the window already has one. */
+export type OpenTarget = 'same-window' | 'new-window';
+
+/**
+ * What opening a project came to: it `opened` in this window, it was already open `elsewhere`
+ * (that window is brought to the front), or the author must `ask` where it goes (see `resolvePendingOpen`).
+ */
+export type OpenOutcome =
+  | { readonly kind: 'opened'; readonly project: OpenedProject }
+  | { readonly kind: 'elsewhere' }
+  | { readonly kind: 'ask'; readonly title: string };
+
 /** A file written by an export, in the place the author chose. */
 export interface ExportResult {
   readonly format: ExportFormat;
@@ -33,11 +45,15 @@ export interface ExportResult {
  */
 export interface WyonApi extends ProjectOps, AppOps {
   /** Asks the author for a project folder, opens it and checks it. Null when the dialog is cancelled. */
-  openProject(): Promise<OpenedProject | null>;
+  openProject(): Promise<OpenOutcome | null>;
   /** Asks the author for a folder and creates a new project in it. Null when the dialog is cancelled. */
-  createProject(input: CreateProjectInput): Promise<OpenedProject | null>;
+  createProject(input: CreateProjectInput): Promise<OpenOutcome | null>;
   /** Opens a project of the recent list (`listRecentProjects`). Refused for any other folder. Null when it no longer opens. */
-  openRecentProject(folder: string): Promise<OpenedProject | null>;
+  openRecentProject(folder: string): Promise<OpenOutcome | null>;
+  /** Settles an `ask` outcome: open the pending project in this or a new window, or `cancel`. Null when cancelled or nothing is pending. */
+  resolvePendingOpen(target: OpenTarget | 'cancel'): Promise<OpenOutcome | null>;
+  /** The project open in the calling window, if any: lets a window restore its state after a reload. */
+  getOpenedProject(): Promise<OpenedProject | null>;
   /** Closes the open project, if any. */
   closeProject(): Promise<void>;
   /**

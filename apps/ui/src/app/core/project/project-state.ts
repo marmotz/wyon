@@ -1,38 +1,24 @@
-import { Service, computed, inject, signal } from '@angular/core';
-import type { ConsistencyReport, CreateProjectInput, OpenedProject, RecentProject } from '@wyon/core';
+import { Service, computed, effect, inject, signal } from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import type { ConsistencyReport, CreateProjectInput, OpenedProject, OpenOutcome, OpenTarget, RecentProject } from '@wyon/core';
 import { WYON_API } from '../api/wyon-api';
 import { AppSettingsService } from '../settings/app-settings.service';
 import { Notifier } from '../util/notifier';
 
-/** Survives a page reload (dev live reload, Ctrl+R) but not an application restart. */
-const SESSION_KEY = 'wyon.session-project';
+const APP_NAME = 'WYON';
 
-function sessionFolder(): string | null {
-  try {
-    return sessionStorage.getItem(SESSION_KEY);
-  } catch {
-    return null;
-  }
-}
-
-function rememberSessionFolder(folder: string | null): void {
-  try {
-    if (folder === null) sessionStorage.removeItem(SESSION_KEY);
-    else sessionStorage.setItem(SESSION_KEY, folder);
-  } catch {
-    // storage unavailable: the reload just lands on the home screen
-  }
-}
-
-/** The open project (at most one), its consistency report (D55). */
+/** The open project (at most one) and its consistency report (D55). */
 @Service()
 export class ProjectState {
   private readonly api = inject(WYON_API);
+  private readonly title = inject(Title);
   private readonly notifier = inject(Notifier);
   private readonly settings = inject(AppSettingsService);
 
   readonly project = signal<OpenedProject | null>(null);
   readonly report = signal<ConsistencyReport | null>(null);
+  /** Title of the project waiting for the author to choose where it opens, or null (the open-in-window question). */
+  readonly pendingOpen = signal<string | null>(null);
   readonly recent = signal<readonly RecentProject[]>([]);
   readonly busy = signal(false);
   /** True once the opening report has been looked at (or dismissed) by the author. */
@@ -40,15 +26,24 @@ export class ProjectState {
   /** Bumped on every change that other screens may want to reload for. */
   readonly revision = signal(0);
 
+  constructor() {
+    // the window title follows the page title: it tells the windows of several projects apart
+    effect(() => {
+      const name = this.project()?.meta.title;
+      this.title.setTitle(name ? `${name} - ${APP_NAME}` : APP_NAME);
+    });
+  }
+
   readonly isOpen = computed(() => this.project() !== null);
   readonly problemCount = computed(() => this.report()?.problems.length ?? 0);
 
   /** Startup (D61): honours the "open the last project" setting. */
   async bootstrap(): Promise<void> {
     await this.refreshRecent();
-    // A reload keeps the project the author was working on.
-    const reloaded = sessionFolder();
-    if (reloaded && this.recent().some((r) => r.folder === reloaded) && (await this.openRecent(reloaded))) {
+    // The window may already hold a project (created with it, or reloaded): the shell keeps it.
+    const existing = await this.notifier.attempt(() => this.api.getOpenedProject());
+    if (existing) {
+      this.apply(existing);
       return;
     }
     const settings = this.settings.settings();
@@ -74,9 +69,13 @@ export class ProjectState {
     return this.enter(() => this.api.openRecentProject(folder));
   }
 
+  /** Applies the author's answer to the open-in-window question (or `cancel`). Returns whether a project was entered. */
+  resolvePending(target: OpenTarget | 'cancel'): Promise<boolean> {
+    return this.enter(() => this.api.resolvePendingOpen(target));
+  }
+
   async close(): Promise<void> {
     await this.notifier.attempt(() => this.api.closeProject());
-    rememberSessionFolder(null);
     this.project.set(null);
     this.report.set(null);
     this.touch();
@@ -109,29 +108,36 @@ export class ProjectState {
     this.revision.update((n) => n + 1);
   }
 
-  private async enter(work: () => Promise<OpenedProject | null>): Promise<boolean> {
+  private async enter(work: () => Promise<OpenOutcome | null>): Promise<boolean> {
     this.busy.set(true);
     try {
-      const opened = await this.notifier.attempt(work);
-      if (!opened) {
+      const outcome = await this.notifier.attempt(work);
+      this.pendingOpen.set(outcome?.kind === 'ask' ? outcome.title : null);
+      if (outcome?.kind === 'elsewhere') {
+        await this.refreshRecent(); // the project now open in another window joined the recent list
+      }
+      if (outcome?.kind !== 'opened') {
         return false;
       }
-      rememberSessionFolder(opened.folder);
-      this.project.set(opened);
-      this.report.set(opened);
-      this.reportDismissed.set(false);
-      if (opened.migrated) {
-        const { from, to, backupPath } = opened.migrated;
-        this.notifier.info('project.migrated', { from, to, path: backupPath });
-      }
-      if (opened.adopted) {
-        this.notifier.info('project.adopted', { count: opened.adopted });
-      }
-      this.touch();
+      this.apply(outcome.project);
       await this.refreshRecent();
       return true;
     } finally {
       this.busy.set(false);
     }
+  }
+
+  private apply(opened: OpenedProject): void {
+    this.project.set(opened);
+    this.report.set(opened);
+    this.reportDismissed.set(false);
+    if (opened.migrated) {
+      const { from, to, backupPath } = opened.migrated;
+      this.notifier.info('project.migrated', { from, to, path: backupPath });
+    }
+    if (opened.adopted) {
+      this.notifier.info('project.adopted', { count: opened.adopted });
+    }
+    this.touch();
   }
 }

@@ -5,6 +5,8 @@ export const CHANNELS = {
   openProject: 'project:open',
   createProject: 'project:create',
   openRecentProject: 'project:open-recent',
+  resolvePendingOpen: 'project:resolve-pending',
+  getOpenedProject: 'project:get-opened',
   closeProject: 'project:close',
   exportProject: 'project:export',
   importWord: 'project:import-word',

@@ -6,8 +6,8 @@ import { devServerUrl, isDevNavigation } from './dev-url';
 import { directoryExists } from './files';
 import { createFsStore } from './fs-store';
 import { createLanguagePackSource } from './language-source';
-import { registerProjectIpc, type Dialogs, type PdfRenderer, type WindowPort } from './session';
-import { HOME_KEY, WindowStateTracker, createWindowStateStore, fitToDisplays, type WindowState } from './window-state';
+import { registerProjectIpc, type Dialogs, type PdfRenderer, type WindowHost, type WindowPort } from './session';
+import { HOME_KEY, WindowStateTracker, createWindowStateStore, fitToDisplays, type WindowState, type WindowStateStore } from './window-state';
 
 const fit = (state: WindowState | undefined): WindowState =>
   fitToDisplays(
@@ -16,9 +16,26 @@ const fit = (state: WindowState | undefined): WindowState =>
     screen.getPrimaryDisplay().workArea,
   );
 
-function createWindow(): WindowPort {
-  const store = createWindowStateStore(app.getPath('userData'));
-  const state = fit(store.get(HOME_KEY));
+/** Gap between a new window and the one that had the focus, so they never overlap exactly. */
+const CASCADE_OFFSET = 30;
+
+/** One store for every window: its writes are queued, two stores on the same file would overlap. */
+let windowStates: WindowStateStore | null = null;
+
+/** The windows, by the id of their web contents (the id the session knows them by). */
+const windows = new Map<number, { window: BrowserWindow; port: WindowPort }>();
+
+/** Frees the project of a closed window (set once the session is registered). */
+let release: (windowId: number) => void = () => undefined;
+
+function createWindow(): number {
+  windowStates ??= createWindowStateStore(app.getPath('userData'));
+  const store = windowStates;
+  const focused = BrowserWindow.getFocusedWindow();
+  const home = fit(store.get(HOME_KEY));
+  const state = focused
+    ? fit({ ...home, x: focused.getBounds().x + CASCADE_OFFSET, y: focused.getBounds().y + CASCADE_OFFSET, maximized: false, fullScreen: false })
+    : home;
   const window = new BrowserWindow({
     x: state.x,
     y: state.y,
@@ -58,16 +75,35 @@ function createWindow(): WindowPort {
     void window.loadFile(join(__dirname, 'ui', 'index.html'));
   }
   // One state per project: keep the one of the project that was shown, then restore the one of the project now shown.
-  return {
-    projectChanged(folder) {
-      tracker.save();
-      const key = folder ?? HOME_KEY;
-      tracker.setKey(key);
-      const saved = store.get(key);
-      if (saved) tracker.apply(fit(saved));
+  const id = window.webContents.id;
+  windows.set(id, {
+    window,
+    port: {
+      projectChanged(_windowId, folder) {
+        tracker.save();
+        const key = folder ?? HOME_KEY;
+        tracker.setKey(key);
+        const saved = store.get(key);
+        if (saved) tracker.apply(fit(saved));
+      },
     },
-  };
+  });
+  window.once('closed', () => {
+    windows.delete(id);
+    release(id);
+  });
+  return id;
 }
+
+const host: WindowHost = {
+  open: createWindow,
+  focus(id) {
+    const entry = windows.get(id);
+    if (!entry) return;
+    if (entry.window.isMinimized()) entry.window.restore();
+    entry.window.focus();
+  },
+};
 
 const FILTERS: Record<ExportFormat, { name: string; extensions: string[] }[]> = {
   docx: [{ name: 'Word', extensions: ['docx'] }],
@@ -111,12 +147,10 @@ const pdf: PdfRenderer = {
   },
 };
 
-/** The window the session talks to: the last one created (the session is single, so is the window). */
-let activeWindow: WindowPort | null = null;
-
 app.whenReady().then(() => {
-  registerProjectIpc({
-    window: { projectChanged: (folder) => activeWindow?.projectChanged(folder) },
+  const session = registerProjectIpc({
+    host,
+    window: { projectChanged: (windowId, folder) => windows.get(windowId)?.port.projectChanged(windowId, folder) },
     ipc: ipcMain,
     dialogs,
     pdf,
@@ -135,9 +169,10 @@ app.whenReady().then(() => {
       folderExists: directoryExists,
     }),
   });
-  activeWindow = createWindow();
+  release = session.release;
+  createWindow();
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) activeWindow = createWindow();
+    if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
 });
 

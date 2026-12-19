@@ -17,7 +17,7 @@ import { addComment, load, save, trackReplace } from '../../../packages/exchange
 import { createApi } from './bridge';
 import { CHANNELS, appChannel, operationChannel } from './channels';
 import type { FileAccess } from './files';
-import { registerProjectIpc, type Dialogs, type IpcRegistry, type WindowPort } from './session';
+import { registerProjectIpc, type Dialogs, type IpcRegistry, type WindowHost, type WindowPort } from './session';
 
 /** Everything the dialogs will answer next. */
 interface Answers {
@@ -45,8 +45,27 @@ export function fakeFiles(): FileAccess & { written: Map<string, string | Uint8A
 
 const PDF_BYTES = new Uint8Array([37, 80, 68, 70]);
 
+/** A fake window host: `open()` hands out ids 2, 3, ... and records what it was asked. */
+function fakeHost(): WindowHost & { opened: number[]; focused: number[] } {
+  const opened: number[] = [];
+  const focused: number[] = [];
+  return {
+    opened,
+    focused,
+    open() {
+      const id = opened.length + 2;
+      opened.push(id);
+      return id;
+    },
+    focus: (id) => void focused.push(id),
+  };
+}
+
+/** The window the plain `api` speaks for. */
+const MAIN_WINDOW = 1;
+
 /** A fake ipcMain wired straight to a fake ipcRenderer: calls go through the registered handlers. */
-function wire(answers: Partial<Answers> | { next: string | null }, storeFor?: (folder: string) => ProjectStore, extras: { files?: FileAccess; config?: ReturnType<typeof createMemoryStore>; window?: WindowPort; folderExists?: (folder: string) => Promise<boolean> } = {}) {
+function wire(answers: Partial<Answers> | { next: string | null }, storeFor?: (folder: string) => ProjectStore, extras: { files?: FileAccess; config?: ReturnType<typeof createMemoryStore>; window?: WindowPort; folderExists?: (folder: string) => Promise<boolean>; host?: WindowHost } = {}) {
   // the caller keeps the object and changes the answers between calls
   const dialogs = answers as Answers;
   dialogs.next ??= null;
@@ -66,8 +85,10 @@ function wire(answers: Partial<Answers> | { next: string | null }, storeFor?: (f
     },
     chooseOpenFile: async () => dialogs.open,
   };
-  registerProjectIpc({
+  const host = fakeHost();
+  const session = registerProjectIpc({
     ipc,
+    host: extras.host ?? host,
     dialogs: fakeDialogs,
     app,
     exchange,
@@ -76,12 +97,14 @@ function wire(answers: Partial<Answers> | { next: string | null }, storeFor?: (f
     ...(extras.files ? { files: extras.files } : {}),
     ...(extras.window ? { window: extras.window } : {}),
   });
-  const invoke = async (channel: string, ...args: unknown[]): Promise<unknown> => {
-    const handler = handlers.get(channel);
-    if (!handler) throw new Error(`no handler for ${channel}`);
-    return handler({}, ...JSON.parse(JSON.stringify(args))); // what crosses the process boundary is plain data
-  };
-  return { handlers, api: createApi(invoke), answers: dialogs, printed, seen, config };
+  /** The api as one window sees it: the handlers learn which window calls from the event. */
+  const apiFor = (windowId: number) =>
+    createApi(async (channel: string, ...args: unknown[]): Promise<unknown> => {
+      const handler = handlers.get(channel);
+      if (!handler) throw new Error(`no handler for ${channel}`);
+      return handler({ sender: { id: windowId } }, ...JSON.parse(JSON.stringify(args))); // what crosses the process boundary is plain data
+    });
+  return { handlers, api: apiFor(MAIN_WINDOW), apiFor, answers: dialogs, printed, seen, config, host, session };
 }
 
 function memoryFolders() {
@@ -100,7 +123,7 @@ describe('project IPC (the shell side of WyonApi)', () => {
   it('exposes exactly the contract: session calls plus every operation', () => {
     const { api } = wire({ next: null });
     expect(Object.keys(api).sort()).toEqual(
-      [...PROJECT_OPERATION_NAMES, ...APP_OPERATION_NAMES, 'openProject', 'createProject', 'openRecentProject', 'closeProject', 'exportProject', 'importWord'].sort(),
+      [...PROJECT_OPERATION_NAMES, ...APP_OPERATION_NAMES, 'openProject', 'createProject', 'openRecentProject', 'resolvePendingOpen', 'getOpenedProject', 'closeProject', 'exportProject', 'importWord'].sort(),
     );
   });
 
@@ -121,7 +144,9 @@ describe('project IPC (the shell side of WyonApi)', () => {
     const folders = memoryFolders();
     const dialogs = { next: '/books/novel' as string | null };
     const { api } = wire(dialogs, folders.storeFor);
-    const opened = (await api.createProject({ title: 'Novel', language: 'en-GB' })) as OpenedProject;
+    const outcome = await api.createProject({ title: 'Novel', language: 'en-GB' });
+    expect(outcome).toMatchObject({ kind: 'opened' });
+    const opened = (outcome as { project: OpenedProject }).project;
     expect(opened).toMatchObject({ folder: '/books/novel', meta: { title: 'Novel', language: 'en-GB' }, sheets: 0, problems: [] });
     expect(folders.stores.get('/books/novel')!.files.has('wyon.yaml')).toBe(true);
 
@@ -144,7 +169,7 @@ describe('project IPC (the shell side of WyonApi)', () => {
     await created.createSheet({ type: 'idea', title: 'A' });
     store.files.set('fiches/bad.md', 'garbage');
     const { api } = wire({ next: '/p' }, folders.storeFor);
-    const opened = (await api.openProject())!;
+    const opened = ((await api.openProject()) as { project: OpenedProject }).project;
     expect(opened).toMatchObject({ folder: '/p', sheets: 1, unreadable: [{ path: 'fiches/bad.md' }] });
     expect(opened.problems.map((p) => p.kind)).toEqual(['unreadable-file']);
   });
@@ -155,10 +180,11 @@ describe('project IPC (the shell side of WyonApi)', () => {
     const created = await ProjectService.create(store, { title: 'Old' });
     await created.captureNote('A forgotten thought');
     const { api } = wire({ next: '/p' }, folders.storeFor);
-    const opened = (await api.openProject())!;
+    const opened = ((await api.openProject()) as { project: OpenedProject }).project;
     expect(opened.adopted).toBe(1);
     expect(opened.sheets).toBe(1);
     expect((await api.listSheets())[0]).toMatchObject({ type: 'idea', title: 'A forgotten thought' });
+    expect(await api.getOpenedProject()).not.toHaveProperty('adopted'); // a reload does not announce it again
   });
 
   it('refuses a folder that is not a project, and keeps the previously open project', async () => {
@@ -208,6 +234,7 @@ describe('project IPC (the shell side of WyonApi)', () => {
     const folders = memoryFolders();
     const dialogs = { next: '/one' as string | null };
     const { api } = wire(dialogs, folders.storeFor);
+    await api.updateSettings({ openTarget: 'same-window' }); // otherwise the second project would ask where to go
     await api.createProject({ title: 'One' });
     await api.createSheet({ type: 'idea', title: 'In one' });
     dialogs.next = '/two';
@@ -266,11 +293,12 @@ describe('recent projects', () => {
     await ProjectService.create(folders.storeFor('/old'), { title: 'Old' });
     const dialogs = { next: '/old' as string | null };
     const { api } = wire(dialogs, folders.storeFor);
+    await api.updateSettings({ openTarget: 'same-window' });
     await api.openProject();
     dialogs.next = '/new';
     await api.createProject({ title: 'New' });
     expect((await api.listRecentProjects()).map((r) => [r.folder, r.title])).toEqual([['/new', 'New'], ['/old', 'Old']]);
-    const reopened = (await api.openRecentProject('/old'))!;
+    const reopened = ((await api.openRecentProject('/old')) as { project: OpenedProject }).project;
     expect(reopened.meta.title).toBe('Old');
     expect((await api.getMeta()).title).toBe('Old');
     expect((await api.listRecentProjects())[0].folder).toBe('/old');
@@ -424,7 +452,7 @@ describe('window port', () => {
   function watched() {
     const changes: (string | null)[] = [];
     const folders = memoryFolders();
-    const wired = wire({ next: null }, folders.storeFor, { window: { projectChanged: (folder) => void changes.push(folder) } });
+    const wired = wire({ next: null }, folders.storeFor, { window: { projectChanged: (_windowId, folder) => void changes.push(folder) } });
     return { ...wired, changes, folders };
   }
 
@@ -471,5 +499,206 @@ describe('window port', () => {
     const plain = wire({ next: '/books/b' }, memoryFolders().storeFor);
     await plain.api.createProject({ title: 'B', language: 'fr' });
     await plain.api.closeProject();
+  });
+});
+
+describe('one project per window', () => {
+  const SECOND_WINDOW = 7;
+
+  async function twoWindows() {
+    const folders = memoryFolders();
+    const wired = wire({ next: null }, folders.storeFor);
+    const second = wired.apiFor(SECOND_WINDOW);
+    return { ...wired, second, folders };
+  }
+
+  /** Creates a project in `api`'s window. */
+  async function create(wired: { answers: { next: string | null } }, api: ReturnType<typeof createApi>, folder: string, title: string) {
+    wired.answers.next = folder;
+    return api.createProject({ title, language: 'fr' });
+  }
+
+  it('keeps the project of each window apart', async () => {
+    const wired = await twoWindows();
+    await create(wired, wired.api, '/books/a', 'A');
+    await create(wired, wired.second, '/books/b', 'B');
+    expect((await wired.api.getMeta()).title).toBe('A');
+    expect((await wired.second.getMeta()).title).toBe('B');
+    await wired.api.createSheet({ type: 'character', title: 'Marie' });
+    expect(await wired.api.listSheets()).toHaveLength(1);
+    expect(await wired.second.listSheets()).toHaveLength(0);
+  });
+
+  it('closing the project of one window leaves the other one open', async () => {
+    const wired = await twoWindows();
+    await create(wired, wired.api, '/books/a', 'A');
+    await create(wired, wired.second, '/books/b', 'B');
+    await wired.api.closeProject();
+    await expect(wired.api.getMeta()).rejects.toThrow(/no project is open/);
+    expect((await wired.second.getMeta()).title).toBe('B');
+  });
+
+  it('refuses a call that does not say which window it comes from', async () => {
+    const { handlers } = wire({ next: null });
+    expect(() => handlers.get(operationChannel('getMeta'))!({})).toThrow(expect.objectContaining({ code: 'invalid' }));
+  });
+
+  it('raises the window that already shows the folder, without a popup and without touching the caller', async () => {
+    const wired = await twoWindows();
+    await create(wired, wired.api, '/books/a', 'A');
+    await create(wired, wired.second, '/books/b', 'B');
+    wired.answers.next = '/books/a';
+    expect(await wired.second.openProject()).toEqual({ kind: 'elsewhere' });
+    expect(wired.host.focused).toEqual([MAIN_WINDOW]);
+    expect((await wired.second.getMeta()).title).toBe('B');
+  });
+
+  it('compares folders by resolved path', async () => {
+    const wired = await twoWindows();
+    await create(wired, wired.api, '/books/a', 'A');
+    wired.answers.next = '/books/x/../a';
+    expect(await wired.second.openProject()).toEqual({ kind: 'elsewhere' });
+    expect(wired.host.focused).toEqual([MAIN_WINDOW]);
+  });
+
+  it('opens a recent project that another window shows by raising that window', async () => {
+    const wired = await twoWindows();
+    await create(wired, wired.api, '/books/a', 'A');
+    expect(await wired.second.openRecentProject('/books/a')).toEqual({ kind: 'elsewhere' });
+    expect(wired.host.focused).toEqual([MAIN_WINDOW]);
+  });
+
+  it('opens directly in a window that has no project, whatever the openTarget setting', async () => {
+    const wired = await twoWindows();
+    await wired.api.updateSettings({ openTarget: 'new-window' });
+    await create(wired, wired.api, '/books/a', 'A');
+    expect(wired.host.opened).toEqual([]);
+  });
+
+  it('reopening the project a window already shows does not ask', async () => {
+    const wired = await twoWindows();
+    await create(wired, wired.api, '/books/a', 'A');
+    wired.answers.next = '/books/a';
+    expect(await wired.api.openProject()).toMatchObject({ kind: 'opened' });
+  });
+
+  describe('a window that already has a project opens another one', () => {
+    it('asks where to open it, and keeps the project open until the answer', async () => {
+      const wired = await askingForB();
+      expect((await wired.api.getMeta()).title).toBe('A');
+      expect(wired.host.opened).toEqual([]);
+    });
+
+    it('opens it in this window when asked to', async () => {
+      const wired = await askingForB();
+      expect(await wired.api.resolvePendingOpen('same-window')).toMatchObject({ kind: 'opened', project: { folder: '/books/b' } });
+      expect((await wired.api.getMeta()).title).toBe('B');
+      expect(wired.host.opened).toEqual([]);
+    });
+
+    it('opens it in a new window when asked to, which finds it with getOpenedProject', async () => {
+      const wired = await askingForB();
+      expect(await wired.api.resolvePendingOpen('new-window')).toEqual({ kind: 'elsewhere' });
+      expect(wired.host.opened).toEqual([2]);
+      expect((await wired.api.getMeta()).title).toBe('A');
+      const fresh = wired.apiFor(2);
+      expect(await fresh.getOpenedProject()).toMatchObject({ folder: '/books/b', meta: { title: 'B' } });
+      expect((await fresh.getMeta()).title).toBe('B');
+    });
+
+    it('opens nothing on cancel, and nothing stays pending', async () => {
+      const wired = await askingForB();
+      expect(await wired.api.resolvePendingOpen('cancel')).toBeNull();
+      expect((await wired.api.getMeta()).title).toBe('A');
+      await expect(wired.api.resolvePendingOpen('same-window')).rejects.toMatchObject({ code: 'invalid' });
+    });
+
+    it('refuses to resolve when nothing is pending, or with an unknown target', async () => {
+      const wired = await twoWindows();
+      await expect(wired.api.resolvePendingOpen('same-window')).rejects.toMatchObject({ code: 'invalid', message: 'no open is pending' });
+      const asking = await askingForB();
+      await expect(asking.api.resolvePendingOpen('elsewhere' as never)).rejects.toMatchObject({ code: 'invalid' });
+    });
+
+    it('keeps the pending open of each window apart', async () => {
+      const wired = await askingForB();
+      await expect(wired.second.resolvePendingOpen('same-window')).rejects.toMatchObject({ code: 'invalid' });
+      expect(await wired.api.resolvePendingOpen('same-window')).toMatchObject({ kind: 'opened' });
+    });
+
+    it('a new open replaces the pending one', async () => {
+      const wired = await askingForB();
+      await seed(wired, '/books/c', 'C');
+      wired.answers.next = '/books/c';
+      expect(await wired.api.openProject()).toEqual({ kind: 'ask', title: 'C' });
+      expect(await wired.api.resolvePendingOpen('same-window')).toMatchObject({ project: { folder: '/books/c' } });
+    });
+
+    it('raises the window that opened the pending folder in the meantime', async () => {
+      const wired = await askingForB();
+      wired.answers.next = '/books/b';
+      expect(await wired.second.openProject()).toMatchObject({ kind: 'opened' });
+      expect(await wired.api.resolvePendingOpen('new-window')).toEqual({ kind: 'elsewhere' });
+      expect(wired.host.focused).toEqual([SECOND_WINDOW]);
+      expect(wired.host.opened).toEqual([]);
+    });
+
+    it('applies the openTarget setting without asking', async () => {
+      const same = await askingForB();
+      await same.api.updateSettings({ openTarget: 'same-window' });
+      same.answers.next = '/books/b';
+      expect(await same.api.openProject()).toMatchObject({ kind: 'opened', project: { folder: '/books/b' } });
+
+      const apart = await askingForB();
+      await apart.api.updateSettings({ openTarget: 'new-window' });
+      apart.answers.next = '/books/b';
+      expect(await apart.api.openProject()).toEqual({ kind: 'elsewhere' });
+      expect(apart.host.opened).toEqual([2]);
+      expect((await apart.apiFor(2).getOpenedProject())?.folder).toBe('/books/b');
+    });
+
+    async function seed(wired: Awaited<ReturnType<typeof twoWindows>>, folder: string, title: string) {
+      // a project created from a third window, then closed: it stays on disk but is open nowhere
+      const other = wired.apiFor(99);
+      await create(wired, other, folder, title);
+      await other.closeProject();
+    }
+
+    async function askingForB() {
+      const wired = await twoWindows();
+      await create(wired, wired.api, '/books/a', 'A');
+      await seed(wired, '/books/b', 'B');
+      wired.answers.next = '/books/b';
+      expect(await wired.api.openProject()).toEqual({ kind: 'ask', title: 'B' });
+      return wired;
+    }
+  });
+
+  it('tells the window port which window changed project', async () => {
+    const changes: [number, string | null][] = [];
+    const folders = memoryFolders();
+    const wired = wire({ next: null }, folders.storeFor, { window: { projectChanged: (id, folder) => void changes.push([id, folder]) } });
+    const second = wired.apiFor(SECOND_WINDOW);
+    await create(wired, second, '/books/a', 'A');
+    await second.closeProject();
+    expect(changes).toEqual([[SECOND_WINDOW, '/books/a'], [SECOND_WINDOW, null]]);
+  });
+
+  it('release frees the folder and the pending open of a closed window', async () => {
+    const wired = await twoWindows();
+    await create(wired, wired.api, '/books/a', 'A');
+    wired.session.release(MAIN_WINDOW);
+    await expect(wired.api.getMeta()).rejects.toThrow(/no project is open/);
+    wired.answers.next = '/books/a';
+    expect(await wired.second.openProject()).toMatchObject({ kind: 'opened' });
+    expect(wired.host.focused).toEqual([]);
+  });
+
+  it('getOpenedProject is null for a window without a project', async () => {
+    const wired = await twoWindows();
+    expect(await wired.api.getOpenedProject()).toBeNull();
+    await create(wired, wired.api, '/books/a', 'A');
+    expect(await wired.api.getOpenedProject()).toMatchObject({ folder: '/books/a', meta: { title: 'A' } });
+    expect(await wired.second.getOpenedProject()).toBeNull();
   });
 });

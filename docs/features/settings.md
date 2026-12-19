@@ -10,7 +10,8 @@ Valent pour tous les projets de l'auteur :
 - **profils de typographie et de mise en page** : créés, modifiés et gérés globalement, réutilisables dans chaque oeuvre (voir [typography-profiles.md](typography-profiles.md)) ;
 - **statuts d'avancement** : liste modifiable (voir [progress.md](progress.md)) ;
 - **raccourcis clavier** : tous paramétrables ;
-- **démarrage** : écran d'accueil avec la liste des projets (le dernier ouvert en premier), ou ouverture immédiate du dernier projet (voir [../ux/screens.md](../ux/screens.md)).
+- **démarrage** : écran d'accueil avec la liste des projets (le dernier ouvert en premier), ou ouverture immédiate du dernier projet (voir [../ux/screens.md](../ux/screens.md)) ;
+- **ouverture d'un autre projet** : demander à chaque fois (nouvelle fenêtre ou fenêtre courante), ou toujours ouvrir dans une nouvelle fenêtre, ou toujours dans la fenêtre courante. La case « Ne plus demander » de la question mémorise ce choix.
 
 ## Propres à chaque projet
 

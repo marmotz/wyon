@@ -11,6 +11,11 @@ export const MAX_RECENT_PROJECTS = 10;
 
 export type StartupMode = 'home' | 'last-project';
 
+/** What opening a project does when another one is already open in the window: ask, or always the same answer. */
+export type OpenTargetSetting = 'ask' | 'new-window' | 'same-window';
+
+const OPEN_TARGET_SETTINGS: readonly OpenTargetSetting[] = ['ask', 'new-window', 'same-window'];
+
 export interface RecentProject {
   readonly folder: string;
   readonly title: string;
@@ -26,6 +31,7 @@ export interface AppSettings {
   /** Command id to key combination. Empty: the defaults. */
   readonly shortcuts: Readonly<Record<string, string>>;
   readonly startup: StartupMode;
+  readonly openTarget: OpenTargetSetting;
   /** Newest first. Maintained by the application, not by {@link AppSettingsPatch}. */
   readonly recentProjects: readonly RecentProject[];
   /** Unknown keys, kept (T12). */
@@ -37,6 +43,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   versionsKept: DEFAULT_KEEP,
   shortcuts: {},
   startup: 'home',
+  openTarget: 'ask',
   recentProjects: [],
   extra: {},
 };
@@ -47,6 +54,7 @@ export interface AppSettingsPatch {
   /** Replaces all the shortcuts. */
   readonly shortcuts?: Readonly<Record<string, string>>;
   readonly startup?: StartupMode;
+  readonly openTarget?: OpenTargetSetting;
 }
 
 const isMap = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -61,12 +69,13 @@ export function parseSettings(source: string | null): AppSettings {
     return DEFAULT_SETTINGS;
   }
   if (!isMap(data)) return DEFAULT_SETTINGS;
-  const { language, versionsKept, shortcuts, startup, recentProjects, ...extra } = data;
+  const { language, versionsKept, shortcuts, startup, openTarget, recentProjects, ...extra } = data;
   return {
     language: typeof language === 'string' && language !== '' ? language : DEFAULT_SETTINGS.language,
     versionsKept: typeof versionsKept === 'number' && Number.isInteger(versionsKept) && versionsKept >= 0 ? versionsKept : DEFAULT_KEEP,
     shortcuts: isMap(shortcuts) ? Object.fromEntries(Object.entries(shortcuts).filter(([, v]) => typeof v === 'string')) as Record<string, string> : {},
     startup: startup === 'last-project' ? 'last-project' : 'home',
+    openTarget: OPEN_TARGET_SETTINGS.find((t) => t === openTarget) ?? 'ask',
     recentProjects: (Array.isArray(recentProjects) ? recentProjects : []).flatMap((r): RecentProject[] =>
       isMap(r) && typeof r['folder'] === 'string' && r['folder'] !== ''
         ? [{ folder: r['folder'], title: typeof r['title'] === 'string' ? r['title'] : '', openedAt: typeof r['openedAt'] === 'string' ? r['openedAt'] : '' }]
@@ -82,6 +91,7 @@ export function serializeSettings(settings: AppSettings): string {
     versionsKept: settings.versionsKept,
     shortcuts: Object.keys(settings.shortcuts).length === 0 ? undefined : Object.fromEntries(Object.entries(settings.shortcuts).sort(([a], [b]) => (a < b ? -1 : 1))),
     startup: settings.startup,
+    openTarget: settings.openTarget,
     recentProjects: settings.recentProjects.length === 0 ? undefined : settings.recentProjects,
     ...settings.extra,
   });
@@ -109,6 +119,10 @@ export function applySettingsPatch(settings: AppSettings, patch: AppSettingsPatc
   if (patch.startup !== undefined) {
     if (patch.startup !== 'home' && patch.startup !== 'last-project') throw new WyonError('invalid', 'startup must be home or last-project');
     next = { ...next, startup: patch.startup };
+  }
+  if (patch.openTarget !== undefined) {
+    if (!OPEN_TARGET_SETTINGS.includes(patch.openTarget)) throw new WyonError('invalid', 'openTarget must be ask, new-window or same-window');
+    next = { ...next, openTarget: patch.openTarget };
   }
   return next;
 }
