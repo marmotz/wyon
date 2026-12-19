@@ -85,7 +85,7 @@ test('opens a second project in a new window, brings an open one to the front, r
     expect(session.app.windows()).toHaveLength(3);
 
     await third.getByTestId('nav-settings').click();
-    await expect(third.getByTestId('open-target')).toHaveValue('new-window');
+    await expect(third.getByTestId('open-target')).toHaveAttribute('data-value', 'new-window');
     await expect.poll(() => readFile(join(session.userData, 'settings.yaml'), 'utf8')).toContain('new-window');
 
     const folderD = await makeProject('Projet D');

@@ -79,7 +79,8 @@ describe('createMockApi', () => {
     await api.captureNote('Left behind');
     await api.closeProject();
     const reopened = await api.openRecentProject('/projects/book');
-    expect(reopened?.adopted).toBe(1);
+    expect(reopened).toMatchObject({ kind: 'opened', project: { adopted: 1 } });
+    expect(await api.getOpenedProject()).not.toHaveProperty('adopted');
     expect((await api.listSheets()).map((s) => [s.type, s.title])).toEqual([['idea', 'Left behind']]);
   });
 

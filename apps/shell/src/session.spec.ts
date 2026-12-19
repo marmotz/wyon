@@ -180,10 +180,11 @@ describe('project IPC (the shell side of WyonApi)', () => {
     const created = await ProjectService.create(store, { title: 'Old' });
     await created.captureNote('A forgotten thought');
     const { api } = wire({ next: '/p' }, folders.storeFor);
-    const opened = (await api.openProject())!;
+    const opened = ((await api.openProject()) as { project: OpenedProject }).project;
     expect(opened.adopted).toBe(1);
     expect(opened.sheets).toBe(1);
     expect((await api.listSheets())[0]).toMatchObject({ type: 'idea', title: 'A forgotten thought' });
+    expect(await api.getOpenedProject()).not.toHaveProperty('adopted'); // a reload does not announce it again
   });
 
   it('refuses a folder that is not a project, and keeps the previously open project', async () => {

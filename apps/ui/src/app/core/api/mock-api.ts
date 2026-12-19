@@ -143,7 +143,8 @@ export function createMockApi(options: MockApiOptions = {}): WyonApi {
   async function enter(folder: string, store: MemoryStore): Promise<OpenedProject> {
     const { service, meta, report, migrated, adopted } = await ProjectService.open(store, deps);
     const project = { ...report, folder, meta, ...(migrated === undefined ? {} : { migrated }), ...(adopted === undefined ? {} : { adopted }) };
-    current = { folder, service, opened: project };
+    const { migrated: _migrated, adopted: _adopted, ...quiet } = project;
+    current = { folder, service, opened: quiet }; // a reload does not announce the opening again
     await app.rememberProject(folder, meta.title);
     return project;
   }

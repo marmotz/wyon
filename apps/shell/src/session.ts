@@ -96,6 +96,12 @@ interface Loaded {
   readonly report: Omit<OpenedProject, 'folder' | 'meta'>;
 }
 
+/** The same project without what its opening did (migration, adopted notes): that is told to the author once. */
+function quiet(loaded: Loaded): Loaded {
+  const { migrated: _migrated, adopted: _adopted, ...report } = loaded.report;
+  return { ...loaded, report };
+}
+
 /** The id of the window that made an IPC call. */
 function senderId(event: unknown): number {
   const id = (event as { sender?: { id?: unknown } } | null)?.sender?.id;
@@ -135,8 +141,8 @@ export function registerProjectIpc({ ipc, dialogs, app, exchange, pdf, storeFor 
   const toOpened = (loaded: Loaded): OpenedProject => ({ folder: loaded.folder, meta: loaded.meta, ...loaded.report });
 
   /** Shows a project in a window: it becomes the project of that window. */
-  const show = async (windowId: number, loaded: Loaded): Promise<OpenedProject> => {
-    sessions.set(windowId, loaded);
+  const show = async (windowId: number, loaded: Loaded, delivered = true): Promise<OpenedProject> => {
+    sessions.set(windowId, delivered ? quiet(loaded) : loaded);
     window?.projectChanged(windowId, loaded.folder);
     await app.rememberProject(loaded.folder, loaded.meta.title).catch(() => undefined); // the recent list is a convenience
     return toOpened(loaded);
@@ -164,7 +170,7 @@ export function registerProjectIpc({ ipc, dialogs, app, exchange, pdf, storeFor 
   /** Opens a project in a brand new window, which finds it with `getOpenedProject`. */
   const showInNewWindow = async (loaded: Loaded): Promise<OpenOutcome> => {
     const id = host.open();
-    await show(id, loaded);
+    await show(id, loaded, false); // the new window reads the opening itself
     return { kind: 'elsewhere' };
   };
 
@@ -246,8 +252,13 @@ export function registerProjectIpc({ ipc, dialogs, app, exchange, pdf, storeFor 
   });
 
   ipc.handle(CHANNELS.getOpenedProject, async (event): Promise<OpenedProject | null> => {
-    const session = sessions.get(senderId(event));
-    return session === undefined ? null : { ...toOpened(session), meta: await session.service.getMeta() };
+    const id = senderId(event);
+    const session = sessions.get(id);
+    if (session === undefined) {
+      return null;
+    }
+    sessions.set(id, quiet(session));
+    return { ...toOpened(session), meta: await session.service.getMeta() };
   });
 
   ipc.handle(CHANNELS.closeProject, async (event) => {
