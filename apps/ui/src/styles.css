@@ -265,7 +265,8 @@ f-flow .map-card .map-card-body.f-connector { position: static; width: auto; hei
 @media (max-width: 70rem) { .structure-layout { grid-template-columns: 1fr; } }
 
 /* ---------- Colour choices (wyon-select) ---------- */
-.color-dot { flex: none; width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--border); background: var(--sw, var(--surface-2)); }
+/* the margin keeps the outer ring of the dot inside the content of a trigger, which hides its overflow */
+.color-dot { margin: 1px; flex: none; width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--border); background: var(--sw, var(--surface-2)); }
 .color-dot[data-status-color='orange'] { --sw: var(--status-orange); }
 .color-dot[data-status-color='green'] { --sw: var(--status-green); }
 .color-dot[data-status-color='blue'] { --sw: var(--status-blue); }

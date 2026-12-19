@@ -125,3 +125,20 @@ test('keeps the drop-downs of the bible filter inside their block', async () => 
     await session.close();
   }
 });
+
+test('does not clip the ring of the colour dot of a drop-down', async () => {
+  const session = await launch();
+  const { page } = session;
+  try {
+    await createProject(session, 'Dot');
+    await page.getByTestId('nav-settings').click();
+    const trigger = page.getByTestId('palette');
+    const dot = trigger.locator('.color-dot');
+    // the content of a trigger hides what overflows it, the ring of the dot is drawn 1px outside the dot
+    const left = (await dot.boundingBox())!.x - (await dot.locator('xpath=..').boundingBox())!.x;
+    expect(left).toBeGreaterThanOrEqual(1);
+    noErrors(session);
+  } finally {
+    await session.close();
+  }
+});
