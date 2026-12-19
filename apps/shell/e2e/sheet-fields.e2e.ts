@@ -46,3 +46,31 @@ test('keeps the drop-down of a sheet field bare when it has the focus', async ()
     await session.close();
   }
 });
+
+test('offers the tags of the other sheets in a list of the application', async () => {
+  const session = await launch();
+  const { page } = session;
+  try {
+    await createProject(session, 'Tags');
+    await page.getByTestId('nav-bible').click();
+    for (const title of ['Marie', 'Paul']) {
+      await page.getByTestId('new-sheet').click();
+      await chooseOption(page, 'create-type', 'character');
+      await page.getByTestId('create-title').fill(title);
+      await page.getByTestId('create-submit').click();
+      await expect(page.getByTestId('sheet-editor')).toBeVisible();
+      if (title === 'Marie') {
+        await page.getByTestId('tags').fill('villain');
+        await page.getByTestId('tags').press('Enter');
+        await expect(page.getByTestId('dirty')).toHaveCount(0);
+      }
+    }
+    await page.getByTestId('tags').click();
+    await page.getByTestId('suggestion').click();
+    await expect(page.getByTestId('tag-chip')).toContainText('villain');
+    await expect(page.getByTestId('suggestion')).toHaveCount(0);
+    noErrors(session);
+  } finally {
+    await session.close();
+  }
+});

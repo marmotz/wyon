@@ -8,11 +8,12 @@ import { Button } from '../shared/ui/button';
 import { Field } from '../shared/ui/field';
 import { Chip } from '../shared/ui/chip';
 import { Card } from '../shared/ui/card';
+import { Suggest } from '../shared/ui/suggest';
 
 /** Details of the selected section or text: name, label, summary, notes (structure.md), status, date and arcs. */
 @Component({
   selector: 'wyon-node-details',
-  imports: [Card, Chip, Button, TranslocoPipe, StatusSelect, Field],
+  imports: [Card, Chip, Button, TranslocoPipe, StatusSelect, Field, Suggest],
   template: `
     <section wyon-card class="node-details" [attr.aria-label]="'structure.details' | transloco" data-testid="node-details">
       @if (section(); as s) {
@@ -58,12 +59,9 @@ import { Card } from '../shared/ui/card';
           }
         </div>
         <form class="row" (submit)="joinArc($event, t.id)">
-          <input type="text" list="arc-names" [attr.aria-label]="'structure.arc.name' | transloco" [placeholder]="'structure.arc.name' | transloco" [value]="arcName()" (input)="arcName.set(val($event))" data-testid="arc-name" />
-          <datalist id="arc-names">
-            @for (a of store.arcs(); track a.name) {
-              <option [value]="a.name"></option>
-            }
-          </datalist>
+          <wyon-suggest [suggestions]="arcNames()">
+            <input type="text" [attr.aria-label]="'structure.arc.name' | transloco" [placeholder]="'structure.arc.name' | transloco" [value]="arcName()" (input)="arcName.set(val($event))" data-testid="arc-name" />
+          </wyon-suggest>
           <button type="submit" wyon-button data-testid="arc-join">{{ 'structure.arc.join' | transloco }}</button>
         </form>
         <div class="row wrap">
@@ -85,6 +83,7 @@ export class NodeDetails {
   private readonly router = inject(Router);
 
   protected readonly arcName = signal('');
+  protected readonly arcNames = computed(() => this.store.arcs().map((a) => a.name));
 
   protected readonly section = computed(() => {
     const node = this.store.selected();

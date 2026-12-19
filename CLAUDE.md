@@ -13,6 +13,7 @@
 
 | Component | Use |
 |-----------|-----|
+| `wyon-suggest` | Suggestions under a free text `<input>` (projected): `suggestions`; picking fires `input` and `change` on the field. Never a native `<datalist>`. |
 | `wyon-autocomplete` | Every search field with keyboard suggestions: `items`, `label`, `query`, `chosen`, row content in `<ng-template let-item>`; flags `popup` (list floating under the field, in a positioned parent), `large`; `emptyText` for the in-flow list. |
 
 ### Window catalogue

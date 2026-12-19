@@ -66,8 +66,16 @@ describe('TagsInput', () => {
     expect(host.tags()).toEqual(['b']);
   });
 
-  it('offers the tags not yet used as suggestions', async () => {
-    const { el } = await render();
-    expect([...el.querySelectorAll('datalist option')].map((o) => (o as HTMLOptionElement).value)).toEqual(['villain']);
+  it('offers the tags not yet used as suggestions and creates the picked one', async () => {
+    const { fixture, host, el } = await render();
+    el.querySelector('input')!.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    await fixture.whenStable();
+    const offered = allByTestId(el, 'suggestion');
+    expect(offered.map((o) => o.textContent?.trim())).toEqual(['villain']);
+    offered[0]!.click();
+    await fixture.whenStable();
+    expect(host.tags()).toContain('villain');
+    expect(el.querySelector('input')!.value).toBe('');
+    expect(el.querySelector('datalist')).toBeNull();
   });
 });

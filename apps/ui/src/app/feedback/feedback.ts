@@ -14,6 +14,7 @@ import { Chip } from '../shared/ui/chip';
 import { Card } from '../shared/ui/card';
 import { Callout } from '../shared/ui/callout';
 import { List } from '../shared/ui/list';
+import { Suggest } from '../shared/ui/suggest';
 
 const KINDS: readonly ('change' | 'comment')[] = ['change', 'comment'];
 const STATUSES: readonly FeedbackStatus[] = ['open', 'accepted', 'refused', 'resolved'];
@@ -28,7 +29,7 @@ export const isChange = (kind: FeedbackKind): boolean => kind !== 'comment';
  */
 @Component({
   selector: 'wyon-feedback',
-  imports: [List, Callout, Card, Chip, Button, TranslocoPipe, RouterLink, Select, Field, Checkbox],
+  imports: [List, Callout, Card, Chip, Button, TranslocoPipe, RouterLink, Select, Field, Checkbox, Suggest],
   template: `
     <section class="page feedback" data-testid="feedback">
       <div class="row wrap">
@@ -64,25 +65,21 @@ export const isChange = (kind: FeedbackKind): boolean => kind !== 'comment';
                 <span class="muted small">{{ 'feedback.author-counts' | transloco: { changes: author.changes, comments: author.comments } }}</span>
                 <label class="row">
                   <span class="small">{{ 'feedback.person' | transloco }}</span>
-                  <input
-                    type="text"
-                    list="feedback-persons"
-                    [value]="author.person ?? ''"
-                    [placeholder]="'feedback.person-hint' | transloco"
-                    (change)="map(round, author.name, $event)"
-                    data-testid="author-person"
-                  />
+                  <wyon-suggest [suggestions]="store.persons()">
+                    <input
+                      type="text"
+                      [value]="author.person ?? ''"
+                      [placeholder]="'feedback.person-hint' | transloco"
+                      (change)="map(round, author.name, $event)"
+                      data-testid="author-person"
+                    />
+                  </wyon-suggest>
                 </label>
               </li>
             }
           </ul>
         </div>
       }
-      <datalist id="feedback-persons">
-        @for (p of store.persons(); track p) {
-          <option [value]="p"></option>
-        }
-      </datalist>
 
       @if (store.rounds().length > 0) {
         <h2>{{ 'feedback.items' | transloco }}</h2>
