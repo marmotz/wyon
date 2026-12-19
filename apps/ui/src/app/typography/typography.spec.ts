@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
-import { allByTestId, byTestId, fill, setupHarness, textOf } from '../../testing/harness';
+import { allByTestId, byTestId, chooseOption, fill, selectedValue, setupHarness, textOf } from '../../testing/harness';
 import { Notifier } from '../core/util/notifier';
 import { Typography } from './typography';
 
@@ -67,13 +67,14 @@ describe('Typography', () => {
   });
 
   it('creates a profile from scratch with a dialogue dash and an optional aside dash', async () => {
-    const { api, el, settle } = await render();
+    const { api, fixture, el, settle } = await render();
     byTestId(el, 'profile-new').click();
     await settle();
     fill(byTestId(el, 'profile-name'), 'Short story');
     fill(byTestId(el, 'field-text.dialogueDash.char'), '—');
     await settle();
-    fill(byTestId(el, 'field-text.dialogueDash.spaceAfter'), 'nbsp', 'change');
+    await chooseOption(fixture, el, 'field-text.dialogueDash.spaceAfter', 'nbsp');
+    expect(selectedValue(el, 'field-text.dialogueDash.spaceAfter')).toBe('nbsp');
     fill(byTestId(el, 'field-text.asideDash'), '–');
     byTestId(el, 'profile-form').dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
     await settle();

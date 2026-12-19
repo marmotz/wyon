@@ -4,6 +4,12 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import type { Problem } from '@wyon/core';
 import { BibleStore } from '../bible/bible-store';
 import { ProjectState } from '../core/project/project-state';
+import { Button } from '../shared/ui/button';
+import { Chip } from '../shared/ui/chip';
+import { Callout } from '../shared/ui/callout';
+import { List } from '../shared/ui/list';
+import { PageHeader } from '../shared/ui/page-header';
+import { Empty } from '../shared/ui/empty';
 
 /**
  * Consistency check (consistency-check.md): problems are reported, tools are offered, the author decides.
@@ -11,23 +17,22 @@ import { ProjectState } from '../core/project/project-state';
  */
 @Component({
   selector: 'wyon-consistency',
-  imports: [RouterLink, TranslocoPipe],
+  imports: [Empty, PageHeader, List, Callout, Chip, Button, RouterLink, TranslocoPipe],
   template: `
     <section class="page" data-testid="consistency">
-      <div class="row wrap">
-        <h1 class="grow">{{ 'nav.consistency' | transloco }}</h1>
-        <button type="button" class="btn" (click)="recheck()" data-testid="recheck">{{ 'consistency.recheck' | transloco }}</button>
-        <button type="button" class="btn primary" [disabled]="repairable() === 0" (click)="repair()" data-testid="repair">
+      <wyon-page-header [heading]="'nav.consistency' | transloco" actions>
+        <button type="button" wyon-button (click)="recheck()" data-testid="recheck">{{ 'consistency.recheck' | transloco }}</button>
+        <button type="button" wyon-button variant="primary" [disabled]="repairable() === 0" (click)="repair()" data-testid="repair">
           {{ 'consistency.repair' | transloco: { count: repairable() } }}
         </button>
-      </div>
+      </wyon-page-header>
 
       @if (done() !== null) {
-        <p class="banner" role="status" data-testid="repaired">{{ 'consistency.repaired' | transloco: { count: done() } }}</p>
+        <p wyon-callout role="status" data-testid="repaired">{{ 'consistency.repaired' | transloco: { count: done() } }}</p>
       }
 
       @if (unreadable().length) {
-        <div class="banner warn" role="alert" data-testid="unreadable">
+        <div wyon-callout variant="warn" role="alert" data-testid="unreadable">
           <p>{{ 'consistency.unreadable' | transloco }}</p>
           <ul>
             @for (u of unreadable(); track u.path) {
@@ -38,27 +43,27 @@ import { ProjectState } from '../core/project/project-state';
       }
 
       @if (visible().length === 0) {
-        <p class="muted" data-testid="all-clear">{{ 'consistency.none' | transloco }}</p>
+        <p wyon-empty data-testid="all-clear">{{ 'consistency.none' | transloco }}</p>
       } @else {
         <p class="muted">{{ 'consistency.count' | transloco: { count: visible().length } }}</p>
-        <ul class="plain list" data-testid="problem-list">
+        <ul wyon-list variant="lines" data-testid="problem-list">
           @for (p of visible(); track $index) {
             <li class="problem row wrap" [class.error-row]="p.severity === 'error'" data-testid="problem">
-              <span class="chip" [class.danger]="p.severity === 'error'">{{ 'consistency.kind.' + p.kind | transloco }}</span>
+              <span wyon-chip [tone]="p.severity === 'error' ? 'danger' : 'neutral'">{{ 'consistency.kind.' + p.kind | transloco }}</span>
               <span class="grow">{{ p.message }}</span>
               @if (p.repairable) {
-                <span class="chip small">{{ 'consistency.repairable' | transloco }}</span>
+                <span wyon-chip class="small">{{ 'consistency.repairable' | transloco }}</span>
               }
               @if (sheetId(p); as id) {
-                <a class="btn ghost" [routerLink]="['/bible/sheets', id]" data-testid="problem-open">{{ 'consistency.open-sheet' | transloco }}</a>
+                <a wyon-button variant="ghost" [routerLink]="['/bible/sheets', id]" data-testid="problem-open">{{ 'consistency.open-sheet' | transloco }}</a>
               }
-              <button type="button" class="btn ghost" (click)="ignore(p)" data-testid="problem-ignore">{{ 'consistency.ignore' | transloco }}</button>
+              <button type="button" wyon-button variant="ghost" (click)="ignore(p)" data-testid="problem-ignore">{{ 'consistency.ignore' | transloco }}</button>
             </li>
           }
         </ul>
       }
       @if (ignored().size > 0) {
-        <button type="button" class="btn ghost" (click)="ignored.set(emptySet)" data-testid="show-ignored">
+        <button type="button" wyon-button variant="ghost" (click)="ignored.set(emptySet)" data-testid="show-ignored">
           {{ 'consistency.show-ignored' | transloco: { count: ignored().size } }}
         </button>
       }

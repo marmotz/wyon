@@ -1,34 +1,41 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, type OnInit, signal } from '@angular/core';
+import { Component, computed, inject, type OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { LanguageService } from '../core/i18n/i18n';
 import { ProjectState } from '../core/project/project-state';
+import { Select, type SelectOption } from '../shared/ui/select';
+import { Button } from '../shared/ui/button';
+import { Field } from '../shared/ui/field';
+import { Card } from '../shared/ui/card';
+import { List } from '../shared/ui/list';
+import { PageHeader } from '../shared/ui/page-header';
+import { Empty } from '../shared/ui/empty';
 
 /** Start screen (D61): open, create, recent projects. Nothing here is mandatory. */
 @Component({
   selector: 'wyon-welcome',
-  imports: [TranslocoPipe, DatePipe],
+  imports: [Empty, PageHeader, List, Card, Button, TranslocoPipe, DatePipe, Select, Field],
   template: `
     <section class="page" data-testid="welcome">
-      <h1>{{ 'welcome.title' | transloco }}</h1>
+      <wyon-page-header [heading]="'welcome.title' | transloco" />
 
       @if (project.project(); as p) {
         <p class="muted" data-testid="welcome-current">{{ 'welcome.current' | transloco: { title: p.meta.title } }}</p>
       }
 
       <div class="grid2">
-        <div class="box">
+        <div wyon-card>
           <h2>{{ 'welcome.open' | transloco }}</h2>
-          <button type="button" class="btn primary" [disabled]="project.busy()" (click)="open()" data-testid="open-project">
+          <button type="button" wyon-button variant="primary" [disabled]="project.busy()" (click)="open()" data-testid="open-project">
             {{ 'welcome.open-button' | transloco }}
           </button>
           @if (project.recent().length) {
             <h3>{{ 'welcome.recent' | transloco }}</h3>
-            <ul class="plain list" data-testid="recent-list">
+            <ul wyon-list variant="lines" data-testid="recent-list">
               @for (r of project.recent(); track r.folder) {
                 <li class="row wrap">
-                  <button type="button" class="btn link" (click)="openRecent(r.folder)" data-testid="recent-item">
+                  <button type="button" wyon-button variant="link" (click)="openRecent(r.folder)" data-testid="recent-item">
                     {{ r.title || r.folder }}
                   </button>
                   <span class="muted small">{{ r.folder }}</span>
@@ -39,25 +46,19 @@ import { ProjectState } from '../core/project/project-state';
               }
             </ul>
           } @else {
-            <p class="muted" data-testid="recent-empty">{{ 'welcome.no-recent' | transloco }}</p>
+            <p wyon-empty data-testid="recent-empty">{{ 'welcome.no-recent' | transloco }}</p>
           }
         </div>
 
-        <form class="box" (submit)="create($event)">
+        <form wyon-card (submit)="create($event)">
           <h2>{{ 'welcome.create' | transloco }}</h2>
-          <label class="field">
-            <span>{{ 'welcome.project-title' | transloco }}</span>
+          <label wyon-field [label]="'welcome.project-title' | transloco">
             <input type="text" [value]="title()" (input)="title.set(value($event))" data-testid="new-title" />
           </label>
-          <label class="field">
-            <span>{{ 'welcome.work-language' | transloco }}</span>
-            <select [value]="language()" (change)="language.set(value($event))" data-testid="new-language">
-              @for (pack of languages.workPacks(); track pack.code) {
-                <option [value]="pack.code" [selected]="pack.code === language()">{{ pack.name }}</option>
-              }
-            </select>
-          </label>
-          <button type="submit" class="btn primary" [disabled]="project.busy() || title().trim() === ''" data-testid="create-project">
+          <div wyon-field [label]="'welcome.work-language' | transloco">
+            <wyon-select [label]="'welcome.work-language' | transloco" [options]="languageOptions()" [value]="language()" [block]="true" (valueChange)="language.set($event)" testId="new-language" />
+          </div>
+          <button type="submit" wyon-button variant="primary" [disabled]="project.busy() || title().trim() === ''" data-testid="create-project">
             {{ 'welcome.create-button' | transloco }}
           </button>
         </form>
@@ -72,6 +73,7 @@ export class Welcome implements OnInit {
 
   protected readonly title = signal('');
   protected readonly language = signal('fr');
+  protected readonly languageOptions = computed<SelectOption[]>(() => this.languages.workPacks().map((pack) => ({ id: pack.code, label: pack.name })));
 
   /** The list is re-read on every display: a folder may have disappeared since the last read. */
   async ngOnInit(): Promise<void> {

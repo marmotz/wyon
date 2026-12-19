@@ -1,5 +1,7 @@
 import { Component, ElementRef, computed, input, output, signal, viewChild } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { Chip } from '../shared/ui/chip';
+import { Suggest } from '../shared/ui/suggest';
 
 /**
  * Tags as removable chips with an inline field: Enter, comma or Tab (with some text typed) creates the tag,
@@ -7,33 +9,27 @@ import { TranslocoPipe } from '@jsverse/transloco';
  */
 @Component({
   selector: 'wyon-tags-input',
-  imports: [TranslocoPipe],
+  imports: [Chip, Suggest, TranslocoPipe],
   template: `
     <div class="tags-input" (click)="field.focus()" data-testid="tags-box">
       @for (tag of tags(); track tag) {
-        <span class="tag-chip" data-testid="tag-chip">
-          {{ tag }}
-          <button type="button" [attr.aria-label]="'sheet.remove-value' | transloco" (click)="remove(tag); $event.stopPropagation()" data-testid="tag-remove">&times;</button>
-        </span>
+        <span wyon-chip tone="accent" removable [removeLabel]="'sheet.remove-value' | transloco" removeTestId="tag-remove" (removed)="remove(tag)" data-testid="tag-chip">{{ tag }}</span>
       }
-      <input
-        #field
-        type="text"
-        class="tag-field"
-        [attr.list]="listId"
-        [attr.aria-label]="'sheet.tags' | transloco"
-        [placeholder]="tags().length === 0 ? ('sheet.tags-hint' | transloco) : ''"
-        [value]="draft()"
-        (input)="draft.set(field.value)"
-        (keydown)="onKey($event)"
-        (blur)="commit()"
-        data-testid="tags"
-      />
-      <datalist [id]="listId">
-        @for (s of free(); track s) {
-          <option [value]="s"></option>
-        }
-      </datalist>
+      <wyon-suggest [suggestions]="free()">
+        <input
+          #field
+          type="text"
+          class="tag-field"
+          [attr.aria-label]="'sheet.tags' | transloco"
+          [placeholder]="tags().length === 0 ? ('sheet.tags-hint' | transloco) : ''"
+          [value]="draft()"
+          (input)="draft.set(field.value)"
+          (change)="commit()"
+          (keydown)="onKey($event)"
+          (blur)="commit()"
+          data-testid="tags"
+        />
+      </wyon-suggest>
     </div>
   `,
 })
@@ -45,7 +41,6 @@ export class TagsInput {
 
   private readonly fieldRef = viewChild.required<ElementRef<HTMLInputElement>>('field');
   protected readonly draft = signal('');
-  protected readonly listId = `tags-${Math.random().toString(36).slice(2, 8)}`;
   protected readonly free = computed(() => this.suggestions().filter((s) => !this.tags().includes(s)));
 
   protected onKey(event: KeyboardEvent): void {

@@ -35,27 +35,19 @@
 :root:not([data-palette]) { --bg: #f7f2e7; --side: #efe6d0; --surface: #fffcf4; --surface-2: #f4ebd3; --text: #2e2616; --muted: #6f6140; --border: #e6d9b8; --accent: #9a6408; --accent-text: #ffffff; --accent-soft: #f8e7b8; --focus: var(--accent); --shadow: 0 1px 2px rgba(60, 40, 10, 0.08), 0 8px 24px rgba(60, 40, 10, 0.12); }
 :root:not([data-palette])[data-theme='dark'] { --bg: #1d1a12; --side: #171510; --surface: #27231a; --surface-2: #2f2a1e; --text: #efe7d2; --muted: #a1946f; --border: #3d3727; --accent: #e8b43c; --accent-text: #1d1a12; --accent-soft: #40351a; --shadow: 0 8px 30px rgba(0, 0, 0, 0.6); }
 html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text); }
-*:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 h1 { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; margin: 0 0 1rem; }
 h2 { font-size: 1.2rem; font-weight: 650; letter-spacing: -0.01em; margin: 1.75rem 0 0.6rem; }
 h3 { font-size: 0.78rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 1.5rem 0 0.6rem; }
 a { color: var(--accent); }
-button, input, select, textarea { font: inherit; color: inherit; }
-input, select, textarea {
+button, input, textarea { font: inherit; color: inherit; }
+input, textarea {
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.5rem 0.7rem; max-width: 100%;
 }
-input:focus, select:focus, textarea:focus { border-color: var(--accent); }
-/* One drop-down look for native selects and the custom ones (.type-select-button): same box, same chevron. */
+input:focus, textarea:focus { border-color: var(--accent); }
 :root { --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8578' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); }
-select, .type-select-button { appearance: none; padding-right: 2rem; cursor: pointer; }
-select { background-image: var(--chevron); background-repeat: no-repeat; background-position: right 0.6rem center; background-size: 0.9rem; }
-/* The custom drop-downs draw the chevron as a pseudo-element: a `.btn`, `.chip` or hover `background` shorthand cannot wipe it. */
-.type-select-button { position: relative; }
-.type-select-button::after { content: ''; position: absolute; right: 0.6rem; top: 50%; width: 0.9rem; height: 0.9rem; transform: translateY(-50%); background: var(--chevron) center / contain no-repeat; pointer-events: none; }
 textarea { width: 100%; box-sizing: border-box; resize: vertical; }
 kbd { font: inherit; font-size: 0.72rem; padding: 0.05rem 0.4rem; border: 1px solid var(--border); border-radius: 4px; background: var(--surface-2); color: var(--muted); }
 pre { white-space: pre-wrap; }
-.plain { list-style: none; margin: 0; padding: 0; }
 .muted { color: var(--muted); }
 .small { font-size: 0.8rem; }
 .error { color: var(--danger); }
@@ -67,22 +59,9 @@ pre { white-space: pre-wrap; }
 .skip { position: absolute; left: -999px; }
 .skip:focus { left: 0.5rem; top: 0.5rem; z-index: 100; background: var(--surface); padding: 0.4rem; }
 
-/* Buttons and chips */
-.btn {
-  display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.45rem 0.95rem; border: 1px solid var(--border); font-weight: 500;
-  border-radius: var(--radius); background: var(--surface); cursor: pointer; text-decoration: none; color: var(--text);
-}
-.btn:hover:not(:disabled) { background: var(--surface-2); }
-.btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.btn.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
-.btn.primary:hover:not(:disabled) { background: var(--accent); filter: brightness(1.08); }
-.btn.danger { color: var(--danger); border-color: var(--danger); }
-.btn.ghost { border-color: transparent; background: transparent; }
-.btn.link { border: none; background: none; color: var(--accent); padding: 0; text-decoration: underline; }
-.btn.left { justify-content: flex-start; text-align: left; }
-.btn.block { display: flex; flex-direction: column; align-items: flex-start; width: 100%; }
-.btn[aria-pressed='true'], .btn[aria-selected='true'] { background: var(--accent-soft); color: var(--accent); border-color: transparent; font-weight: 600; }
-.chip { display: inline-block; padding: 0.1rem 0.65rem; border-radius: 999px; background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); font-size: 0.78rem; }
+/* Chips (buttons are styled by wyon-button, in shared/ui/button.ts: the rules below only adapt them to their context) */
+/* one pixel more above than below: the capitals of the interface font sit high in their line */
+.chip { display: inline-block; padding: calc(0.1rem + 1px) 0.65rem calc(0.1rem - 1px); border-radius: 999px; background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); font-size: 0.78rem; }
 .chip.danger { color: var(--danger); }
 /* A status chip: neutral (no data-color) for "no status" and an unknown status; the label is always shown. */
 .chip.status[data-color='orange'] { background: var(--status-orange-bg); color: var(--status-orange); border-color: color-mix(in srgb, var(--status-orange) 35%, transparent); }
@@ -104,9 +83,6 @@ pre { white-space: pre-wrap; }
 .center { position: relative; flex: 1 1 auto; min-width: 0; display: flex; }
 .center .main { flex: 1 1 auto; }
 .panel-toggle { position: absolute; top: 0.4rem; right: 0.9rem; z-index: 5; }
-.icon-btn { padding: 0.25rem 0.4rem; line-height: 0; }
-.icon-btn svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.icon-btn svg .fill { fill: currentColor; fill-opacity: 0.25; stroke: none; }
 .shell { display: flex; height: 100vh; }
 .main { flex: 1 1 auto; min-width: 0; overflow: auto; }
 .side { flex: 0 0 22rem; max-width: 40vw; overflow: auto; border-inline: 1px solid var(--border); background: var(--side); }
@@ -120,67 +96,32 @@ pre { white-space: pre-wrap; }
 .nav a:hover { background: var(--surface-2); }
 .nav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .nav-actions { display: flex; flex-direction: column; gap: 0.4rem; }
-.nav-actions .btn { justify-content: space-between; }
+.nav-actions [wyon-button] { justify-content: space-between; }
 .nav-footer { margin-top: auto; }
-.box { border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1rem 1.25rem; background: var(--surface); }
-.banner { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; padding: 0.6rem 0.9rem; border-radius: var(--radius); background: var(--surface-2); margin: 0.5rem 0; }
-.banner.warn { background: var(--warn-bg); }
-.list > li { padding: 0.6rem 0.4rem; border-bottom: 1px solid var(--border); }
-.list > li.selected { background: var(--accent-soft); border-radius: var(--radius); }
 .stats { display: flex; gap: 1.5rem; margin: 1rem 0; }
 .stats strong { font-size: 1.8rem; letter-spacing: -0.02em; }
-.field { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.5rem; }
-.field-editor { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.75rem; }
-.field-editor.invalid input, .field-editor.invalid textarea, .field-editor.invalid select { border-color: var(--danger); }
-.field-editor.invalid > label { color: var(--danger); }
-.identity { border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 0.4rem; }
-.table { border-collapse: collapse; width: 100%; }
-.table th { text-align: left; font-weight: 400; padding: 0.25rem 0.5rem; }
 .problem.error-row { border-left: 3px solid var(--danger); padding-left: 0.5rem; }
-.icon-btn.danger-icon { color: var(--danger); }
-.title-row button.icon-btn { background: none; border: 0; cursor: pointer; }
-.delete-popover { position: fixed; inset: auto; margin: 0; max-width: min(22rem, calc(100vw - 1rem)); padding: 0.9rem 1rem; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); }
-.delete-popover .delete-message { margin: 0 0 0.8rem; }
-.delete-popover .delete-actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
-.links-editor .link-row { align-items: center; border-radius: calc(var(--radius) - 2px); transition: background-color 0.12s; }
-.links-editor .link-row:has(.danger-icon:is(:hover, :focus-visible)) { background: color-mix(in srgb, var(--danger) 16%, var(--bg)); }
+wyon-delete-button { display: inline-flex; }
+.title-row button[wyon-button][data-icon] { background: none; border: 0; cursor: pointer; }
+.links-editor .link-row { align-items: center; border-radius: calc(var(--radius) - 2px); }
 .links-editor .link-add { margin-top: 0.9rem; }
 .excerpt { color: var(--muted); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; margin: 0; }
 
 /* Overlays */
-.overlay { position: fixed; inset: 0; background: rgba(10, 12, 20, 0.45); display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh; z-index: 50; }
-.dialog { background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--shadow); width: min(42rem, 92vw); padding: 1rem; }
-.palette-input { width: 100%; box-sizing: border-box; font-size: 1.1rem; }
-.palette-results { list-style: none; margin: 0.5rem 0 0; padding: 0; max-height: 50vh; overflow: auto; }
-.palette-results li { display: flex; gap: 0.5rem; align-items: center; padding: 0.4rem 0.6rem; border-radius: var(--radius); cursor: pointer; }
-.palette-results li.active { background: var(--accent-soft); color: var(--accent); }
-.palette-results li.active .muted, .palette-results li.active kbd { color: inherit; }
 .capture-area { min-height: 40vh; font-size: 1.05rem; }
 .notices { position: fixed; right: 1rem; bottom: 1rem; display: flex; flex-direction: column; gap: 0.4rem; z-index: 60; }
-.notice { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow); }
-.notice.error { border-color: var(--danger); }
 
-/* Inbox */
+/* Two columns: list and detail */
 .split { display: grid; grid-template-columns: minmax(14rem, 22rem) 1fr; gap: 1rem; margin-top: 0.75rem; }
-.note-area { min-height: 16rem; }
-.classify { border: 1px solid var(--border); border-radius: var(--radius); margin: 0.75rem 0; }
-.dropzones { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
-.dropzones p { flex-basis: 100%; margin: 0; }
-.dropzone { padding: 0.5rem 0.8rem; border: 2px dashed var(--border); border-radius: var(--radius); }
-.dropzone.over { border-color: var(--accent); background: var(--surface-2); }
 
 /* Sheet panel */
 .sheet-panel { padding: 0.75rem; }
 .sheet-panel h2 { margin: 0; }
 .sheet-panel .panel-map { display: flex; min-height: 2.8rem; align-items: center; justify-content: center; gap: 0.5rem; width: 100%; box-sizing: border-box; }
 .sheet-panel .search { position: relative; }
-.sheet-panel .search .suggestions { padding: 0.25rem; overflow-wrap: anywhere; }
-.sheet-panel .search .suggestions li { padding: 0; }
-.sheet-panel .suggestion { justify-content: space-between; }
-.sheet-panel .suggestion strong { font-weight: 700; }
 .sheet-panel .search input { display: block; width: 100%; box-sizing: border-box; }
 .sheet-panel { display: flex; flex-direction: column; gap: 0.6rem; }
-.sheet-card { min-width: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); overflow-wrap: anywhere; }
+.sheet-card { min-width: 0; box-shadow: var(--shadow); overflow-wrap: anywhere; }
 .sheet-card.pinned { border-color: var(--accent); }
 .sheet-card { position: relative; }
 .sheet-card.dragging { opacity: 0.45; }
@@ -197,9 +138,9 @@ pre { white-space: pre-wrap; }
 .sheet-card.pinned .card-actions { opacity: 1; }
 .sheet-card.pinned .card-actions > :not(.card-pin) { opacity: 0; }
 .sheet-card.pinned:hover .card-actions > *, .sheet-card.pinned:focus-within .card-actions > * { opacity: 1; }
-.sheet-card .icon-btn { display: inline-grid; place-items: center; box-sizing: border-box; width: 2rem; height: 2rem; padding: 0; line-height: 0; }
-.sheet-card .icon-btn svg { display: block; width: 1.1rem; height: 1.1rem; }
-.sheet-card .icon-btn.on { color: var(--accent); }
+.sheet-card [wyon-button][data-icon] { display: inline-grid; place-items: center; box-sizing: border-box; width: 2rem; height: 2rem; padding: 0; line-height: 0; }
+.sheet-card [wyon-button][data-icon] svg { display: block; width: 1.1rem; height: 1.1rem; }
+.sheet-card [wyon-button][data-icon].on { color: var(--accent); }
 .sheet-card-body { display: flex; flex-direction: column; gap: 0.6rem; padding: 0.6rem 0.75rem; border-top: 1px solid var(--border); }
 .sheet-card-body > * { margin: 0; }
 .sheet-card .card-loading { padding: 0.6rem 0.75rem; margin: 0; }
@@ -211,11 +152,9 @@ pre { white-space: pre-wrap; }
 .sheet-card h3 { margin: 0 0 0.25rem; font-weight: 600; font-variant: small-caps; letter-spacing: 0.03em; }
 .sheet-card .card-links { display: flex; flex-direction: column; gap: 0.25rem; }
 .sheet-card .card-links li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 0.4rem; min-width: 0; }
-.sheet-card .card-links li > .btn.link { grid-column: 2; justify-self: start; min-width: 0; padding: 0; text-align: left; overflow-wrap: anywhere; }
+.sheet-card .card-links li > [wyon-button][data-variant='link'] { grid-column: 2; justify-self: start; min-width: 0; padding: 0; text-align: left; overflow-wrap: anywhere; }
 .sheet-card .card-links li > .muted { grid-column: 2; }
 .sheet-card wyon-sheet-avatar.mini { --avatar-size: 1.3rem; --avatar-font: 0.7rem; }
-.suggestions { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
-.suggestions li { padding: 0.25rem 0.5rem; }
 
 /* Link map */
 .map-page { display: flex; flex-direction: column; height: 100%; }
@@ -247,10 +186,6 @@ f-flow .map-card .map-card-body.f-connector { position: static; width: auto; hei
 :root[data-theme='dark'] .writing { --ed-author: #ffb36b; --ed-review: #c9a6ff; }
 .writing[data-editor-theme='sepia'] { --ed-bg: #f4ecd8; --ed-text: #3b2f20; --ed-muted: #6f6048; --ed-border: #d8c9a6; --ed-link: #7a3b0c; --ed-mark: #f3dc8a; --ed-comment: #efc99a; --ed-footnote: #7a3b0c; --ed-author: #a8570f; --ed-review: #6a3aa8; }
 .writing[data-editor-theme='dusk'] { --ed-bg: #2a2622; --ed-text: #e6dfd2; --ed-muted: #a09684; --ed-border: #403a32; --ed-link: #e8b43c; --ed-mark: #5b4f1d; --ed-comment: #5a3d1f; --ed-footnote: #e8b43c; --ed-author: #ffb36b; --ed-review: #c9a6ff; }
-.writing .tabs { display: flex; gap: 0.25rem; padding: 0.35rem 0.75rem 0; border-bottom: 1px solid var(--ed-border); background: var(--surface); overflow-x: auto; }
-.writing .tab { display: inline-flex; align-items: center; border: 1px solid transparent; border-bottom: none; border-radius: var(--radius) 6px 0 0; }
-.writing .tab.active { background: var(--ed-bg); border-color: var(--ed-border); font-weight: 700; }
-.writing .tab-label { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .writing .writing-bar { padding: 0.4rem 1rem; border-bottom: 1px solid var(--ed-border); }
 .writing .text-title { font-size: 1.15rem; font-weight: 700; border: none; background: transparent; color: inherit; min-width: 8rem; }
 .writing .appearance { margin: 0.5rem 1rem; }
@@ -299,21 +234,11 @@ f-flow .map-card .map-card-body.f-connector { position: static; width: auto; hei
 .writing .margin-item[data-kind='comment'] .note-icon::before { content: '💬'; }
 .writing .assist { flex: 0 0 18rem; border-left: 1px solid var(--ed-border); background: var(--surface); color: var(--text); overflow: auto; padding: 0.5rem 0.9rem; }
 .writing .tip { margin-bottom: 0.5rem; }
-.context-menu { position: fixed; z-index: 60; min-width: 16rem; padding: 0.25rem; box-shadow: var(--shadow); }
 
 /* ---------- Structure space (structure.md) ---------- */
 .structure-layout { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: 1.25rem; align-items: start; }
 .structure-side { display: flex; flex-direction: column; gap: 1rem; }
 .page.structure { max-width: 90rem; }
-.tree { margin: 0.75rem 0; }
-.tree-row { display: flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.5rem; border-radius: var(--radius); border: 1px solid transparent; cursor: pointer; position: relative; }
-.tree-row:hover { background: var(--surface-2); }
-.tree-row.selected { background: var(--accent-soft); border-color: transparent; }
-.tree-row.section > .title { font-weight: 700; }
-.tree-row.dragging { opacity: 0.4; }
-.tree-row.drop-before { box-shadow: 0 -3px 0 var(--accent); }
-.tree-row.drop-after { box-shadow: 0 3px 0 var(--accent); }
-.tree-row.drop-inside { outline: 2px dashed var(--accent); }
 .tree-row .fold { padding: 0 0.3rem; min-width: 1.4rem; }
 .fold-space { display: inline-block; width: 1.4rem; }
 .title.missing { text-decoration: line-through; }
@@ -340,8 +265,9 @@ f-flow .map-card .map-card-body.f-connector { position: static; width: auto; hei
 .chrono-item.sheet { border-style: dashed; }
 @media (max-width: 70rem) { .structure-layout { grid-template-columns: 1fr; } }
 
-/* ---------- Colour choices (wyon-choice-select) ---------- */
-.color-dot { flex: none; width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--border); background: var(--sw, var(--surface-2)); }
+/* ---------- Colour choices (wyon-select) ---------- */
+/* the margin keeps the outer ring of the dot inside the content of a trigger, which hides its overflow */
+.color-dot { margin: 1px; flex: none; width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--border); background: var(--sw, var(--surface-2)); }
 .color-dot[data-status-color='orange'] { --sw: var(--status-orange); }
 .color-dot[data-status-color='green'] { --sw: var(--status-green); }
 .color-dot[data-status-color='blue'] { --sw: var(--status-blue); }
@@ -363,23 +289,15 @@ f-flow .map-card .map-card-body.f-connector { position: static; width: auto; hei
 .color-dot[data-theme='dark'][data-palette='sage'] { --sw: #9cc08e; }
 .color-dot[data-theme='dark'][data-palette='plum'] { --sw: #e08aa8; }
 .color-dot[data-theme='dark'][data-palette='rose'] { --sw: #f0876f; }
-wyon-color-select, wyon-status-select, wyon-choice-select { position: relative; display: block; }
-/* Status variant: the trigger and the options are the rounded, coloured chips themselves. */
-.choice-trigger, .choice-option { white-space: nowrap; }
-.choice-trigger { border: 1px solid var(--border); border-radius: var(--radius); }
-.choice-trigger:focus-visible { border-color: var(--accent); }
-.choice-trigger.chip { border-radius: 999px; font-size: 0.85rem; font-weight: 600; padding: 0.4rem 2rem 0.4rem 0.9rem; }
-wyon-choice-select .type-select-list { padding: 0.4rem; right: auto; min-width: 100%; width: max-content; max-width: calc(100vw - 2rem); }
-wyon-choice-select .type-select-list li + li { margin-top: 0.15rem; }
+wyon-color-select, wyon-status-select, wyon-type-select { display: block; }
 
 /* ---------- Polish ---------- */
-.list a, .tree a, .page li > a { text-decoration: none; color: var(--text); font-weight: 500; }
-.list a:hover, .tree a:hover, .page li > a:hover { color: var(--accent); }
+.page li > a { text-decoration: none; color: var(--text); font-weight: 500; }
+.page li > a:hover { color: var(--accent); }
 .nav-actions { gap: 0.3rem; }
-.nav-actions .btn { padding: 0.4rem 0.7rem; font-size: 0.85rem; background: transparent; border-color: var(--border); white-space: nowrap; }
-.nav-actions .btn:hover:not(:disabled) { background: var(--surface); }
+.nav-actions [wyon-button] { padding: 0.4rem 0.7rem; font-size: 0.85rem; background: transparent; border-color: var(--border); white-space: nowrap; }
+.nav-actions [wyon-button]:hover:not(:disabled) { background: var(--surface); }
 .nav-footer { padding-top: 0.75rem; border-top: 1px solid var(--border); }
-.field > span { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
 
 /* ---------- Navigation ---------- */
 .nav-head { padding: 0.1rem 0.4rem 0.4rem; }
@@ -387,18 +305,6 @@ wyon-choice-select .type-select-list li + li { margin-top: 0.15rem; }
 .nav-project { color: var(--muted); font-size: 0.8rem; padding: 0 0.3rem 0 2.45rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: -0.15rem; }
 .nav-section { display: flex; flex-direction: column; gap: 0.2rem; }
 .nav-label { font-size: 0.73rem; font-weight: 400; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding: 0.5rem 0.7rem 0.25rem; }
-wyon-type-select, wyon-multi-select { position: relative; display: block; }
-.type-select-button { width: 100%; display: flex; align-items: center; gap: 0.5rem; text-align: left; box-sizing: border-box; padding: 0.5rem 2rem 0.5rem 0.7rem; font-weight: 400; background-color: var(--surface); }
-.type-select-list { position: absolute; z-index: 20; left: 0; right: 0; margin-top: 0.2rem; padding: 0.25rem; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12); }
-wyon-multi-select .type-select-list { left: auto; min-width: 100%; width: max-content; max-width: calc(100vw - 2rem); }
-.type-select-list .btn { width: 100%; display: flex; align-items: center; gap: 0.5rem; text-align: left; }
-.type-select-list .btn { padding: 0.4rem 0.6rem; border-radius: calc(var(--radius) - 2px); }
-/* Same states as the options of a native select: hover = surface, selected = soft accent. */
-.type-select-list .btn:hover:not(:disabled), .type-select-list .btn:focus-visible { background: var(--surface); outline: none; }
-.type-select-list [aria-selected='true'] .btn { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-.multi-check { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 1rem; height: 1rem; border: 1px solid var(--muted); border-radius: 3px; background: var(--bg); }
-.multi-check svg { width: 0.8rem; height: 0.8rem; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-[aria-selected='true'] .multi-check { border-color: var(--text); background: var(--surface-2); }
 .nav-icon { width: 0.95rem; height: 0.95rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: 0.85; }
 .nav a.active .nav-icon { opacity: 1; }
 .nav-footer { margin-top: auto; }
@@ -409,7 +315,7 @@ wyon-multi-select .type-select-list { left: auto; min-width: 100%; width: max-co
 .nav a { padding: 0.42rem 0.7rem; }
 .nav a .grow { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nav-actions { gap: 0.25rem; padding: 0.4rem 0; }
-.nav-actions .btn { padding: 0.3rem 0.65rem; font-size: 0.8rem; border-color: transparent; background: var(--surface-2); }
+.nav-actions [wyon-button] { padding: 0.3rem 0.65rem; font-size: 0.8rem; border-color: transparent; background: var(--surface-2); }
 .nav-footer { padding-top: 0.5rem; }
 
 /* Navigation, matching the prototype: 14px text, 10px gaps, quick actions centred between the top and bottom links. */
@@ -426,53 +332,42 @@ wyon-multi-select .type-select-list { left: auto; min-width: 100%; width: max-co
 .sheet-list { display: flex; flex-direction: column; height: 100%; min-height: 0; padding: 1.25rem 0.9rem 0.5rem; gap: 0.6rem; }
 .list-head { display: flex; align-items: center; gap: 0.5rem; padding: 0 0.3rem; }
 .list-head h1 { margin: 0; font-size: 1.35rem; }
-.small-btn { padding: 0.3rem 0.75rem; font-size: 0.85rem; }
-.icon-btn { display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: var(--radius); color: var(--muted); }
-.icon-btn:hover { background: var(--surface-2); color: var(--text); }
-.icon-btn svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .filter-panel { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.6rem; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); }
 .list-search { background: var(--surface-2); border-color: var(--border); width: 100%; box-sizing: border-box; }
 .create-form { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.6rem; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); }
 .list-filters summary { cursor: pointer; color: var(--muted); font-size: 0.8rem; padding: 0 0.3rem; }
-.list-filters .filter-grid { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0.4rem 0.6rem; padding-top: 0.5rem; }
+.list-filters .filter-grid { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.4rem 0.6rem; padding-top: 0.5rem; }
 .filter-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
 .filter-chips:empty { display: none; }
-.filter-chip { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.15rem 0.6rem; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; font-size: 0.78rem; cursor: pointer; }
-.filter-chip { --kind: var(--muted); border-color: color-mix(in srgb, var(--kind) 55%, var(--border)); background: color-mix(in srgb, var(--kind) 14%, var(--surface-2)); }
-.filter-chip[data-kind='type'] { --kind: #b0702a; }
-.filter-chip[data-kind='status'] { --kind: #3f8a5a; }
-.filter-chip[data-kind='tag'] { --kind: #3f6fb0; }
-.filter-chip .nav-icon { width: 0.8rem; height: 0.8rem; color: var(--kind); opacity: 1; }
-.filter-chip:hover { border-color: var(--muted); }
 .list-count { margin: 0; padding: 0 0.3rem; }
 .list-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; margin: 0 -0.3rem; padding: 0 0.3rem 1rem; }
 .group-title { margin: 1rem 0.4rem 0.3rem; font-size: 0.7rem; font-weight: 400; }
-.group-toggle { display: flex; align-items: center; gap: 0.4rem; width: 100%; padding: 0; border: 0; background: transparent; font: inherit; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); cursor: pointer; }
+[wyon-button].group-toggle { display: flex; width: 100%; padding: 0; border: 0; border-radius: 0; font-weight: inherit; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+[wyon-button].group-toggle:hover:not(:disabled) { background: transparent; }
 .group-toggle > span:nth-child(2) { flex: 1 1 auto; text-align: left; }
 .group-toggle .chevron { width: 0.8rem; height: 0.8rem; flex: none; fill: none; stroke: currentColor; stroke-width: 2; transition: transform 0.15s; }
 .group-toggle[aria-expanded='false'] .chevron { transform: rotate(-90deg); }
 .list-summary { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0 0.3rem; }
 .list-summary .list-count { padding: 0; white-space: nowrap; }
-.toggle-all { white-space: nowrap; display: inline-flex; flex-direction: row-reverse; align-items: center; gap: 0.35rem; }
+[wyon-button].toggle-all { white-space: nowrap; display: inline-flex; flex-direction: row-reverse; align-items: center; gap: 0.35rem; }
 .toggle-all svg { width: 1.1rem; height: 1.1rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .sheet-row { position: relative; display: flex; align-items: center; gap: 0.7rem; padding: 0.45rem 0.5rem; border-radius: var(--radius); border-bottom: 0; }
 .sheet-row:hover { background: var(--surface-2); }
 .sheet-row:has(a.active) { background: var(--surface); box-shadow: var(--shadow); }
 .sheet-row a { flex: 1; min-width: 0; font-weight: 600; text-decoration: none; color: var(--text); }
 .sheet-row a::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius); }
-.list > li.sheet-row { padding: 0.45rem 0.5rem; }
 
 .sheet-detail { max-width: 52rem; margin: 0 auto; padding: 1.75rem 2.5rem 4rem; }
 .detail-bar { margin-bottom: 0.5rem; }
 .sheet-detail .kind { color: var(--accent); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
 .title-input { width: 100%; box-sizing: border-box; border: 0; border-bottom: 1px solid transparent; border-radius: 0; background: transparent; padding: 0.2rem 0; margin-bottom: 1.25rem; font-size: 2.4rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
 .title-input:focus { border-bottom-color: transparent; }
-.sheet-detail .field, .sheet-detail .field-editor { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.7rem 0.9rem; }
-.sheet-detail .field > span, .sheet-detail .field-editor > label { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-.sheet-detail .field input, .sheet-detail .field select, .sheet-detail .field-editor input, .sheet-detail .field-editor select, .sheet-detail .field-editor textarea { border-color: transparent; background-color: transparent; padding-left: 0; }
-.sheet-detail .field input:focus, .sheet-detail .field select:focus, .sheet-detail .field-editor input:focus, .sheet-detail .field-editor select:focus, .sheet-detail .field-editor textarea:focus { border-color: var(--accent); padding-left: 0.5rem; }
+.sheet-detail [wyon-field]:where(:not([data-spaced])), .sheet-detail [wyon-field]:where([data-spaced]) { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.7rem 0.9rem; }
+.sheet-detail [wyon-field]:where(:not([data-spaced])) > span, .sheet-detail [wyon-field]:where([data-spaced]) > label { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.sheet-detail [wyon-field]:where(:not([data-spaced])) input, .sheet-detail [wyon-field]:where([data-spaced]) input, .sheet-detail [wyon-field]:where([data-spaced]) textarea { border-color: transparent; background-color: transparent; padding-left: 0; }
+.sheet-detail [wyon-field]:where(:not([data-spaced])) input:focus, .sheet-detail [wyon-field]:where([data-spaced]) input:focus, .sheet-detail [wyon-field]:where([data-spaced]) textarea:focus { border-color: var(--accent); padding-left: 0.5rem; }
 .sheet-detail .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.8rem; margin: 1rem 0; }
-.sheet-detail .fields .field-editor { margin-bottom: 0; }
+.sheet-detail .fields [wyon-field]:where([data-spaced]) { margin-bottom: 0; }
 .sheet-detail .meta { margin-bottom: 0.5rem; }
 @media (max-width: 60rem) { .bible-layout { grid-template-columns: 17rem minmax(0, 1fr); } .sheet-detail { padding: 1.25rem; } }
 
@@ -482,66 +377,64 @@ wyon-multi-select .type-select-list { left: auto; min-width: 100%; width: max-co
 .sheet-detail { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; max-width: none; margin: 0; padding: 0; }
 .detail-head { flex: none; overflow-y: hidden; scrollbar-gutter: stable; padding: 1.1rem max(2.5rem, calc((100% - 52rem) / 2)) 0.6rem; border-bottom: 1px solid var(--border); background: var(--bg); }
 .detail-head .title-input { margin-bottom: 0; }
-.dirty-note { margin: 0.2rem 0 0; }
 .detail-body { flex: 1 1 auto; min-height: 0; overflow: auto; scrollbar-gutter: stable; padding: 1.25rem max(2.5rem, calc((100% - 52rem) / 2)) 4rem; }
 .side { overflow-x: hidden; }
 .sheet-panel { min-width: 0; }
-.suggestions { overflow-wrap: anywhere; }
 
 /* ---------- Fields of a sheet ---------- */
 wyon-field-editor { display: flex; }
-wyon-field-editor > .field-editor { flex: 1 1 auto; min-width: 0; }
+wyon-field-editor > [wyon-field] { flex: 1 1 auto; min-width: 0; }
 /* the card shows the focus; the control inside stays borderless (no second border, no second ring) */
-.sheet-detail .field:focus-within, .sheet-detail .field-editor:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-.sheet-detail .field input:focus, .sheet-detail .field select:focus, .sheet-detail .field-editor > input:focus, .sheet-detail .field-editor select:focus, .sheet-detail .field-editor textarea:focus,
-.sheet-detail .field input:focus-visible, .sheet-detail .field select:focus-visible, .sheet-detail .field-editor > input:focus-visible, .sheet-detail .field-editor select:focus-visible, .sheet-detail .field-editor textarea:focus-visible {
+.sheet-detail [wyon-field]:where(:not([data-spaced])):focus-within, .sheet-detail [wyon-field]:where([data-spaced]):focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.sheet-detail [wyon-field]:where(:not([data-spaced])) input:focus, .sheet-detail [wyon-field]:where([data-spaced]) > input:focus, .sheet-detail [wyon-field]:where([data-spaced]) textarea:focus,
+.sheet-detail [wyon-field] .date-field > input:focus,
+.sheet-detail [wyon-field]:where(:not([data-spaced])) input:focus-visible, .sheet-detail [wyon-field]:where([data-spaced]) > input:focus-visible, .sheet-detail [wyon-field]:where([data-spaced]) textarea:focus-visible {
   outline: none; border-color: transparent; padding-left: 0;
 }
-.sheet-detail .field select, .sheet-detail .field-editor select { padding-left: 0; cursor: pointer; }
+/* inside a field card the card shows the focus, the drop-down trigger stays bare (same as the inputs) */
+.sheet-detail [wyon-field] wyon-select .trigger:not(.chip),
+.sheet-detail [wyon-field] wyon-select .trigger:not(.chip):focus { border-color: transparent; background-color: transparent; padding-left: 0; box-shadow: none; }
 .sheet-detail .title-input:focus-visible { outline: none; }
 
 /* identities */
 .identities { display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; }
-.identity { min-width: 0; margin: 0; padding: 0.6rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); display: flex; flex-direction: column; gap: 0.4rem; }
+fieldset[wyon-card].identity { min-width: 0; margin: 0; padding: 0.6rem; background: var(--bg); display: flex; flex-direction: column; gap: 0.4rem; }
 .identity .row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; align-items: center; }
-.identity .row .btn { justify-self: start; }
+.identity .row [wyon-button] { justify-self: start; }
 .identity .identity-actions { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
-.identity .btn.danger-icon { display: inline-grid; place-items: center; align-self: center; justify-self: end; width: 2rem; height: 2rem; padding: 0; line-height: 0; color: var(--danger); }
-.identity .btn.danger-icon svg { display: block; width: 1.2rem; height: 1.2rem; }
+.identity button[wyon-button].danger-icon { display: inline-grid; place-items: center; align-self: center; justify-self: end; width: 2rem; height: 2rem; padding: 0; line-height: 0; color: var(--danger); font-size: 0.8rem; }
+.identity button[wyon-button].danger-icon svg { display: block; width: 1.2rem; height: 1.2rem; }
 .identity .nick { grid-template-columns: minmax(0, 1fr) auto; }
 .identity .nick > input:nth-child(2) { grid-column: 1 / -1; }
-.identity .nick > .danger-icon { grid-column: 2; grid-row: 1; }
+.identity .nick > wyon-delete-button { grid-column: 2; grid-row: 1; align-self: center; justify-self: end; }
 /* What a delete button would remove turns red while it is hovered or focused. */
-.identity, .identity .nick { transition: background-color 0.12s; }
-.identity:has(> .identity-actions .danger-icon:is(:hover, :focus-visible)), .identity .nick:has(> .danger-icon:is(:hover, :focus-visible)) { background: color-mix(in srgb, var(--danger) 16%, var(--bg)); }
+.deletable { transition: background-color 0.12s; }
+fieldset[wyon-card].identity { border-radius: var(--radius); transition: background-color 0.12s; }
+/* A row (`.deletable`) with a `wyon-delete-button` as direct child; an identity has it in its actions bar. */
+.deletable:has(> wyon-delete-button .danger-icon:is(:hover, :focus-visible)) { border-radius: calc(var(--radius) - 2px); background: color-mix(in srgb, var(--danger) 16%, var(--bg)); }
+.identity:has(> .identity-actions > wyon-delete-button .danger-icon:is(:hover, :focus-visible)) { background: color-mix(in srgb, var(--danger) 16%, var(--bg)); }
 .identity .nick { padding-block: 0.3rem; padding-right: 0.3rem; border-radius: calc(var(--radius) - 2px); }
 .identity input, .sheet-detail .identity input { width: 100%; box-sizing: border-box; border-color: var(--border); background: var(--surface); padding: 0.35rem 0.5rem; }
 .identity input:focus, .sheet-detail .identity input:focus { border-color: var(--accent); padding-left: 0.5rem; outline: none; }
 .identity .nick { padding-left: 0.8rem; border-left: 2px solid var(--accent-soft); }
-.identity .btn { padding: 0.2rem 0.6rem; font-size: 0.8rem; }
-.identities > .btn { align-self: flex-start; }
+.identity [wyon-button] { padding: 0.2rem 0.6rem; font-size: 0.8rem; }
+.identities > [wyon-button] { align-self: flex-start; }
 
 /* date field with a calendar button; free typing stays possible */
 .date-field { position: relative; display: flex; align-items: center; }
 .date-field > input[type='text'] { flex: 1 1 auto; min-width: 0; }
-.date-pick { flex: none; display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: var(--radius); color: var(--muted); }
-.date-pick:hover { background: var(--surface-2); color: var(--accent); }
-.date-pick svg { width: 1.05rem; height: 1.05rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.date-field > button[wyon-button].date-pick { flex: none; width: 1.8rem; height: 1.8rem; }
+.date-field > button[wyon-button].date-pick:hover { color: var(--accent); }
+.date-field button.date-pick svg { width: 1.05rem; height: 1.05rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .date-native { position: absolute; right: 0; bottom: 0; width: 1.8rem; height: 0; opacity: 0; pointer-events: none; border: 0; padding: 0; }
 
-/* tags as chips */
+/* tags field */
 .tags-input { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; min-height: 1.9rem; cursor: text; }
-.tag-chip { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.1rem 0.25rem 0.1rem 0.65rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 0.82rem; font-weight: 600; }
-.tag-chip::before { content: '#'; opacity: 0.6; margin-right: -0.2rem; }
-.tag-chip button { width: 1.2rem; height: 1.2rem; display: grid; place-items: center; border-radius: 50%; line-height: 1; color: inherit; opacity: 0.7; }
-.tag-chip button:hover { opacity: 1; background: color-mix(in srgb, var(--accent) 18%, transparent); }
 .sheet-detail .tags-input .tag-field { flex: 1 1 6rem; min-width: 5rem; border: 0; background: transparent; padding: 0.2rem 0; }
-.date-pick, .tag-chip button, .icon-btn { background: none; border: 0; padding: 0; cursor: pointer; }
-.date-pick { padding: 0; }
 
 /* Narrow windows: the list gives way before the sheet does. */
 .bible-layout { grid-template-columns: clamp(13rem, 24%, 19rem) minmax(0, 1fr); }
-.detail-bar .btn { white-space: nowrap; }
+.detail-bar [wyon-button] { white-space: nowrap; }
 
 /* ---------- Round 3: real scroll, one focus ring, autosave state, full sheet in the panel ---------- */
 wyon-bible-layout { display: block; height: 100%; }
@@ -558,42 +451,23 @@ wyon-bible-layout { display: block; height: 100%; }
 
 /* One focus ring for every control: the control itself, never two. */
 *:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; }
-input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+input:focus-visible, textarea:focus-visible { outline: none; }
+input:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 /* inside a field card the card shows the focus, the control stays bare */
-.sheet-detail :is(.field, .field-editor) :is(input, select, textarea):not([type='checkbox']),
-.sheet-detail :is(.field, .field-editor) :is(input, select, textarea):not([type='checkbox']):focus,
-.sheet-detail :is(.field, .field-editor) :is(input, select, textarea):not([type='checkbox']):focus-visible { border-color: transparent; box-shadow: none; outline: none; }
-.sheet-detail :is(.field, .field-editor):focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.sheet-detail [wyon-field] :is(input, textarea):not([type='checkbox']),
+.sheet-detail [wyon-field] :is(input, textarea):not([type='checkbox']):focus,
+.sheet-detail [wyon-field] :is(input, textarea):not([type='checkbox']):focus-visible { border-color: transparent; box-shadow: none; outline: none; }
+.sheet-detail [wyon-field]:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 /* identities keep their own bordered inputs, with a single ring */
 .sheet-detail .identity input { border-color: var(--border); }
 .sheet-detail .identity input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .sheet-detail .title-input:focus, .sheet-detail .title-input:focus-visible { box-shadow: none; outline: none; }
 .tags-input:focus-within { outline: none; }
-.sheet-detail .field-editor textarea, .sheet-detail .field textarea { padding-left: 0; }
+.sheet-detail [wyon-field]:where([data-spaced]) textarea, .sheet-detail [wyon-field]:where(:not([data-spaced])) textarea { padding-left: 0; }
 
 .detail-head .title-input { margin-bottom: 0.3rem; }
 .detail-head .detail-bar { margin: 0 0 0.2rem; }
 
-/* Opened native selects get the look of the sheet type menu (customizable select, Chromium 135+). */
-@supports (appearance: base-select) {
-  select,
-  ::picker(select) { appearance: base-select; }
-  /* The chevron is the background image above: hide the native icon so a select never shows two arrows. */
-  select::picker-icon { display: none; }
-  ::picker(select) {
-    padding: 0.25rem;
-    margin-top: 0.2rem;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
-  }
-  select option { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.6rem; border-radius: calc(var(--radius) - 2px); cursor: pointer; }
-  select option:hover, select option:focus-visible { background: var(--surface); outline: none; }
-  select option:checked { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-  select option::checkmark { display: none; }
-}
 .avatar-edit { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin: 0.4rem 0 1.2rem; }
 .avatar-edit wyon-sheet-avatar { --avatar-size: 3rem; --avatar-font: 1.2rem; }
 .avatar-edit wyon-color-select { min-width: 12rem; }

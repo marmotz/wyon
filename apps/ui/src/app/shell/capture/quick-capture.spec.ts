@@ -37,7 +37,7 @@ describe('QuickCapture', () => {
     expect(area.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(heading.compareDocumentPosition(byTestId(el, 'capture-kind-text')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // Roomier than the default dialog (1rem), without being large.
-    expect(parseFloat(getComputedStyle(el.querySelector('.capture')!).paddingLeft)).toBeGreaterThan(16);
+    expect(parseFloat(getComputedStyle(el.querySelector('.dialog')!).paddingLeft)).toBeGreaterThan(16);
   });
 
   it('saves while typing and closes with Escape, classifying the capture as a sheet', async () => {
@@ -121,7 +121,7 @@ describe('QuickCapture', () => {
     expect(capture.kind()).toBe('sheet');
     expect(byTestId(el, 'capture-kind-sheet').getAttribute('aria-pressed')).toBe('true');
     expect(byTestId(el, 'capture-sheet-type').textContent).toContain('Place');
-    expect(el.querySelector('.type-select-list')).toBeNull();
+    expect(el.querySelector('[role="listbox"]')).toBeNull();
   });
 
   it('closes the type menu with Escape without closing the capture', async () => {
@@ -133,11 +133,23 @@ describe('QuickCapture', () => {
     await fixture.whenStable();
     byTestId(el, 'create-type').click();
     await fixture.whenStable();
-    expect(el.querySelector('.type-select-list')).not.toBeNull();
+    expect(el.querySelector('[role="listbox"]')).not.toBeNull();
     byTestId(el, 'create-type').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await fixture.whenStable();
-    expect(el.querySelector('.type-select-list')).toBeNull();
+    expect(el.querySelector('[role="listbox"]')).toBeNull();
     expect(capture.isOpen()).toBe(true);
+  });
+
+  it('hangs the type list from the whole sheet card', async () => {
+    await setupHarness({ project: true });
+    const fixture = TestBed.createComponent(QuickCapture);
+    const el = fixture.nativeElement as HTMLElement;
+    TestBed.inject(CaptureService).open();
+    await fixture.whenStable();
+    el.querySelector<HTMLElement>('.kind-sheet')!.getBoundingClientRect = () => new DOMRect(40, 10, 300, 50);
+    byTestId(el, 'create-type').click();
+    await fixture.whenStable();
+    expect(el.querySelector<HTMLElement>('[role="listbox"]')?.style.minWidth).toBe('300px');
   });
 
   it('picks the sheet type from the list and creates a sheet of that type on close', async () => {

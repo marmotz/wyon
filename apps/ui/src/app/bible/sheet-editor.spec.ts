@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CommandRegistry } from '../core/commands/command-registry';
 import { ProjectState } from '../core/project/project-state';
-import { allByTestId, byTestId, choiceValue, fill, pickChoice, setupHarness, waitFor } from '../../testing/harness';
+import { allByTestId, byTestId, chooseOption, fill, selectedValue, setupHarness, waitFor } from '../../testing/harness';
 import { stubObjectUrls } from '../../testing/object-urls';
 import { Notifier } from '../core/util/notifier';
 import { ARC_COLORS } from '../structure/arc-colors';
@@ -17,6 +17,7 @@ const blur = (el: HTMLElement): void => {
   el.querySelector('[data-testid="sheet-editor"]')!.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
 };
 const wait = (ms = 25): Promise<void> => new Promise((r) => setTimeout(r, ms));
+const colorOptions = (el: HTMLElement): HTMLElement[] => [...el.querySelectorAll<HTMLElement>('[data-testid^="avatar-color-"]')];
 
 async function render(title = 'Alice Martin') {
   const h = await setupHarness({ project: true, routes });
@@ -50,6 +51,8 @@ describe('SheetEditor', () => {
     expect(del.getAttribute('aria-label')).toBe(`Delete the sheet "${sheet.title}"`);
     expect(del.title).toBe(`Delete the sheet "${sheet.title}"`);
     expect(del.classList.contains('danger-icon')).toBe(true);
+    expect(del.getAttribute('data-variant')).toBe('ghost-danger');
+    expect(del.hasAttribute('data-icon')).toBe(true);
     expect(byTestId(el, 'to-map').compareDocumentPosition(del) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const popover = el.querySelector<HTMLElement>('.delete-popover')!;
     expect(popover.getAttribute('popover')).toBe('auto');
@@ -79,7 +82,7 @@ describe('SheetEditor', () => {
   it('shows the common fields and the fields of the type, all optional', async () => {
     const { el } = await render();
     expect(byTestId<HTMLInputElement>(el, 'title').value).toBe('Alice Martin');
-    expect(byTestId<HTMLSelectElement>(el, 'type').value).toBe('character');
+    expect(selectedValue(el, 'type')).toBe('character');
     const names = allByTestId(el, 'type-fields').flatMap((f) => [...f.querySelectorAll('[data-testid^="field-"]')].map((e) => e.getAttribute('data-testid')));
     expect(names).toEqual(expect.arrayContaining(['field-identities', 'field-role', 'field-birthDate', 'field-voice']));
     expect(el.querySelector('[data-testid="save"]')).toBeNull();
@@ -169,8 +172,7 @@ describe('SheetEditor', () => {
 
   it('changes the type, keeping the values', async () => {
     const { api, sheet, fixture, el } = await render();
-    fill(byTestId(el, 'type'), 'idea', 'change');
-    await fixture.whenStable();
+    await chooseOption(fixture, el, 'type', 'idea');
     blur(el);
     await wait();
     const saved = await api.getSheet(sheet.id);
@@ -193,8 +195,7 @@ describe('SheetEditor', () => {
   it('plans an appearance in a text, then removes it', async () => {
     const { api, sheet, fixture, el } = await render();
     const text = (await api.listTexts())[0]!;
-    fill(byTestId(el, 'appearance-add'), text.id, 'change');
-    await fixture.whenStable();
+    await chooseOption(fixture, el, 'appearance-add', text.id);
     blur(el);
     await wait();
     await fixture.whenStable();
@@ -271,15 +272,15 @@ describe('SheetEditor', () => {
       const { api, sheet, fixture, el } = await render();
       const picker = byTestId(el, 'avatar-color');
       expect(byTestId<HTMLButtonElement>(el, 'avatar-remove').disabled).toBe(true);
-      byTestId(picker, 'choice-trigger').click();
+      picker.click();
       await fixture.whenStable();
-      expect(allByTestId(picker, 'choice-option').map((o) => o.dataset['value'])).toEqual(['default', ...ARC_COLORS]);
-      picker.querySelector<HTMLElement>(`[data-testid="choice-option"][data-value="${ARC_COLORS[2]}"]`)!.click();
+      expect(colorOptions(el).map((o) => o.dataset['value'])).toEqual(['default', ...ARC_COLORS]);
+      byTestId(el, `avatar-color-${ARC_COLORS[2]}`).click();
       await fixture.whenStable();
       await wait();
       await fixture.whenStable();
       expect((await api.getSheet(sheet.id)).avatar).toEqual({ color: ARC_COLORS[2] });
-      expect(choiceValue(picker)).toBe(ARC_COLORS[2]);
+      expect(picker.dataset['value']).toBe(ARC_COLORS[2]);
       expect(el.querySelector('[data-testid="dirty"]')).toBeNull();
       expect(byTestId(el, 'avatar-editor').querySelector<HTMLElement>('[data-testid="avatar-initial"]')!.style.background).not.toBe('');
     });
@@ -329,25 +330,25 @@ describe('SheetEditor', () => {
       expect(byTestId(el, 'avatar-image-button').textContent!.trim()).toBe('Choose an image');
       await pick(el, new File(['x'], 'face.jpg', { type: 'image/jpeg' }));
       await fixture.whenStable();
-      expect(choiceValue(picker)).toBe('');
+      expect(picker.dataset['value']).toBe('');
       expect(byTestId(el, 'avatar-image-button').textContent!.trim()).toBe('Replace the image');
-      byTestId(picker, 'choice-trigger').click();
+      picker.click();
       await fixture.whenStable();
-      expect(allByTestId(picker, 'choice-option')[0]!.dataset['value']).toBe('');
-      picker.querySelector<HTMLElement>(`[data-testid="choice-option"][data-value="${ARC_COLORS[1]}"]`)!.click();
+      expect(colorOptions(el)[0]!.dataset['value']).toBe('');
+      byTestId(el, `avatar-color-${ARC_COLORS[1]}`).click();
       await wait();
       await fixture.whenStable();
       expect((await api.getSheet(sheet.id)).avatar).toEqual({ color: ARC_COLORS[1] });
-      byTestId(picker, 'choice-trigger').click();
+      picker.click();
       await fixture.whenStable();
-      expect(allByTestId(picker, 'choice-option').map((o) => o.dataset['value'])).toEqual(['default', ...ARC_COLORS]);
+      expect(colorOptions(el).map((o) => o.dataset['value'])).toEqual(['default', ...ARC_COLORS]);
       expect(byTestId(el, 'avatar-image-button').textContent!.trim()).toBe('Choose an image');
     });
 
     it('removes the avatar with the remove button and with the default choice', async () => {
       const { api, sheet, fixture, el } = await render();
       await api.setSheetAvatar(sheet.id, { color: ARC_COLORS[0] });
-      await pickChoice(fixture, byTestId(el, 'avatar-color'), ARC_COLORS[1]!);
+      await chooseOption(fixture, el, 'avatar-color', ARC_COLORS[1]!);
       await wait();
       await fixture.whenStable();
       expect((await api.getSheet(sheet.id)).avatar).toEqual({ color: ARC_COLORS[1] });
@@ -356,9 +357,9 @@ describe('SheetEditor', () => {
       await fixture.whenStable();
       expect((await api.getSheet(sheet.id)).avatar).toBeUndefined();
       expect(byTestId<HTMLButtonElement>(el, 'avatar-remove').disabled).toBe(true);
-      await pickChoice(fixture, byTestId(el, 'avatar-color'), ARC_COLORS[0]!);
+      await chooseOption(fixture, el, 'avatar-color', ARC_COLORS[0]!);
       await wait();
-      await pickChoice(fixture, byTestId(el, 'avatar-color'), 'default');
+      await chooseOption(fixture, el, 'avatar-color', 'default');
       await wait();
       expect((await api.getSheet(sheet.id)).avatar).toBeUndefined();
     });

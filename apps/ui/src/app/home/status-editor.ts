@@ -4,8 +4,12 @@ import { STATUS_COLORS, WyonError, autoColor, type ProjectStatus, type StatusCol
 import { WYON_API } from '../core/api/wyon-api';
 import { StatusStore } from '../core/project/status-store';
 import { Notifier } from '../core/util/notifier';
-import type { ChoiceOption } from '../shared/choice-select';
-import { ColorSelect } from '../shared/color-select';
+import { ColorSelect } from '../shared/ui/color-select';
+import { DeleteButton } from '../shared/ui/delete-button';
+import type { SelectOption } from '../shared/ui/select';
+import { Button } from '../shared/ui/button';
+import { StatusChip } from '../shared/ui/status-chip';
+import { List } from '../shared/ui/list';
 
 interface StatusDraft {
   id: string;
@@ -18,16 +22,16 @@ interface StatusDraft {
 /** Progress statuses of the open project: id, name and colour, edited from the project home. */
 @Component({
   selector: 'wyon-status-editor',
-  imports: [TranslocoPipe, ColorSelect],
+  imports: [List, StatusChip, Button, TranslocoPipe, ColorSelect, DeleteButton],
   template: `
     <div class="status-editor" data-testid="status-editor">
       <h3>{{ 'settings.statuses' | transloco }}</h3>
       @if (message(); as text) {
         <p class="error small" role="alert" data-testid="status-error">{{ text }}</p>
       }
-      <ul class="plain list" data-testid="status-list">
+      <ul wyon-list variant="lines" data-testid="status-list">
         @for (s of drafts(); track $index; let i = $index) {
-          <li class="row wrap" data-testid="status-row">
+          <li class="row wrap deletable" data-testid="status-row">
             <input
               type="text"
               [attr.aria-label]="'settings.status-id' | transloco"
@@ -46,14 +50,14 @@ interface StatusDraft {
               (change)="save()"
               data-testid="status-name"
             />
-            <wyon-color-select [options]="colorOptions()" [label]="'settings.status-color' | transloco" [value]="s.color" (valueChange)="setColor(i, $event)" data-testid="status-color" />
-            <span class="chip status" [attr.data-color]="s.color" data-testid="status-preview">{{ s.name || starterName(s.id) || s.id }}</span>
-            <button type="button" class="btn ghost" (click)="remove(i)" data-testid="status-remove">{{ 'sheet.link-remove' | transloco }}</button>
+            <wyon-color-select [options]="colorOptions()" [label]="'settings.status-color' | transloco" [value]="s.color" (valueChange)="setColor(i, $event)" testId="status-color" />
+            <span wyon-status-chip [color]="s.color" data-testid="status-preview">{{ s.name || starterName(s.id) || s.id }}</span>
+            <wyon-delete-button [label]="'sheet.link-remove' | transloco" (pressed)="remove(i)" testId="status-remove" />
           </li>
         }
       </ul>
       <div class="row">
-        <button type="button" class="btn" (click)="add()" data-testid="status-add">{{ 'settings.status-add' | transloco }}</button>
+        <button type="button" wyon-button (click)="add()" data-testid="status-add">{{ 'settings.status-add' | transloco }}</button>
       </div>
     </div>
   `,
@@ -64,7 +68,7 @@ export class StatusEditor {
   private readonly notifier = inject(Notifier);
   private readonly transloco = inject(TranslocoService);
 
-  protected readonly colorOptions = computed<ChoiceOption[]>(() => STATUS_COLORS.map((c) => ({ id: c, label: this.transloco.translate(`settings.status-color.${c}`), color: c })));
+  protected readonly colorOptions = computed<SelectOption[]>(() => STATUS_COLORS.map((c) => ({ id: c, label: this.transloco.translate(`settings.status-color.${c}`), color: c })));
   protected readonly drafts = signal<StatusDraft[]>([]);
   protected readonly message = signal<string | null>(null);
 

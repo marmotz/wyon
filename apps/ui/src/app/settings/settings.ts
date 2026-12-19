@@ -1,57 +1,46 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import type { StartupMode } from '@wyon/core';
 import { comboFromEvent } from '../core/commands/combo';
 import { CommandRegistry } from '../core/commands/command-registry';
 import { LanguageService } from '../core/i18n/i18n';
-import type { ChoiceOption } from '../shared/choice-select';
-import { ColorSelect } from '../shared/color-select';
+import { ColorSelect } from '../shared/ui/color-select';
+import { Select, type SelectOption } from '../shared/ui/select';
 import { AppSettingsService } from '../core/settings/app-settings.service';
 import { PALETTES, UiPrefs, type Palette, type Theme } from '../core/settings/ui-prefs';
+import { Button } from '../shared/ui/button';
+import { Field } from '../shared/ui/field';
+import { Table } from '../shared/ui/table';
+import { PageHeader } from '../shared/ui/page-header';
 
 /** Application-wide settings (all projects); the project settings live on the project home. Sensible defaults everywhere (D9). */
 @Component({
   selector: 'wyon-settings',
-  imports: [TranslocoPipe, ColorSelect],
+  imports: [PageHeader, Table, Button, TranslocoPipe, ColorSelect, Select, Field],
   template: `
     <section class="page" data-testid="settings">
-      <h1>{{ 'nav.settings' | transloco }}</h1>
+      <wyon-page-header [heading]="'nav.settings' | transloco" />
 
       <div class="grid2">
-        <label class="field">
-          <span>{{ 'settings.language' | transloco }}</span>
-          <select (change)="switchLanguage($event)" data-testid="interface-language">
-            @for (pack of languages.packs(); track pack.code) {
-              <option [value]="pack.code" [selected]="pack.code === languages.active()">{{ pack.name }}</option>
-            }
-          </select>
-        </label>
-        <label class="field">
-          <span>{{ 'settings.startup' | transloco }}</span>
-          <select (change)="setStartup($event)" data-testid="startup">
-            <option value="home" [selected]="app.settings().startup === 'home'">{{ 'settings.startup.home' | transloco }}</option>
-            <option value="last-project" [selected]="app.settings().startup === 'last-project'">{{ 'settings.startup.last' | transloco }}</option>
-          </select>
-        </label>
-        <label class="field">
-          <span>{{ 'settings.versions-kept' | transloco }}</span>
+        <div wyon-field [label]="'settings.language' | transloco">
+          <wyon-select [label]="'settings.language' | transloco" [options]="languageOptions()" [value]="languages.active()" [block]="true" (picked)="switchLanguage($event)" testId="interface-language" />
+        </div>
+        <div wyon-field [label]="'settings.startup' | transloco">
+          <wyon-select [label]="'settings.startup' | transloco" [options]="startupOptions()" [value]="app.settings().startup" [block]="true" (picked)="setStartup($event)" testId="startup" />
+        </div>
+        <label wyon-field [label]="'settings.versions-kept' | transloco" [hint]="'settings.versions-kept-hint' | transloco">
           <input type="number" min="0" [value]="app.settings().versionsKept" (change)="setVersions($event)" data-testid="versions-kept" />
-          <small class="muted">{{ 'settings.versions-kept-hint' | transloco }}</small>
         </label>
       </div>
 
       <h2>{{ 'settings.display' | transloco }}</h2>
       <div class="grid2">
-        <label class="field">
-          <span>{{ 'settings.theme' | transloco }}</span>
-          <select (change)="setTheme($event)" data-testid="theme">
-            <option value="light" [selected]="prefs.prefs().theme === 'light'">{{ 'settings.theme.light' | transloco }}</option>
-            <option value="dark" [selected]="prefs.prefs().theme === 'dark'">{{ 'settings.theme.dark' | transloco }}</option>
-          </select>
-        </label>
-        <div class="field">
-          <span>{{ 'settings.palette' | transloco }}</span>
-          <wyon-color-select [options]="paletteOptions()" [label]="'settings.palette' | transloco" [theme]="prefs.prefs().theme" [value]="prefs.prefs().palette" (valueChange)="setPalette($any($event))" data-testid="palette" />
+        <div wyon-field [label]="'settings.theme' | transloco">
+          <wyon-select [label]="'settings.theme' | transloco" [options]="themeOptions()" [value]="prefs.prefs().theme" [block]="true" (picked)="setTheme($event)" testId="theme" />
+        </div>
+        <div wyon-field [label]="'settings.palette' | transloco">
+          <wyon-color-select [options]="paletteOptions()" [label]="'settings.palette' | transloco" [theme]="prefs.prefs().theme" [value]="prefs.prefs().palette" (valueChange)="setPalette($any($event))" testId="palette" />
         </div>
       </div>
 
@@ -60,7 +49,7 @@ import { PALETTES, UiPrefs, type Palette, type Theme } from '../core/settings/ui
       @if (shortcutMessage(); as message) {
         <p class="error small" role="alert" data-testid="shortcut-conflict">{{ message }}</p>
       }
-      <table class="table" data-testid="shortcut-table">
+      <table wyon-table data-testid="shortcut-table">
         <tbody>
           @for (c of commands(); track c.id) {
             <tr>
@@ -78,7 +67,7 @@ import { PALETTES, UiPrefs, type Palette, type Theme } from '../core/settings/ui
               </td>
               <td>
                 @if (registry.shortcutOverrides()[c.id] !== undefined) {
-                  <button type="button" class="btn ghost" (click)="resetShortcut(c.id)" [attr.data-testid]="'shortcut-reset-' + c.id">{{ 'settings.shortcut-reset' | transloco }}</button>
+                  <button type="button" wyon-button variant="ghost" (click)="resetShortcut(c.id)" [attr.data-testid]="'shortcut-reset-' + c.id">{{ 'settings.shortcut-reset' | transloco }}</button>
                 }
               </td>
             </tr>
@@ -95,29 +84,48 @@ export class Settings {
   protected readonly registry = inject(CommandRegistry);
   private readonly transloco = inject(TranslocoService);
 
-  protected readonly paletteOptions = computed<ChoiceOption[]>(() => PALETTES.map((p) => ({ id: p, label: this.transloco.translate(`settings.palette.${p}`), palette: p })));
+  private readonly lang = toSignal(this.transloco.langChanges$);
+  protected readonly paletteOptions = computed<SelectOption[]>(() => {
+    this.lang();
+    return PALETTES.map((p) => ({ id: p, label: this.transloco.translate(`settings.palette.${p}`), palette: p }));
+  });
+  protected readonly languageOptions = computed<SelectOption[]>(() => this.languages.packs().map((pack) => ({ id: pack.code, label: pack.name })));
+  protected readonly startupOptions = computed<SelectOption[]>(() => {
+    this.lang();
+    return [
+      { id: 'home', label: this.transloco.translate('settings.startup.home') },
+      { id: 'last-project', label: this.transloco.translate('settings.startup.last') },
+    ];
+  });
+  protected readonly themeOptions = computed<SelectOption[]>(() => {
+    this.lang();
+    return [
+      { id: 'light', label: this.transloco.translate('settings.theme.light') },
+      { id: 'dark', label: this.transloco.translate('settings.theme.dark') },
+    ];
+  });
   protected readonly shortcutMessage = signal<string | null>(null);
 
   protected readonly commands = computed(() => this.registry.all());
 
   private value(event: Event): string {
-    return (event.target as HTMLInputElement | HTMLSelectElement).value;
+    return (event.target as HTMLInputElement).value;
   }
 
-  protected async switchLanguage(event: Event): Promise<void> {
-    await this.languages.switch(this.value(event));
+  protected async switchLanguage(code: string): Promise<void> {
+    await this.languages.switch(code);
   }
 
-  protected setStartup(event: Event): void {
-    void this.app.update({ startup: this.value(event) as StartupMode });
+  protected setStartup(mode: string): void {
+    void this.app.update({ startup: mode as StartupMode });
   }
 
   protected setVersions(event: Event): void {
     void this.app.update({ versionsKept: Number(this.value(event)) });
   }
 
-  protected setTheme(event: Event): void {
-    this.prefs.set({ theme: this.value(event) as Theme });
+  protected setTheme(theme: string): void {
+    this.prefs.set({ theme: theme as Theme });
   }
 
   protected setPalette(palette: Palette): void {

@@ -9,10 +9,17 @@ import { BibleStore } from './bible-store';
 import { CollapsedTypes } from './collapsed-types';
 import { SheetIdentity } from './sheet-identity';
 import { SheetFilters } from './sheet-filters';
-import { MultiSelect, type MultiSelectOption } from './multi-select';
-import { TypeSelect } from './type-select';
+import { MultiSelect, type MultiSelectOption } from '../shared/ui/multi-select';
+import { TypeSelect } from '../shared/ui/type-select';
 import { SHEET_TYPE_ICONS } from './sheet-type-icons';
-import { fold } from '../shell/palette/command-palette';
+import { fold } from '../shared/ui/match-segments';
+import { Button } from '../shared/ui/button';
+import { Chip } from '../shared/ui/chip';
+import { List } from '../shared/ui/list';
+import { Icon } from '../shared/ui/icon';
+import { PageHeader } from '../shared/ui/page-header';
+import { ToggleAll } from '../shared/ui/toggle-all';
+import { Empty } from '../shared/ui/empty';
 
 interface ActiveFilter {
   kind: 'type' | 'status' | 'tag' | 'text';
@@ -29,19 +36,18 @@ const TEXT_ICON = 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4';
 /** Bible: every sheet, filtered by type, text, status and tag. Opening a row goes to its editor. */
 @Component({
   selector: 'wyon-sheet-list',
-  imports: [RouterLink, RouterLinkActive, TranslocoPipe, MultiSelect, SheetIdentity, TypeSelect],
+  imports: [Empty, ToggleAll, PageHeader, Icon, List, Chip, Button, RouterLink, RouterLinkActive, TranslocoPipe, MultiSelect, SheetIdentity, TypeSelect],
   template: `
     <section class="sheet-list" data-testid="sheet-list">
-      <div class="list-head">
-        <h1 class="grow">{{ 'nav.bible' | transloco }}</h1>
-        <button type="button" class="btn primary small-btn" (click)="creating.set(!creating())" data-testid="new-sheet">+ {{ 'cmd.sheet.new' | transloco }}</button>
-      </div>
+      <wyon-page-header [heading]="'nav.bible' | transloco" compact>
+        <button type="button" wyon-button variant="primary" size="sm" (click)="creating.set(!creating())" data-testid="new-sheet">+ {{ 'cmd.sheet.new' | transloco }}</button>
+      </wyon-page-header>
 
       @if (creating()) {
         <form class="create-form" (submit)="create($event)" data-testid="create-form">
-          <wyon-type-select [types]="types" [label]="'sheet.type-label' | transloco" [(value)]="newType" />
+          <wyon-type-select [types]="types" [label]="'sheet.type-label' | transloco" testId="create-type" [(value)]="newType" />
           <input type="text" [attr.aria-label]="'sheet.title' | transloco" [placeholder]="'sheet.title' | transloco" [value]="newTitle()" (input)="newTitle.set(text($event))" data-testid="create-title" />
-          <button type="submit" class="btn primary" data-testid="create-submit">{{ 'sheet.create' | transloco }}</button>
+          <button type="submit" wyon-button variant="primary" data-testid="create-submit">{{ 'sheet.create' | transloco }}</button>
         </form>
       }
 
@@ -52,24 +58,23 @@ const TEXT_ICON = 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4';
           <summary>{{ 'bible.filters' | transloco }}</summary>
           <div class="filter-grid" role="group" [attr.aria-label]="'bible.filters' | transloco">
             <span class="muted small">{{ 'bible.types' | transloco }}</span>
-            <wyon-multi-select name="types" [options]="typeOptions()" [label]="'bible.types' | transloco" [summary]="'bible.types-selected' | transloco: { count: selectedTypes().size }" [(value)]="selectedTypes" />
+            <wyon-multi-select testId="filter-types" [options]="typeOptions()" [label]="'bible.types' | transloco" [summary]="'bible.types-selected' | transloco: { count: selectedTypes().size }" [(value)]="selectedTypes" />
             <span class="muted small">{{ 'sheet.status' | transloco }}</span>
-            <wyon-multi-select name="status" [options]="statusOptions()" [label]="'sheet.status' | transloco" [summary]="'bible.statuses-selected' | transloco: { count: selectedStatuses().size }" [(value)]="selectedStatuses" />
+            <wyon-multi-select testId="filter-status" [options]="statusOptions()" [label]="'sheet.status' | transloco" [summary]="'bible.statuses-selected' | transloco: { count: selectedStatuses().size }" [(value)]="selectedStatuses" />
             <span class="muted small">{{ 'sheet.tags' | transloco }}</span>
-            <wyon-multi-select name="tags" [options]="tagOptions()" [label]="'sheet.tags' | transloco" [summary]="'bible.tags-selected' | transloco: { count: selectedTags().size }" [(value)]="selectedTags" />
+            <wyon-multi-select testId="filter-tags" [searchLabel]="'bible.search-placeholder' | transloco" [emptyText]="'palette.empty' | transloco" [options]="tagOptions()" [label]="'sheet.tags' | transloco" [summary]="'bible.tags-selected' | transloco: { count: selectedTags().size }" [(value)]="selectedTags" />
           </div>
         </details>
 
         <div class="filter-chips" data-testid="filter-chips">
           @for (f of activeFilters(); track f.kind + f.value) {
-            <button type="button" class="filter-chip" [attr.data-kind]="f.kind" [attr.aria-label]="'bible.remove-filter' | transloco: { label: f.label }" (click)="removeFilter(f)" [attr.data-testid]="'filter-chip-' + f.kind">
-              <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="f.icon" /></svg>
+            <button type="button" wyon-chip removable [kind]="f.kind" [attr.aria-label]="'bible.remove-filter' | transloco: { label: f.label }" (click)="removeFilter(f)" [attr.data-testid]="'filter-chip-' + f.kind">
+              <svg wyon-icon class="nav-icon" [d]="f.icon"></svg>
               <span>{{ f.label }}</span>
-              <span aria-hidden="true">&times;</span>
             </button>
           }
           @if (activeFilters().length > 0) {
-            <button type="button" class="btn ghost small-btn" (click)="reset()" data-testid="filter-reset">{{ 'bible.reset' | transloco }}</button>
+            <button type="button" wyon-button variant="ghost" size="sm" (click)="reset()" data-testid="filter-reset">{{ 'bible.reset' | transloco }}</button>
           }
         </div>
       </div>
@@ -80,14 +85,7 @@ const TEXT_ICON = 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4';
             <p class="muted small list-count" data-testid="sheet-count">{{ 'bible.count' | transloco: { count: filtered().length } }}</p>
           }
           @if (groups().length > 0) {
-            <button type="button" class="btn ghost small-btn toggle-all" (click)="toggleAll()" data-testid="toggle-all-groups">
-              @if (anyExpanded()) {
-                <svg viewBox="0 0 24 24" aria-hidden="true" data-testid="icon-collapse-all"><path d="M7 4l5 5 5-5M7 20l5-5 5 5" /></svg>
-              } @else {
-                <svg viewBox="0 0 24 24" aria-hidden="true" data-testid="icon-expand-all"><path d="M7 9l5-5 5 5M7 15l5 5 5-5" /></svg>
-              }
-              {{ (anyExpanded() ? 'bible.collapse-all' : 'bible.expand-all') | transloco }}
-            </button>
+            <wyon-toggle-all [expanded]="anyExpanded()" (toggled)="toggleAll()" testId="toggle-all-groups" />
           }
         </div>
       }
@@ -95,14 +93,14 @@ const TEXT_ICON = 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4';
       <div class="list-scroll" data-testid="sheet-rows">
         @for (group of groups(); track group.type) {
           <h2 class="group-title">
-            <button type="button" class="group-toggle" [attr.aria-expanded]="!isCollapsed(group.type)" [attr.aria-controls]="'group-' + group.type" (click)="collapsedTypes.toggle(group.type)" [attr.data-testid]="'group-toggle-' + group.type">
-              <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            <button type="button" wyon-button variant="ghost" class="group-toggle" [attr.aria-expanded]="!isCollapsed(group.type)" [attr.aria-controls]="'group-' + group.type" (click)="collapsedTypes.toggle(group.type)" [attr.data-testid]="'group-toggle-' + group.type">
+              <svg wyon-icon class="chevron" name="chevron-down"></svg>
               <span>{{ 'sheet.type.' + group.type | transloco }}</span>
               <span>{{ group.sheets.length }}</span>
             </button>
           </h2>
           @if (visibleSheets(group); as sheets) {
-          <ul class="plain rows" [id]="'group-' + group.type">
+          <ul wyon-list class="rows" [id]="'group-' + group.type">
             @for (sheet of sheets; track sheet.id) {
               <li class="sheet-row" data-testid="sheet-row">
                 <a [routerLink]="['/bible/sheets', sheet.id]" routerLinkActive="active"><wyon-sheet-identity [sheet]="sheet" /></a>
@@ -111,7 +109,7 @@ const TEXT_ICON = 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4';
           </ul>
           }
         } @empty {
-          <p class="muted" data-testid="sheet-empty">{{ 'bible.empty' | transloco }}</p>
+          <p wyon-empty data-testid="sheet-empty">{{ 'bible.empty' | transloco }}</p>
         }
       </div>
     </section>

@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import { ProjectState } from '../core/project/project-state';
-import { allByTestId, byTestId, fill, setupHarness } from '../../testing/harness';
+import { allByTestId, byTestId, chooseOption, fill, setupHarness } from '../../testing/harness';
 import { Welcome } from './welcome';
 
 const routes = [{ path: 'home', children: [] }];
@@ -34,7 +34,7 @@ describe('Welcome', () => {
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
     fill(byTestId(el, 'new-title'), 'My novel');
-    fill(byTestId(el, 'new-language'), 'en-US', 'change');
+    await chooseOption(fixture, el, 'new-language', 'en-US');
     await fixture.whenStable();
     byTestId(el, 'create-project').click();
     await new Promise((r) => setTimeout(r, 20));

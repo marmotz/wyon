@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { CommandRegistry } from '../core/commands/command-registry';
 import { AppSettingsService } from '../core/settings/app-settings.service';
 import { UiPrefs } from '../core/settings/ui-prefs';
-import { allByTestId, byTestId, choiceValue, fill, setupHarness } from '../../testing/harness';
+import { allByTestId, byTestId, fill, selectedValue, chooseOption, setupHarness } from '../../testing/harness';
 import { Settings } from './settings';
 
 const wait = (ms = 25): Promise<void> => new Promise((r) => setTimeout(r, ms));
@@ -27,7 +27,7 @@ describe('Settings', () => {
   it('switches the interface language live and remembers it', async () => {
     const { fixture, el, app } = await render();
     expect(el.querySelector('h1')?.textContent).toBe('Settings');
-    fill(byTestId(el, 'interface-language'), 'fr', 'change');
+    await chooseOption(fixture, el, 'interface-language', 'fr');
     await wait(60);
     await fixture.whenStable();
     expect(el.querySelector('h1')?.textContent).toBe('Réglages');
@@ -36,8 +36,9 @@ describe('Settings', () => {
   });
 
   it('changes the startup mode and the number of versions kept', async () => {
-    const { api, el, app } = await render();
-    fill(byTestId(el, 'startup'), 'last-project', 'change');
+    const { api, fixture, el, app } = await render();
+    expect(selectedValue(el, 'startup')).toBe('home');
+    await chooseOption(fixture, el, 'startup', 'last-project');
     fill(byTestId(el, 'versions-kept'), '7', 'change');
     await wait();
     expect(app.settings().startup).toBe('last-project');
@@ -52,9 +53,9 @@ describe('Settings', () => {
   });
 
   it('changes the theme (this device) and offers no panel side', async () => {
-    const { el } = await render();
+    const { fixture, el } = await render();
     const prefs = TestBed.inject(UiPrefs);
-    fill(byTestId(el, 'theme'), 'dark', 'change');
+    await chooseOption(fixture, el, 'theme', 'dark');
     expect(prefs.prefs()).toMatchObject({ theme: 'dark' });
     expect(el.querySelector('[data-testid="panel-side"]')).toBeNull();
   });
@@ -62,16 +63,15 @@ describe('Settings', () => {
   it('offers the five palettes, honey first, and applies the chosen one', async () => {
     const { el, fixture } = await render();
     const prefs = TestBed.inject(UiPrefs);
-    const picker = byTestId(el, 'palette');
-    expect(choiceValue(picker)).toBe('honey');
-    picker.querySelector<HTMLElement>('[data-testid="choice-trigger"]')!.click();
+    expect(selectedValue(el, 'palette')).toBe('honey');
+    byTestId(el, 'palette').click();
     await fixture.whenStable();
-    const options = [...picker.querySelectorAll<HTMLElement>('[data-testid="choice-option"]')].map((o) => o.dataset['value']);
+    const options = [...el.querySelectorAll<HTMLElement>('[data-testid^="palette-"]')].map((o) => o.dataset['value']);
     expect(options).toEqual(['honey', 'terracotta', 'sage', 'plum', 'rose']);
-    picker.querySelector<HTMLElement>('[data-testid="choice-option"][data-value="plum"]')!.click();
+    byTestId(el, 'palette-plum').click();
     await fixture.whenStable();
     expect(prefs.prefs().palette).toBe('plum');
-    expect(choiceValue(picker)).toBe('plum');
+    expect(selectedValue(el, 'palette')).toBe('plum');
   });
 
   it('records a new shortcut, refuses a conflict, and resets to the default', async () => {

@@ -5,6 +5,9 @@ import { arcSpan } from '@wyon/core';
 import { arcColor, arcLetter } from './arc-colors';
 import { sectionPaths } from './plan-tree';
 import { StructureStore } from './structure-store';
+import { Button } from '../shared/ui/button';
+import { Chip } from '../shared/ui/chip';
+import { Empty } from '../shared/ui/empty';
 
 /** One cell of an arc line: the arc is in this text, runs through it, or is not there. */
 export type ArcCell = 'on' | 'through' | 'off';
@@ -15,7 +18,7 @@ export type ArcCell = 'on' | 'through' | 'off';
  */
 @Component({
   selector: 'wyon-narrative-strip',
-  imports: [TranslocoPipe],
+  imports: [Empty, Chip, Button, TranslocoPipe],
   template: `
     <div class="strip-scroll" data-testid="narrative">
       <div class="strip" [style.grid-template-columns]="'9rem repeat(' + blocks().length + ', 9rem)'">
@@ -44,14 +47,14 @@ export type ArcCell = 'on' | 'through' | 'off';
             }
             <strong>{{ block.title || ('structure.untitled' | transloco) }}</strong>
             @if (block.status) {
-              <span class="chip">{{ block.status }}</span>
+              <span wyon-chip>{{ block.status }}</span>
             }
           </div>
         }
         @for (arc of lanes(); track arc.name) {
           <button
             type="button"
-            class="lane-name btn ghost left"
+            wyon-button variant="ghost" left class="lane-name"
             [attr.aria-pressed]="store.focusedArc() === arc.name"
             (click)="store.focusedArc.set(store.focusedArc() === arc.name ? null : arc.name)"
             data-testid="lane-name"
@@ -73,7 +76,7 @@ export type ArcCell = 'on' | 'through' | 'off';
       </div>
     </div>
     @if (!blocks().length) {
-      <p class="muted" data-testid="narrative-empty">{{ 'structure.empty' | transloco }}</p>
+      <p wyon-empty data-testid="narrative-empty">{{ 'structure.empty' | transloco }}</p>
     }
   `,
 })

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { createProject, launch, noErrors } from './support';
+import { chooseOption, createProject, launch, noErrors } from './support';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -9,7 +9,7 @@ test('switches the interface language and saves it in the settings', async () =>
   try {
     await expect(page.getByTestId('nav')).toContainText('Projets');
     await page.getByTestId('nav-settings').click();
-    await page.getByTestId('interface-language').selectOption('en-GB');
+    await chooseOption(page, 'interface-language', 'en-GB');
     await expect(page.getByTestId('nav')).toContainText('Projects');
     await expect(page.getByTestId('nav')).not.toContainText('Projets');
     await expect
@@ -72,7 +72,11 @@ test('the bundled language packs are available and the app loads from file:// wi
   const { page } = session;
   try {
     expect(page.url()).toMatch(/^file:\/\/.*\/dist\/ui\/index\.html#\/welcome$/);
-    const names = await page.getByTestId('new-language').locator('option').allInnerTexts();
+    await page.getByTestId('new-language').click();
+    const options = page.locator('[data-testid^="new-language-"]');
+    await expect(options.first()).toBeVisible();
+    const names = await options.allInnerTexts();
+    await page.keyboard.press('Escape');
     expect(names).toEqual(expect.arrayContaining(['Français', 'English (British)', 'English (American)']));
     await createProject(session, 'Roman');
     noErrors(session);

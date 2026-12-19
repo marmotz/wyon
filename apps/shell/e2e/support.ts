@@ -65,7 +65,7 @@ export async function createProject(session: Session, title: string, language = 
   await chooseFolder(session.app, folder);
   const { page } = session;
   await page.getByTestId('new-title').fill(title);
-  await page.getByTestId('new-language').selectOption(language);
+  await chooseOption(page, 'new-language', language);
   await page.getByTestId('create-project').click();
   await expect(page.getByTestId('project-home')).toBeVisible();
   return folder;
@@ -89,4 +89,10 @@ export async function read(folder: string, file: string): Promise<string> {
 
 export function noErrors(session: Session): void {
   expect(session.errors).toEqual([]);
+}
+
+/** Opens the drop-down with that test id and clicks the option with that id (`<testId>-<id>`). */
+export async function chooseOption(page: Page, testId: string, id: string): Promise<void> {
+  await page.getByTestId(testId).click();
+  await page.getByTestId(`${testId}-${id}`).click();
 }

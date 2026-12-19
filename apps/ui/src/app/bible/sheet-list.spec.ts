@@ -163,8 +163,8 @@ describe('SheetList', () => {
     await fixture.whenStable();
     const options = Array.from(el.querySelectorAll<HTMLElement>('[data-testid^="create-type-"]'));
     expect(options).toHaveLength(8);
-    expect(options.every((o) => o.querySelector('svg.nav-icon path') !== null)).toBe(true);
-    expect(byTestId(el, 'create-type').querySelector('svg.nav-icon')).not.toBeNull();
+    expect(options.every((o) => o.querySelector('svg.icon path') !== null)).toBe(true);
+    expect(byTestId(el, 'create-type').querySelector('svg.icon')).not.toBeNull();
   });
 
   it('creates a sheet of the chosen type and opens its editor', async () => {
@@ -191,6 +191,7 @@ describe('SheetList', () => {
   it('collapses a type group, hides its rows and keeps the state across renders', async () => {
     const { fixture, el } = await render();
     const toggle = byTestId(el, 'group-toggle-character');
+    expect(toggle.hasAttribute('wyon-button')).toBe(true);
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     toggle.click();
     await fixture.whenStable();
@@ -247,7 +248,7 @@ describe('SheetList', () => {
 
   it('collapses and expands only the visible types with the global button', async () => {
     const { fixture, el } = await render();
-    expect(byTestId(el, 'sheet-count').parentElement).toBe(byTestId(el, 'toggle-all-groups').parentElement);
+    expect(byTestId(el, 'sheet-count').parentElement).toBe(byTestId(el, 'toggle-all-groups').closest('wyon-toggle-all')!.parentElement);
     const all = byTestId(el, 'toggle-all-groups');
     expect(all.textContent).toContain('Collapse all');
     expect(all.querySelector('[data-testid="icon-collapse-all"]')).toBeTruthy();

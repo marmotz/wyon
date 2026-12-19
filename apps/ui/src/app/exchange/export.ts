@@ -1,9 +1,19 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { TranslocoPipe } from '@jsverse/transloco';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { FOOTNOTE_PLACEMENTS, type FootnotePlacement, type PlanViewNode } from '@wyon/core';
+import { Select, type SelectOption } from '../shared/ui/select';
 import { checkState, type CheckState } from './export-selection';
 import { EXPORT_FORMATS, ExportStore, PAGE_MARGINS, PAGE_SIZES } from './export-store';
+import { Button } from '../shared/ui/button';
+import { Field } from '../shared/ui/field';
+import { Checkbox } from '../shared/ui/checkbox';
+import { Chip } from '../shared/ui/chip';
+import { Callout } from '../shared/ui/callout';
+import { List } from '../shared/ui/list';
+import { PageHeader } from '../shared/ui/page-header';
+import { Empty } from '../shared/ui/empty';
 
 interface Row {
   readonly node: PlanViewNode;
@@ -18,16 +28,15 @@ interface Row {
  */
 @Component({
   selector: 'wyon-export',
-  imports: [TranslocoPipe, RouterLink],
+  imports: [Empty, PageHeader, List, Callout, Chip, Button, TranslocoPipe, RouterLink, Select, Field, Checkbox],
   template: `
     <section class="page export" data-testid="export">
-      <h1>{{ 'nav.export' | transloco }}</h1>
-      <p class="muted small">{{ 'export.hint' | transloco }}</p>
+      <wyon-page-header [heading]="'nav.export' | transloco" [hint]="'export.hint' | transloco" />
 
       <h2>{{ 'export.format' | transloco }}</h2>
       <div class="row wrap" role="radiogroup" [attr.aria-label]="'export.format' | transloco">
         @for (f of formats; track f) {
-          <button type="button" role="radio" class="btn" [attr.aria-checked]="store.format() === f" [attr.aria-pressed]="store.format() === f" (click)="store.format.set(f)" [attr.data-testid]="'format-' + f">
+          <button type="button" role="radio" wyon-button [attr.aria-checked]="store.format() === f" [attr.aria-pressed]="store.format() === f" (click)="store.format.set(f)" [attr.data-testid]="'format-' + f">
             {{ 'export.format.' + f | transloco }}
           </button>
         }
@@ -35,53 +44,42 @@ interface Row {
 
       <h2>{{ 'export.selection' | transloco }}</h2>
       <div class="row wrap">
-        <button type="button" class="btn ghost" (click)="store.selectAll(true)" data-testid="select-all">{{ 'export.select-all' | transloco }}</button>
-        <button type="button" class="btn ghost" (click)="store.selectAll(false)" data-testid="select-none">{{ 'export.select-none' | transloco }}</button>
+        <button type="button" wyon-button variant="ghost" (click)="store.selectAll(true)" data-testid="select-all">{{ 'export.select-all' | transloco }}</button>
+        <button type="button" wyon-button variant="ghost" (click)="store.selectAll(false)" data-testid="select-none">{{ 'export.select-none' | transloco }}</button>
         <span class="muted small" data-testid="selection-count">{{ 'export.selection-count' | transloco: { checked: store.checkedCount(), total: store.textCount() } }}</span>
       </div>
-      <ul class="plain" data-testid="selection-tree">
+      <ul wyon-list data-testid="selection-tree">
         @for (row of rows(); track row.node.id) {
           <li class="tree-row" [style.padding-inline-start.rem]="0.5 + row.depth * 1.25" data-testid="selection-row" [attr.data-id]="row.node.id">
-            <label class="row">
-              <input type="checkbox" [checked]="row.state === 'all'" [indeterminate]="row.state === 'some'" (change)="store.toggleNode(row.node, row.state !== 'all')" data-testid="selection-check" />
-              <span [class.section]="row.node.kind === 'section'">{{ row.node.title || row.node.id }}</span>
-            </label>
+            <wyon-checkbox row [checked]="row.state === 'all'" [indeterminate]="row.state === 'some'" (checkedChange)="store.toggleNode(row.node, row.state !== 'all')" testId="selection-check"><span [class.section]="row.node.kind === 'section'">{{ row.node.title || row.node.id }}</span></wyon-checkbox>
           </li>
         } @empty {
-          <li class="muted" data-testid="selection-empty">{{ 'export.no-texts' | transloco }}</li>
+          <li wyon-empty data-testid="selection-empty">{{ 'export.no-texts' | transloco }}</li>
         }
       </ul>
 
       <h2>{{ 'export.notes' | transloco }}</h2>
-      <label class="field">
-        <select (change)="setNotes($event)" data-testid="notes">
-          <option value="" [selected]="store.notes() === ''">{{ 'export.notes-default' | transloco: { setting: ('settings.footnotes.' + settingLabel() | transloco) } }}</option>
-          @for (p of placements; track p) {
-            <option [value]="p" [selected]="store.notes() === p">{{ 'settings.footnotes.' + p | transloco }}</option>
-          }
-        </select>
-      </label>
+      <div wyon-field>
+        <wyon-select [label]="'export.notes' | transloco" [options]="noteOptions()" [emptyLabel]="notesDefaultLabel()" [value]="store.notes()" [block]="true" (picked)="setNotes($event)" testId="notes" />
+      </div>
 
       @if (store.format() === 'docx') {
         <h2>{{ 'export.recipients' | transloco }}</h2>
         <p class="muted small">{{ 'export.recipients-hint' | transloco }}</p>
-        <ul class="plain row wrap" data-testid="recipients">
+        <ul wyon-list class="row wrap" data-testid="recipients">
           @for (name of store.knownPeople(); track name) {
             <li>
-              <label class="row chip">
-                <input type="checkbox" [checked]="store.targets().includes(name)" (change)="store.toggleTarget(name)" data-testid="recipient" [attr.data-name]="name" />
-                {{ name }}
-              </label>
+              <wyon-checkbox row chip [checked]="store.targets().includes(name)" (checkedChange)="store.toggleTarget(name)" testId="recipient" [name]="name">{{ name }}</wyon-checkbox>
             </li>
           }
         </ul>
         <div class="row">
           <input type="text" #other [placeholder]="'export.recipient-add' | transloco" (keydown.enter)="addRecipient(other)" data-testid="recipient-input" />
-          <button type="button" class="btn" (click)="addRecipient(other)" data-testid="recipient-add">{{ 'export.add' | transloco }}</button>
+          <button type="button" wyon-button (click)="addRecipient(other)" data-testid="recipient-add">{{ 'export.add' | transloco }}</button>
         </div>
-        <ul class="plain row wrap" data-testid="recipients-chosen">
+        <ul wyon-list class="row wrap" data-testid="recipients-chosen">
           @for (name of extraTargets(); track name) {
-            <li class="chip">{{ name }} <button type="button" class="btn link" (click)="store.toggleTarget(name)" [attr.aria-label]="'sheet.link-remove' | transloco">x</button></li>
+            <li wyon-chip removable glyph="x" [removeLabel]="'sheet.link-remove' | transloco" (removed)="store.toggleTarget(name)">{{ name }}</li>
           }
         </ul>
       }
@@ -89,35 +87,23 @@ interface Row {
       @if (store.format() === 'pdf') {
         <h2>{{ 'export.pdf' | transloco }}</h2>
         <div class="grid2">
-          <label class="field">
-            <span>{{ 'export.page-size' | transloco }}</span>
-            <select (change)="store.pageSize.set(value($event))" data-testid="page-size">
-              <option value="" [selected]="store.pageSize() === ''">{{ 'export.page-default' | transloco }}</option>
-              @for (s of sizes; track s) {
-                <option [value]="s" [selected]="store.pageSize() === s">{{ s }}</option>
-              }
-            </select>
-          </label>
-          <label class="field">
-            <span>{{ 'export.page-margin' | transloco }}</span>
-            <select (change)="store.pageMargin.set(value($event))" data-testid="page-margin">
-              <option value="" [selected]="store.pageMargin() === ''">{{ 'export.page-default' | transloco }}</option>
-              @for (m of margins; track m) {
-                <option [value]="m" [selected]="store.pageMargin() === m">{{ m }}</option>
-              }
-            </select>
-          </label>
+          <div wyon-field [label]="'export.page-size' | transloco">
+            <wyon-select [label]="'export.page-size' | transloco" [options]="sizeOptions" [emptyLabel]="'export.page-default' | transloco" [value]="store.pageSize()" [block]="true" (picked)="store.pageSize.set($event)" testId="page-size" />
+          </div>
+          <div wyon-field [label]="'export.page-margin' | transloco">
+            <wyon-select [label]="'export.page-margin' | transloco" [options]="marginOptions" [emptyLabel]="'export.page-default' | transloco" [value]="store.pageMargin()" [block]="true" (picked)="store.pageMargin.set($event)" testId="page-margin" />
+          </div>
         </div>
       }
 
       <div class="row wrap action">
-        <button type="button" class="btn primary" [disabled]="!store.canExport()" (click)="store.run()" data-testid="export-run">{{ 'export.run' | transloco }}</button>
-        <a class="btn" routerLink="/typography" data-testid="to-typography">{{ 'nav.typography' | transloco }}</a>
-        <a class="btn" routerLink="/feedback" data-testid="to-feedback">{{ 'nav.feedback' | transloco }}</a>
+        <button type="button" wyon-button variant="primary" [disabled]="!store.canExport()" (click)="store.run()" data-testid="export-run">{{ 'export.run' | transloco }}</button>
+        <a wyon-button routerLink="/typography" data-testid="to-typography">{{ 'nav.typography' | transloco }}</a>
+        <a wyon-button routerLink="/feedback" data-testid="to-feedback">{{ 'nav.feedback' | transloco }}</a>
       </div>
 
       @if (store.result(); as r) {
-        <p class="banner" role="status" data-testid="export-done">{{ 'export.done' | transloco: { path: r.path, bytes: r.bytes, texts: r.texts } }}</p>
+        <p wyon-callout role="status" data-testid="export-done">{{ 'export.done' | transloco: { path: r.path, bytes: r.bytes, texts: r.texts } }}</p>
         @if (r.format === 'docx') {
           <p class="muted small" data-testid="export-word-hint">{{ 'export.word-hint' | transloco }}</p>
         }
@@ -136,9 +122,20 @@ export class Export {
   protected readonly store = inject(ExportStore);
 
   protected readonly formats = EXPORT_FORMATS;
-  protected readonly placements = FOOTNOTE_PLACEMENTS;
-  protected readonly sizes = PAGE_SIZES;
-  protected readonly margins = PAGE_MARGINS;
+  protected readonly sizeOptions: readonly SelectOption[] = PAGE_SIZES.map((id) => ({ id, label: id }));
+  protected readonly marginOptions: readonly SelectOption[] = PAGE_MARGINS.map((id) => ({ id, label: id }));
+
+  private readonly transloco = inject(TranslocoService);
+  private readonly lang = toSignal(this.transloco.langChanges$);
+  protected readonly noteOptions = computed<SelectOption[]>(() => {
+    this.lang();
+    return FOOTNOTE_PLACEMENTS.map((id) => ({ id, label: this.transloco.translate(`settings.footnotes.${id}`) }));
+  });
+  /** "Default (<the placement set in the project settings>)": the choice that follows the project. */
+  protected readonly notesDefaultLabel = computed(() => {
+    this.lang();
+    return this.transloco.translate('export.notes-default', { setting: this.transloco.translate(`settings.footnotes.${this.settingLabel()}`) });
+  });
 
   protected readonly rows = computed<readonly Row[]>(() => {
     const checked = this.store.checked();
@@ -158,12 +155,8 @@ export class Export {
   /** Recipients typed by hand: those not already offered as a known person. */
   protected readonly extraTargets = computed(() => this.store.targets().filter((t) => !this.store.knownPeople().includes(t)));
 
-  protected value(event: Event): string {
-    return (event.target as HTMLSelectElement).value;
-  }
-
-  protected setNotes(event: Event): void {
-    this.store.notes.set(this.value(event) as FootnotePlacement | '');
+  protected setNotes(placement: string): void {
+    this.store.notes.set(placement as FootnotePlacement | '');
   }
 
   protected settingLabel(): string {

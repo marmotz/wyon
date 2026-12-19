@@ -1,12 +1,23 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import type { ProfileEntry, ProjectProfile, SpaceKind, TypographyProfile } from '@wyon/core';
 import { WYON_API } from '../core/api/wyon-api';
 import { LanguageService } from '../core/i18n/i18n';
 import { ProjectState } from '../core/project/project-state';
 import { Notifier } from '../core/util/notifier';
+import { Select, type SelectOption } from '../shared/ui/select';
 import { LAYOUT_FIELDS, SPACE_KINDS, TEXT_FIELDS, blankProfile, duplicateProfile, getPath, setDialogueDash, setPath, type FieldSpec } from './profile-edit';
+import { Button } from '../shared/ui/button';
+import { Field } from '../shared/ui/field';
+import { Checkbox } from '../shared/ui/checkbox';
+import { Chip } from '../shared/ui/chip';
+import { Card } from '../shared/ui/card';
+import { Callout } from '../shared/ui/callout';
+import { List } from '../shared/ui/list';
+import { PageHeader } from '../shared/ui/page-header';
+import { Empty } from '../shared/ui/empty';
 
 export type ProfileOrigin = 'starter' | 'global' | 'project' | 'new';
 
@@ -23,42 +34,41 @@ interface ListItem {
  */
 @Component({
   selector: 'wyon-typography',
-  imports: [TranslocoPipe, NgTemplateOutlet],
+  imports: [Empty, PageHeader, List, Callout, Card, Chip, Button, TranslocoPipe, NgTemplateOutlet, Select, Field, Checkbox],
   template: `
     <section class="page typography" data-testid="typography">
-      <h1>{{ 'nav.typography' | transloco }}</h1>
-      <p class="muted small">{{ 'typo.hint' | transloco }}</p>
+      <wyon-page-header [heading]="'nav.typography' | transloco" [hint]="'typo.hint' | transloco" />
 
       <div class="split">
         <div>
           <h2>{{ 'typo.profiles' | transloco }}</h2>
-          <ul class="plain list" data-testid="profile-list">
+          <ul wyon-list variant="lines" data-testid="profile-list">
             @for (item of items(); track item.key) {
               <li [class.selected]="selectedKey() === item.key">
-                <button type="button" class="btn ghost left block" (click)="select(item)" [attr.aria-current]="selectedKey() === item.key" data-testid="profile" [attr.data-key]="item.key">
+                <button type="button" wyon-button variant="ghost" left block (click)="select(item)" [attr.aria-current]="selectedKey() === item.key" data-testid="profile" [attr.data-key]="item.key">
                   <span>{{ item.profile.name }}</span>
                   <span class="muted small">{{ item.profile.language }} - {{ 'typo.source.' + item.origin | transloco }}</span>
                 </button>
               </li>
             }
           </ul>
-          <button type="button" class="btn" (click)="create()" data-testid="profile-new">{{ 'typo.new' | transloco }}</button>
+          <button type="button" wyon-button (click)="create()" data-testid="profile-new">{{ 'typo.new' | transloco }}</button>
 
           @if (project.isOpen()) {
             <h2>{{ 'typo.project' | transloco }}</h2>
             @if (projectProfile(); as pp) {
-              <div class="box" data-testid="project-profile">
+              <div wyon-card data-testid="project-profile">
                 <p>
                   <strong data-testid="project-profile-name">{{ pp.profile.name }}</strong>
-                  <span class="chip" data-testid="project-embedded">{{ (pp.embedded ? 'typo.project-embedded' : 'typo.project-starter') | transloco }}</span>
+                  <span wyon-chip data-testid="project-embedded">{{ (pp.embedded ? 'typo.project-embedded' : 'typo.project-starter') | transloco }}</span>
                 </p>
                 @for (w of pp.warnings; track w) {
                   <p class="error small" data-testid="project-warning">{{ w }}</p>
                 }
                 <div class="row wrap">
-                  <button type="button" class="btn" (click)="editProject()" data-testid="project-edit">{{ 'typo.project-edit' | transloco }}</button>
+                  <button type="button" wyon-button (click)="editProject()" data-testid="project-edit">{{ 'typo.project-edit' | transloco }}</button>
                   @if (pp.embedded) {
-                    <button type="button" class="btn ghost" (click)="removeProjectCopy()" data-testid="project-remove">{{ 'typo.project-remove' | transloco }}</button>
+                    <button type="button" wyon-button variant="ghost" (click)="removeProjectCopy()" data-testid="project-remove">{{ 'typo.project-remove' | transloco }}</button>
                   }
                 </div>
                 <p class="muted small">{{ 'typo.project-hint' | transloco }}</p>
@@ -69,28 +79,21 @@ interface ListItem {
 
         <div>
           @if (draft(); as d) {
-            <form class="box" (submit)="$event.preventDefault()" (focusout)="autosave()" data-testid="profile-form">
+            <form wyon-card (submit)="$event.preventDefault()" (focusout)="autosave()" data-testid="profile-form">
               <h2>{{ title() }}</h2>
               @if (readOnly()) {
-                <p class="banner" data-testid="readonly-note">{{ 'typo.readonly' | transloco }}</p>
+                <p wyon-callout data-testid="readonly-note">{{ 'typo.readonly' | transloco }}</p>
               }
               <div class="grid2">
-                <label class="field">
-                  <span>{{ 'typo.name' | transloco }}</span>
+                <label wyon-field [label]="'typo.name' | transloco">
                   <input type="text" [value]="d.name" [disabled]="readOnly()" (input)="setName($event)" data-testid="profile-name" />
                 </label>
-                <label class="field">
-                  <span>{{ 'typo.id' | transloco }}</span>
+                <label wyon-field [label]="'typo.id' | transloco">
                   <input type="text" [value]="d.id" [disabled]="origin() !== 'new'" (input)="setId($event)" data-testid="profile-id" />
                 </label>
-                <label class="field">
-                  <span>{{ 'typo.language' | transloco }}</span>
-                  <select [disabled]="readOnly()" (change)="setLanguage($event)" data-testid="profile-language">
-                    @for (pack of languages.workPacks(); track pack.code) {
-                      <option [value]="pack.code" [selected]="pack.code === d.language">{{ pack.name }}</option>
-                    }
-                  </select>
-                </label>
+                <div wyon-field [label]="'typo.language' | transloco">
+                  <wyon-select [label]="'typo.language' | transloco" [options]="languageOptions()" [value]="d.language" [block]="true" [disabled]="readOnly()" (picked)="setLanguage($event)" testId="profile-language" />
+                </div>
               </div>
 
               <h3>{{ 'typo.text-rules' | transloco }}</h3>
@@ -98,18 +101,12 @@ interface ListItem {
                 @for (field of textFields; track field.labelKey) {
                   <ng-container [ngTemplateOutlet]="fieldTpl" [ngTemplateOutletContext]="{ field }" />
                 }
-                <label class="field">
-                  <span>{{ 'typo.dialogue-dash' | transloco }}</span>
+                <label wyon-field [label]="'typo.dialogue-dash' | transloco">
                   <input type="text" [value]="d.text.dialogueDash?.char ?? ''" [disabled]="readOnly()" (input)="setDash($event, 'char')" data-testid="field-text.dialogueDash.char" />
                 </label>
-                <label class="field">
-                  <span>{{ 'typo.dialogue-space' | transloco }}</span>
-                  <select [disabled]="readOnly() || !d.text.dialogueDash" (change)="setDash($event, 'spaceAfter')" data-testid="field-text.dialogueDash.spaceAfter">
-                    @for (k of spaceKinds; track k) {
-                      <option [value]="k" [selected]="(d.text.dialogueDash?.spaceAfter ?? 'space') === k">{{ 'typo.space.' + k | transloco }}</option>
-                    }
-                  </select>
-                </label>
+                <div wyon-field [label]="'typo.dialogue-space' | transloco">
+                  <wyon-select [label]="'typo.dialogue-space' | transloco" [options]="spaceOptions()" [value]="d.text.dialogueDash?.spaceAfter ?? 'space'" [block]="true" [disabled]="readOnly() || !d.text.dialogueDash" (picked)="setDash($event, 'spaceAfter')" testId="field-text.dialogueDash.spaceAfter" />
+                </div>
               </div>
 
               <h3>{{ 'typo.layout' | transloco }}</h3>
@@ -121,44 +118,43 @@ interface ListItem {
               </div>
 
               <div class="row wrap">
-                <button type="button" class="btn" (click)="duplicate()" data-testid="profile-duplicate">{{ 'typo.duplicate' | transloco }}</button>
+                <button type="button" wyon-button (click)="duplicate()" data-testid="profile-duplicate">{{ 'typo.duplicate' | transloco }}</button>
                 @if (project.isOpen() && origin() !== 'project') {
-                  <button type="button" class="btn" (click)="useInProject()" data-testid="profile-use">{{ 'typo.use-in-project' | transloco }}</button>
+                  <button type="button" wyon-button (click)="useInProject()" data-testid="profile-use">{{ 'typo.use-in-project' | transloco }}</button>
                 }
                 @if (origin() === 'global') {
-                  <button type="button" class="btn ghost danger" (click)="remove()" data-testid="profile-delete">{{ 'typo.delete' | transloco }}</button>
+                  <button type="button" wyon-button variant="ghost-danger" (click)="remove()" data-testid="profile-delete">{{ 'typo.delete' | transloco }}</button>
                 }
               </div>
             </form>
           } @else {
-            <p class="muted" data-testid="typography-select">{{ 'typo.select' | transloco }}</p>
+            <p wyon-empty data-testid="typography-select">{{ 'typo.select' | transloco }}</p>
           }
         </div>
       </div>
     </section>
 
     <ng-template #fieldTpl let-field="field">
-      <label class="field" [class.row]="field.kind === 'bool'">
-        <span>{{ field.labelKey | transloco }}</span>
-        @switch (field.kind) {
-          @case ('bool') {
-            <input type="checkbox" [checked]="value(field) === true" [disabled]="readOnly()" (change)="setBool(field, $event)" [attr.data-testid]="'field-' + field.path.join('.')" />
+      @if (field.kind === 'space') {
+        <div wyon-field [label]="field.labelKey | transloco">
+          <wyon-select [label]="field.labelKey | transloco" [options]="spaceOptions()" [value]="$any(value(field)) ?? ''" [block]="true" [disabled]="readOnly()" (picked)="setSpace(field, $event)" [testId]="'field-' + field.path.join('.')" />
+        </div>
+      } @else {
+        @if (field.kind === 'bool') {
+          <wyon-checkbox stacked [checked]="value(field) === true" [disabled]="readOnly()" (checkedChange)="setBool(field, $event)" [testId]="'field-' + field.path.join('.')"><span>{{ field.labelKey | transloco }}</span></wyon-checkbox>
+        } @else {
+        <label wyon-field [label]="field.labelKey | transloco">
+          @switch (field.kind) {
+            @case ('number') {
+              <input type="number" min="0" [value]="value(field)" [disabled]="readOnly()" (input)="setNumber(field, $event)" [attr.data-testid]="'field-' + field.path.join('.')" />
+            }
+            @default {
+              <input type="text" [value]="value(field) ?? ''" [disabled]="readOnly()" (input)="setText(field, $event)" [attr.data-testid]="'field-' + field.path.join('.')" />
+            }
           }
-          @case ('number') {
-            <input type="number" min="0" [value]="value(field)" [disabled]="readOnly()" (input)="setNumber(field, $event)" [attr.data-testid]="'field-' + field.path.join('.')" />
-          }
-          @case ('space') {
-            <select [disabled]="readOnly()" (change)="setText(field, $event)" [attr.data-testid]="'field-' + field.path.join('.')">
-              @for (k of spaceKinds; track k) {
-                <option [value]="k" [selected]="value(field) === k">{{ 'typo.space.' + k | transloco }}</option>
-              }
-            </select>
-          }
-          @default {
-            <input type="text" [value]="value(field) ?? ''" [disabled]="readOnly()" (input)="setText(field, $event)" [attr.data-testid]="'field-' + field.path.join('.')" />
-          }
+        </label>
         }
-      </label>
+      }
     </ng-template>
   `,
 })
@@ -171,7 +167,12 @@ export class Typography {
 
   protected readonly textFields = TEXT_FIELDS;
   protected readonly layoutFields = LAYOUT_FIELDS;
-  protected readonly spaceKinds = SPACE_KINDS;
+  private readonly lang = toSignal(this.transloco.langChanges$);
+  protected readonly spaceOptions = computed<SelectOption[]>(() => {
+    this.lang();
+    return SPACE_KINDS.map((k) => ({ id: k, label: this.transloco.translate(`typo.space.${k}`) }));
+  });
+  protected readonly languageOptions = computed<SelectOption[]>(() => this.languages.workPacks().map((p) => ({ id: p.code, label: p.name })));
 
   protected readonly entries = signal<readonly ProfileEntry[]>([]);
   protected readonly projectProfile = signal<ProjectProfile | null>(null);
@@ -261,14 +262,17 @@ export class Typography {
     this.change((d) => ({ ...d, id }));
   }
 
-  protected setLanguage(event: Event): void {
-    const language = this.inputValue(event);
+  protected setLanguage(language: string): void {
     this.change((d) => ({ ...d, language }));
   }
 
   protected setText(field: FieldSpec, event: Event): void {
     const text = this.inputValue(event);
     this.change((d) => setPath(d, field.path, field.kind === 'nullable-text' && text === '' ? null : text));
+  }
+
+  protected setSpace(field: FieldSpec, text: string): void {
+    this.change((d) => setPath(d, field.path, text));
   }
 
   protected setNumber(field: FieldSpec, event: Event): void {
@@ -278,13 +282,12 @@ export class Typography {
     }
   }
 
-  protected setBool(field: FieldSpec, event: Event): void {
-    const on = (event.target as HTMLInputElement).checked;
+  protected setBool(field: FieldSpec, on: boolean): void {
     this.change((d) => setPath(d, field.path, on));
   }
 
-  protected setDash(event: Event, part: 'char' | 'spaceAfter'): void {
-    const v = this.inputValue(event);
+  protected setDash(event: Event | string, part: 'char' | 'spaceAfter'): void {
+    const v = typeof event === 'string' ? event : this.inputValue(event);
     this.change((d) => setDialogueDash(d, part === 'char' ? { char: v } : { spaceAfter: v as SpaceKind }));
   }
 

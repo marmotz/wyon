@@ -6,7 +6,7 @@ import { ProjectState } from '../core/project/project-state';
 import { Notifier } from '../core/util/notifier';
 import { SheetPanelService } from '../shell/panel/sheet-panel.service';
 import type { PaletteItem, PaletteSource } from '../shell/palette/palette.service';
-import { fold } from '../shell/palette/command-palette';
+import { fold } from '../shared/ui/match-segments';
 import { WYON_API } from '../core/api/wyon-api';
 import { EditorPrefs } from './editor-prefs';
 import { WritingService } from './writing.service';

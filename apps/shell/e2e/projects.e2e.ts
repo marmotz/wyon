@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { chooseFolder, createProject, emptyFolder, launch, noErrors, read, tree } from './support';
+import { chooseFolder, chooseOption, createProject, emptyFolder, launch, noErrors, read, tree } from './support';
 
 test('creates a project, captures a note that becomes a sheet, then links two sheets', async () => {
   const session = await launch();
@@ -14,8 +14,7 @@ test('creates a project, captures a note that becomes a sheet, then links two sh
     await page.getByTestId('capture-button').click();
     await page.getByTestId('capture-area').fill('Marie\nLa capitaine du phare. Elle a les yeux verts.');
     await page.getByTestId('capture-kind-sheet').click();
-    await page.getByTestId('create-type').click();
-    await page.getByTestId('create-type-character').click();
+    await chooseOption(page, 'create-type', 'character');
     await page.getByTestId('capture-done').click();
     await expect(page.getByTestId('capture-overlay')).toHaveCount(0);
     await expect(page.getByTestId('nav-inbox')).toHaveCount(0);
@@ -30,12 +29,12 @@ test('creates a project, captures a note that becomes a sheet, then links two sh
     // create a second sheet in the bible, then link it
     await page.getByTestId('nav-bible').click();
     await page.getByTestId('new-sheet').click();
-    await page.getByTestId('create-type').click();
-    await page.getByTestId('create-type-place').click();
+    await chooseOption(page, 'create-type', 'place');
     await page.getByTestId('create-title').fill('Le phare');
     await page.getByTestId('create-submit').click();
     await expect(page.getByTestId('sheet-editor')).toBeVisible();
-    await page.getByTestId('link-target').selectOption({ label: 'Marie' });
+    const marieId = /id: (\S+)/.exec(sheet)![1]!;
+    await chooseOption(page, 'link-target', marieId);
     await page.getByTestId('link-new-label').fill('gardienne');
     await page.getByTestId('link-add').click();
     await expect(page.getByTestId('link-row')).toHaveCount(1);
@@ -86,8 +85,8 @@ test('adds a coloured status on the project home and saves it in the project', a
     await expect(page.getByTestId('status-row')).toHaveCount(2);
     await page.getByTestId('status-add').click();
     await page.getByTestId('status-id').nth(2).fill('relecture');
-    await page.getByTestId('status-color').nth(2).getByTestId('choice-trigger').click();
-    await page.getByTestId('choice-option').and(page.locator('[data-value="purple"]')).click();
+    await page.getByTestId('status-color').nth(2).click();
+    await page.getByTestId('status-color-purple').click();
     await expect.poll(async () => read(folder, 'wyon.yaml')).toMatch(/id: relecture[\s\S]*color: purple/);
     await expect(page.getByTestId('status-id').nth(2)).toHaveJSProperty('readOnly', true);
     noErrors(session);

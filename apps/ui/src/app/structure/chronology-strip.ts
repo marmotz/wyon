@@ -3,6 +3,10 @@ import { Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { chronologyGaps, columnOf } from './chronology';
 import { StructureStore } from './structure-store';
+import { Chip } from '../shared/ui/chip';
+import { Callout } from '../shared/ui/callout';
+import { List } from '../shared/ui/list';
+import { Empty } from '../shared/ui/empty';
 
 /**
  * Chronological strip ("frise chronologique", T17): the columns computed by the core from relations and dates.
@@ -11,7 +15,7 @@ import { StructureStore } from './structure-store';
  */
 @Component({
   selector: 'wyon-chronology-strip',
-  imports: [TranslocoPipe],
+  imports: [Empty, List, Callout, Chip, TranslocoPipe],
   template: `
     <div class="strip-scroll" data-testid="chronology">
       <div class="chrono">
@@ -45,7 +49,7 @@ import { StructureStore } from './structure-store';
                 >
                   <strong>{{ item.title || ('structure.untitled' | transloco) }}</strong>
                   @if (item.kind === 'sheet') {
-                    <span class="chip">{{ 'structure.chrono.event' | transloco }}</span>
+                    <span wyon-chip>{{ 'structure.chrono.event' | transloco }}</span>
                   }
                   @if (item.date) {
                     <small class="muted">{{ item.date }}</small>
@@ -58,13 +62,13 @@ import { StructureStore } from './structure-store';
       </div>
     </div>
     @if (!columns().length) {
-      <p class="muted" data-testid="chrono-empty">{{ 'structure.chrono.empty' | transloco }}</p>
+      <p wyon-empty data-testid="chrono-empty">{{ 'structure.chrono.empty' | transloco }}</p>
     }
     @if (issues().length) {
       <h2>{{ 'structure.chrono.issues' | transloco }}</h2>
-      <ul class="plain" data-testid="chrono-issues">
+      <ul wyon-list data-testid="chrono-issues">
         @for (issue of issues(); track $index) {
-          <li class="banner warn" data-testid="chrono-issue">
+          <li wyon-callout variant="warn" data-testid="chrono-issue">
             <strong>{{ 'timeline.issue.' + issue.kind | transloco }}</strong>
             <span>{{ issue.titles }}</span>
           </li>

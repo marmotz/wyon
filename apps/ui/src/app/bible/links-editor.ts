@@ -1,28 +1,33 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { DeleteButton } from '../shared/ui/delete-button';
+import { Select, type SelectOption } from '../shared/ui/select';
 import { SheetPanelService } from '../shell/panel/sheet-panel.service';
 import { BibleStore } from './bible-store';
+import { Button } from '../shared/ui/button';
+import { List } from '../shared/ui/list';
+import { Icon } from '../shared/ui/icon';
 
 /** Links of one sheet: create (written on both sides, T16), name, remove, follow. */
 @Component({
   selector: 'wyon-links-editor',
-  imports: [RouterLink, TranslocoPipe],
+  imports: [Icon, List, Button, RouterLink, TranslocoPipe, Select, DeleteButton],
   template: `
     <section class="links-editor" [attr.aria-label]="'sheet.links' | transloco" data-testid="links-editor">
       <h2>{{ 'sheet.links' | transloco }}</h2>
-      <ul class="plain list" data-testid="link-rows">
+      <ul wyon-list variant="lines" data-testid="link-rows">
         @for (link of links(); track link.to) {
-          <li class="row wrap link-row" data-testid="link-row">
+          <li class="row wrap link-row deletable" data-testid="link-row">
             <button
               type="button"
-              class="btn ghost icon-btn"
+              wyon-button icon variant="ghost"
               [title]="'sheet.link-open-panel' | transloco"
               [attr.aria-label]="'sheet.link-open-panel' | transloco"
               (click)="panel.open(link.to)"
               data-testid="link-panel"
             >
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5h6v6M19 5l-8 8M17 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h4" /></svg>
+              <svg wyon-icon name="external"></svg>
             </button>
             <a [routerLink]="['/bible/sheets', link.to]" class="grow">{{ titleOf(link.to) }}</a>
             <input
@@ -33,30 +38,16 @@ import { BibleStore } from './bible-store';
               (change)="relabel(link.to, $event)"
               data-testid="link-label"
             />
-            <button
-              type="button"
-              class="btn ghost icon-btn danger-icon"
-              [title]="'sheet.link-remove' | transloco"
-              [attr.aria-label]="'sheet.link-remove' | transloco"
-              (click)="remove(link.to)"
-              data-testid="link-remove"
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>
-            </button>
+            <wyon-delete-button [label]="'sheet.link-remove' | transloco" (pressed)="remove(link.to)" testId="link-remove" />
           </li>
         } @empty {
           <li class="muted">{{ 'sheet.no-links' | transloco }}</li>
         }
       </ul>
       <div class="row wrap link-add">
-        <select [attr.aria-label]="'sheet.link-add' | transloco" (change)="target.set(value($event))" data-testid="link-target">
-          <option value="">{{ 'sheet.link-add' | transloco }}</option>
-          @for (s of candidates(); track s.id) {
-            <option [value]="s.id" [selected]="target() === s.id">{{ s.title || s.id }}</option>
-          }
-        </select>
+        <wyon-select [label]="'sheet.link-add' | transloco" [options]="candidateOptions()" [value]="target()" [placeholder]="'sheet.link-add' | transloco" (picked)="target.set($event)" testId="link-target" />
         <input type="text" [attr.aria-label]="'sheet.link-label' | transloco" [placeholder]="'sheet.link-label' | transloco" [value]="newLabel()" (input)="newLabel.set(value($event))" data-testid="link-new-label" />
-        <button type="button" class="btn" [disabled]="target() === ''" (click)="add()" data-testid="link-add">{{ 'sheet.link-create' | transloco }}</button>
+        <button type="button" wyon-button [disabled]="target() === ''" (click)="add()" data-testid="link-add">{{ 'sheet.link-create' | transloco }}</button>
       </div>
     </section>
   `,
@@ -75,8 +66,10 @@ export class LinksEditor {
     return this.store.sheets().filter((s) => s.id !== this.sheetId() && !linked.has(s.id));
   });
 
+  protected readonly candidateOptions = computed<SelectOption[]>(() => this.candidates().map((s) => ({ id: s.id, label: s.title || s.id })));
+
   protected value(event: Event): string {
-    return (event.target as HTMLInputElement | HTMLSelectElement).value;
+    return (event.target as HTMLInputElement).value;
   }
 
   protected titleOf(id: string): string {

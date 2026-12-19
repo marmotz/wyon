@@ -6,6 +6,11 @@ import { arcColor, arcLetter } from './arc-colors';
 import type { DropEdge, Located, MoveStep } from './plan-tree';
 import { StatusStore } from '../core/project/status-store';
 import { StructureStore } from './structure-store';
+import { Button } from '../shared/ui/button';
+import { Chip } from '../shared/ui/chip';
+import { StatusChip } from '../shared/ui/status-chip';
+import { List } from '../shared/ui/list';
+import { Empty } from '../shared/ui/empty';
 
 /** Edge of a row a pointer is over: the top quarter is before, the bottom quarter after, the middle inside a section. */
 export function edgeAt(ratio: number, isSection: boolean): DropEdge {
@@ -20,9 +25,9 @@ export function edgeAt(ratio: number, isSection: boolean): DropEdge {
  */
 @Component({
   selector: 'wyon-plan-tree',
-  imports: [TranslocoPipe],
+  imports: [Empty, List, StatusChip, Chip, Button, TranslocoPipe],
   template: `
-    <ul class="tree plain" role="tree" #tree [attr.aria-label]="'structure.tree' | transloco" (keydown)="onKey($event)" data-testid="tree">
+    <ul wyon-list variant="tree" role="tree" #tree [attr.aria-label]="'structure.tree' | transloco" (keydown)="onKey($event)" data-testid="tree">
       @for (row of store.rows(); track row.node.id) {
         <li
           role="treeitem"
@@ -50,7 +55,7 @@ export function edgeAt(ratio: number, isSection: boolean): DropEdge {
           data-testid="tree-row"
         >
           @if (row.node.kind === 'section') {
-            <button type="button" class="btn ghost fold" tabindex="-1" [attr.aria-label]="'structure.fold' | transloco" (click)="fold($event, row.node.id)" data-testid="fold">
+            <button type="button" wyon-button variant="ghost" class="fold" tabindex="-1" [attr.aria-label]="'structure.fold' | transloco" (click)="fold($event, row.node.id)" data-testid="fold">
               {{ store.collapsed().has(row.node.id) ? '▸' : '▾' }}
             </button>
           } @else {
@@ -58,27 +63,27 @@ export function edgeAt(ratio: number, isSection: boolean): DropEdge {
           }
           <span class="grow title" [class.missing]="isMissing(row.node)">{{ row.node.title || ('structure.untitled' | transloco) }}</span>
           @if (row.node.label) {
-            <span class="chip">{{ row.node.label }}</span>
+            <span wyon-chip>{{ row.node.label }}</span>
           }
           @if (row.node.kind === 'text' && row.node.status) {
-            <span class="chip status" [attr.data-color]="statusStore.color(row.node.status)">{{ statusStore.label(row.node.status) }}</span>
+            <span wyon-status-chip [color]="statusStore.color(row.node.status)">{{ statusStore.label(row.node.status) }}</span>
           }
           @if (isMissing(row.node)) {
-            <span class="chip danger">{{ 'structure.missing' | transloco }}</span>
+            <span wyon-chip tone="danger">{{ 'structure.missing' | transloco }}</span>
           }
           @for (arc of arcsOf(row.node); track arc.name) {
             <span class="arc-dot" [style.background]="arc.color" [attr.title]="arc.name" [attr.aria-label]="arc.name" data-testid="arc-dot">{{ arc.letter }}</span>
           }
         </li>
       } @empty {
-        <li class="muted" data-testid="tree-empty">{{ 'structure.empty' | transloco }}</li>
+        <li wyon-empty data-testid="tree-empty">{{ 'structure.empty' | transloco }}</li>
       }
     </ul>
 
     @if (store.plan()?.unplaced?.length) {
       <h2>{{ 'structure.unplaced' | transloco }}</h2>
       <p class="muted small">{{ 'structure.unplaced-hint' | transloco }}</p>
-      <ul class="plain list" data-testid="unplaced">
+      <ul wyon-list variant="lines" data-testid="unplaced">
         @for (text of store.plan()!.unplaced; track text.id) {
           <li
             class="row"
@@ -88,8 +93,8 @@ export function edgeAt(ratio: number, isSection: boolean): DropEdge {
             (dragend)="onDragEnd()"
             data-testid="unplaced-row"
           >
-            <button type="button" class="btn link grow left" (click)="store.select(text.id)">{{ text.title || ('structure.untitled' | transloco) }}</button>
-            <button type="button" class="btn ghost" (click)="store.move(text.id, { parentId: null })" data-testid="unplaced-place">{{ 'structure.place' | transloco }}</button>
+            <button type="button" wyon-button variant="link" left class="grow" (click)="store.select(text.id)">{{ text.title || ('structure.untitled' | transloco) }}</button>
+            <button type="button" wyon-button variant="ghost" (click)="store.move(text.id, { parentId: null })" data-testid="unplaced-place">{{ 'structure.place' | transloco }}</button>
           </li>
         }
       </ul>
@@ -103,7 +108,7 @@ export class PlanTree {
   protected readonly store = inject(StructureStore);
   protected readonly statusStore = inject(StatusStore);
   private readonly router = inject(Router);
-  private readonly tree = viewChild<ElementRef<HTMLElement>>('tree');
+  private readonly tree = viewChild<unknown, ElementRef<HTMLElement>>('tree', { read: ElementRef });
 
   protected readonly hint = signal<{ id: string; edge: DropEdge } | null>(null);
   /** The row that takes the Tab stop: the selected one, else the first. */

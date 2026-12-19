@@ -1,18 +1,6 @@
-<!-- backlog-sync 2026-12-18T21:39Z — GENERATED, do not hand-edit. Regenerate: skill backlog-sync -->
+<!-- backlog-sync 2026-12-19T13:30Z — GENERATED, do not hand-edit. Regenerate: skill backlog-sync -->
 
 # Backlog
-
-## Boîte de réception fusionnée dans la bible  ·  [overview](features/inbox-merged-into-bible/overview.md)
-
-_terminé — voir [technical.md](features/inbox-merged-into-bible/technical.md)_ — 5/5 tasks done
-
-| Done | Issue | Title | Blocked by |
-|------|-------|-------|------------|
-| [x] | [#54](https://github.com/marmotz/wyon/issues/54) | feat(core): convert leftover inbox notes to idea sheets when a project opens | — |
-| [x] | [#55](https://github.com/marmotz/wyon/issues/55) | feat(ui): classify a quick capture as text or sheet type when saving it | — |
-| [x] | [#56](https://github.com/marmotz/wyon/issues/56) | feat(ui): remove the inbox space and show a notice for converted notes | #54, #55 |
-| [x] | [#57](https://github.com/marmotz/wyon/issues/57) | refactor(core): remove the unused inbox, trash and note-split API | #56 |
-| [x] | [#58](https://github.com/marmotz/wyon/issues/58) | docs: replace the inbox documentation with classification at capture | #55, #56 |
 
 ## multi-project-windows
 
@@ -30,14 +18,25 @@ _terminé — voir [technical.md](features/inbox-merged-into-bible/technical.md)
 
 ### Composants d'interface non uniformes, menus déroulants en particulier  ·  [overview](bugs/uniform-ui-components/overview.md)
 
-_tâches créées — voir [technical.md](bugs/uniform-ui-components/technical.md)_ — 0/7 tasks done
+_terminé — voir [technical.md](bugs/uniform-ui-components/technical.md)_ — 18/18 tasks done
 
 | Done | Issue | Title | Blocked by |
 |------|-------|-------|------------|
-| [ ] | [#59](https://github.com/marmotz/wyon/issues/59) | feat(ui): add the select shell and wyon-select with keyboard and popover list | — |
-| [ ] | [#60](https://github.com/marmotz/wyon/issues/60) | docs: inventory buttons, fields, cards and lists to define the shared component catalogue | — |
-| [ ] | [#61](https://github.com/marmotz/wyon/issues/61) | refactor(ui): rebuild multi, type, status and color selects on the select shell | #59 |
-| [ ] | [#62](https://github.com/marmotz/wyon/issues/62) | refactor(ui): replace native selects in settings, welcome, project settings, versions and export | #59 |
-| [ ] | [#63](https://github.com/marmotz/wyon/issues/63) | refactor(ui): replace native selects in the bible editors and the link map | #59 |
-| [ ] | [#64](https://github.com/marmotz/wyon/issues/64) | refactor(ui): replace native selects in writing, feedback and typography | #59, #61 |
-| [ ] | [#65](https://github.com/marmotz/wyon/issues/65) | chore(ui): remove the dead select styles and document the shared component rule in CLAUDE.md | #61, #62, #63, #64 |
+| [x] | [#68](https://github.com/marmotz/wyon/issues/68) | feat(ui): add wyon-button | — |
+| [x] | [#69](https://github.com/marmotz/wyon/issues/69) | refactor(ui): replace ad hoc buttons with wyon-button | #68 |
+| [x] | [#70](https://github.com/marmotz/wyon/issues/70) | feat(ui): add wyon-field and wyon-checkbox | #68 |
+| [x] | [#71](https://github.com/marmotz/wyon/issues/71) | feat(ui): add wyon-dialog and wyon-confirm | #68 |
+| [x] | [#72](https://github.com/marmotz/wyon/issues/72) | feat(ui): add wyon-autocomplete | #71 |
+| [x] | [#73](https://github.com/marmotz/wyon/issues/73) | feat(ui): add wyon-chip and wyon-status-chip | #68 |
+| [x] | [#74](https://github.com/marmotz/wyon/issues/74) | feat(ui): add wyon-tabs | #68 |
+| [x] | [#75](https://github.com/marmotz/wyon/issues/75) | feat(ui): add wyon-card | — |
+| [x] | [#76](https://github.com/marmotz/wyon/issues/76) | feat(ui): add wyon-callout | — |
+| [x] | [#77](https://github.com/marmotz/wyon/issues/77) | feat(ui): add wyon-list and wyon-table | #68 |
+| [x] | [#78](https://github.com/marmotz/wyon/issues/78) | chore(ui): remove dead component styles and complete the catalogue in CLAUDE.md | #69, #70, #71, #72, #73, #74, #75, #76, #77 |
+| [x] | [#59](https://github.com/marmotz/wyon/issues/59) | feat(ui): add the select shell and wyon-select with keyboard and popover list | — |
+| [x] | [#60](https://github.com/marmotz/wyon/issues/60) | docs: inventory buttons, fields, cards and lists to define the shared component catalogue | — |
+| [x] | [#61](https://github.com/marmotz/wyon/issues/61) | refactor(ui): rebuild multi, type, status and color selects on the select shell | #59 |
+| [x] | [#62](https://github.com/marmotz/wyon/issues/62) | refactor(ui): replace native selects in settings, welcome, project settings, versions and export | #59 |
+| [x] | [#63](https://github.com/marmotz/wyon/issues/63) | refactor(ui): replace native selects in the bible editors and the link map | #59 |
+| [x] | [#64](https://github.com/marmotz/wyon/issues/64) | refactor(ui): replace native selects in writing, feedback and typography | #59, #61 |
+| [x] | [#65](https://github.com/marmotz/wyon/issues/65) | chore(ui): remove the dead select styles and document the shared component rule in CLAUDE.md | #61, #62, #63, #64 |

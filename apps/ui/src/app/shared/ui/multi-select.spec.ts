@@ -1,12 +1,12 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
-import { allByTestId, byTestId, setupHarness } from '../../testing/harness';
+import { allByTestId, byTestId, setupHarness } from '../../../testing/harness';
 import { MultiSelect, type MultiSelectOption } from './multi-select';
 
 @Component({
   imports: [MultiSelect],
-  template: `<wyon-multi-select name="types" [options]="options" label="Types" summary="Some" [(value)]="picked" /><button id="outside" type="button">x</button>`,
+  template: `<wyon-multi-select testId="filter-types" [options]="options" label="Types" summary="Some" [searchLabel]="searchLabel()" emptyText="Nothing" [(value)]="picked" /><button id="outside" type="button">x</button>`,
 })
 class Host {
   readonly options: MultiSelectOption[] = [
@@ -14,6 +14,7 @@ class Host {
     { id: 'place', label: 'Place', count: 1 },
     { id: 'item', label: 'Item' },
   ];
+  readonly searchLabel = signal('');
   readonly picked = signal<ReadonlySet<string>>(new Set());
 }
 
@@ -68,21 +69,64 @@ describe('MultiSelect', () => {
   it('shows a check box that is ticked only for the selected options', async () => {
     const { el, click } = await render();
     await click(byTestId(el, 'filter-types'));
-    expect(el.querySelectorAll('.multi-check')).toHaveLength(3);
-    expect(el.querySelectorAll('.multi-check svg')).toHaveLength(0);
+    expect(el.querySelectorAll('.check')).toHaveLength(3);
+    expect(el.querySelectorAll('.check svg')).toHaveLength(0);
     await click(byTestId(el, 'filter-types-place'));
-    expect(byTestId(el, 'filter-types-place').querySelector('.multi-check svg')).toBeTruthy();
-    expect(byTestId(el, 'filter-types-item').querySelector('.multi-check svg')).toBeNull();
+    expect(byTestId(el, 'filter-types-place').querySelector('.check svg')).toBeTruthy();
+    expect(byTestId(el, 'filter-types-item').querySelector('.check svg')).toBeNull();
   });
 
   it('closes on Escape and on an outside click', async () => {
     const { fixture, el, click } = await render();
     await click(byTestId(el, 'filter-types'));
-    el.querySelector('wyon-multi-select')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    byTestId(el, 'filter-types').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await fixture.whenStable();
     expect(byTestId(el, 'filter-types').getAttribute('aria-expanded')).toBe('false');
     await click(byTestId(el, 'filter-types'));
-    await click(el.querySelector('#outside') as HTMLElement);
+    // A browser light-dismisses the popover on the press outside; the shell then closes the list.
+    el.querySelector('[role="listbox"]')!.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'closed' }));
+    await fixture.whenStable();
     expect(byTestId(el, 'filter-types').getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('filters a long list with its search field and ticks with the keyboard', async () => {
+    const { fixture, el, click, host } = await render();
+    host.searchLabel.set('Search');
+    await fixture.whenStable();
+    await click(byTestId(el, 'filter-types'));
+    const search = byTestId(el, 'filter-types-search') as HTMLInputElement;
+    const type = async (text: string) => {
+      search.value = text;
+      search.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+    };
+    const press = async (key: string) => {
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+      search.dispatchEvent(event);
+      await fixture.whenStable();
+      return event;
+    };
+
+    await type('PLÁ');
+    expect(el.querySelectorAll('[role="option"]')).toHaveLength(1);
+    expect(byTestId(el, 'filter-types-place').querySelector('strong')?.textContent).toBe('Pla');
+    expect((await press(' ')).defaultPrevented).toBe(false);
+    await press('Enter');
+    expect([...host.picked()]).toEqual(['place']);
+
+    await type('zzz');
+    expect(el.querySelectorAll('[role="option"]')).toHaveLength(0);
+    expect(el.textContent).toContain('Nothing');
+
+    // a new opening starts from the whole list
+    await press('Escape');
+    await click(byTestId(el, 'filter-types'));
+    expect(el.querySelectorAll('[role="option"]')).toHaveLength(3);
+  });
+
+  it('has no search field unless asked for', async () => {
+    const { el, click } = await render();
+    await click(byTestId(el, 'filter-types'));
+    expect(allByTestId(el, 'filter-types-search')).toHaveLength(0);
   });
 });

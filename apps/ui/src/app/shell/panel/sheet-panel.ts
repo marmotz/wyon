@@ -2,10 +2,14 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { BibleStore } from '../../bible/bible-store';
-import { fold } from '../palette/command-palette';
 import { SheetCard } from './sheet-card';
-import { matchSegments } from './match-segments';
+import { fold, matchSegments } from '../../shared/ui/match-segments';
 import { SheetPanelService } from './sheet-panel.service';
+import { Autocomplete } from '../../shared/ui/autocomplete';
+import { Button } from '../../shared/ui/button';
+import { Icon } from '../../shared/ui/icon';
+import { ToggleAll } from '../../shared/ui/toggle-all';
+import { Empty } from '../../shared/ui/empty';
 
 /**
  * Sheet panel (sheet-panel.md), embeddable anywhere: `<wyon-sheet-panel />`. All state lives in
@@ -14,7 +18,7 @@ import { SheetPanelService } from './sheet-panel.service';
  */
 @Component({
   selector: 'wyon-sheet-panel',
-  imports: [RouterLink, SheetCard, TranslocoPipe],
+  imports: [Empty, ToggleAll, Icon, Autocomplete, Button, RouterLink, SheetCard, TranslocoPipe],
   template: `
     <section
       class="sheet-panel"
@@ -23,53 +27,37 @@ import { SheetPanelService } from './sheet-panel.service';
       (drop)="onPanelDrop($event)"
       data-testid="sheet-panel"
     >
-      <a class="btn panel-map" routerLink="/bible/map" data-testid="panel-map">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="5" cy="6" r="2" />
-          <circle cx="19" cy="6" r="2" />
-          <circle cx="12" cy="18" r="2" />
-          <path d="M7 6h10M6.5 7.7l4.5 8.6M17.5 7.7l-4.5 8.6" />
-        </svg>
+      <a wyon-button class="panel-map" routerLink="/bible/map" data-testid="panel-map">
+        <svg wyon-icon name="map" width="16" height="16" thickness="2"></svg>
         {{ 'bible.map' | transloco }}
       </a>
       <div class="row">
         <h2 class="grow">{{ 'panel.title' | transloco }}</h2>
         @if (panel.entries().length > 0) {
-          <button type="button" class="btn ghost small-btn toggle-all" (click)="panel.toggleAll()" data-testid="panel-toggle-all">
-            @if (panel.anyExpanded()) {
-              <svg viewBox="0 0 24 24" aria-hidden="true" data-testid="icon-collapse-all"><path d="M7 4l5 5 5-5M7 20l5-5 5 5" /></svg>
-            } @else {
-              <svg viewBox="0 0 24 24" aria-hidden="true" data-testid="icon-expand-all"><path d="M7 9l5-5 5 5M7 15l5 5 5-5" /></svg>
-            }
-            {{ (panel.anyExpanded() ? 'bible.collapse-all' : 'bible.expand-all') | transloco }}
-          </button>
+          <wyon-toggle-all [expanded]="panel.anyExpanded()" (toggled)="panel.toggleAll()" testId="panel-toggle-all" />
         }
       </div>
       <div class="search">
-        <input
-          type="search"
-          [attr.aria-label]="'panel.search' | transloco"
-          [placeholder]="'panel.search' | transloco"
-          [value]="query()"
-          (input)="onQuery($event)"
-          data-testid="panel-search"
-        />
-        @if (suggestions().length) {
-          <ul class="plain type-select-list suggestions" role="listbox" [attr.aria-label]="'panel.search' | transloco" data-testid="panel-suggestions">
-            @for (s of suggestions(); track s.id) {
-              <li role="option">
-                <button type="button" class="btn ghost suggestion" (click)="pick(s.id)" data-testid="panel-suggestion">
-                  <span class="grow suggestion-title">
-                    @for (seg of segments(s.title); track $index) {
-                      @if (seg.match) {<strong data-testid="suggestion-match">{{ seg.text }}</strong>} @else {<span>{{ seg.text }}</span>}
-                    }
-                  </span>
-                  <span class="muted small">{{ 'sheet.type.' + s.type | transloco }}</span>
-                </button>
-              </li>
-            }
-          </ul>
-        }
+        <wyon-autocomplete
+          popup
+          [items]="suggestions()"
+          [label]="'panel.search' | transloco"
+          [query]="query()"
+          (queryChange)="onQuery($event)"
+          (chosen)="pick($event.id)"
+          testId="panel-search"
+          listTestId="panel-suggestions"
+          optionTestId="panel-suggestion"
+        >
+          <ng-template let-s>
+            <span class="grow suggestion-title">
+              @for (seg of segments(s.title); track $index) {
+                @if (seg.match) {<strong data-testid="suggestion-match">{{ seg.text }}</strong>} @else {<span>{{ seg.text }}</span>}
+              }
+            </span>
+            <span class="muted small">{{ 'sheet.type.' + s.type | transloco }}</span>
+          </ng-template>
+        </wyon-autocomplete>
       </div>
       @for (entry of panel.entries(); track entry.id) {
         <wyon-sheet-card
@@ -82,7 +70,7 @@ import { SheetPanelService } from './sheet-panel.service';
           (dragEnded)="onDragEnd()"
         />
       } @empty {
-        <p class="muted" data-testid="panel-empty">{{ 'panel.empty' | transloco }}</p>
+        <p wyon-empty data-testid="panel-empty">{{ 'panel.empty' | transloco }}</p>
       }
     </section>
   `,
@@ -110,8 +98,8 @@ export class SheetPanel {
     return matchSegments(title, this.query());
   }
 
-  protected onQuery(event: Event): void {
-    this.query.set((event.target as HTMLInputElement).value);
+  protected onQuery(value: string): void {
+    this.query.set(value);
     if (!this.bible.loaded()) {
       void this.bible.load();
     }

@@ -1,8 +1,15 @@
 import { Component, computed, inject, input, output } from '@angular/core';
-import { TranslocoPipe } from '@jsverse/transloco';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import type { FieldDef, SheetSummary, TextSummary } from '@wyon/core';
-import { LanguageService } from '../core/i18n/i18n';
-import { datePlaceholder, formatDate, parseDate } from './date-format';
+import { DeleteButton } from '../shared/ui/delete-button';
+import { Select, type SelectOption } from '../shared/ui/select';
+import { DateField } from '../shared/ui/date-field';
+import { Button } from '../shared/ui/button';
+import { Field } from '../shared/ui/field';
+import { Chip } from '../shared/ui/chip';
+import { Card } from '../shared/ui/card';
+import { List } from '../shared/ui/list';
 
 interface Nickname {
   name: string;
@@ -29,46 +36,24 @@ const clean = <T extends object>(obj: T): T => Object.fromEntries(Object.entries
  */
 @Component({
   selector: 'wyon-field-editor',
-  imports: [TranslocoPipe],
+  imports: [DateField, List, Card, Chip, Button, TranslocoPipe, Select, DeleteButton, Field],
   template: `
-    <div class="field-editor" [class.invalid]="problem()" [attr.data-testid]="'field-' + def().name">
-      <label [for]="'f-' + def().name">{{ 'sheet.field.' + def().name | transloco }}</label>
+    <div wyon-field spaced [label]="'sheet.field.' + def().name | transloco" [for]="'f-' + def().name" [error]="problem()" [attr.data-testid]="'field-' + def().name">
       @switch (def().kind) {
         @case ('text') {
           <textarea [id]="'f-' + def().name" rows="2" [value]="asText()" (input)="emitText($event)"></textarea>
         }
         @case ('date') {
-          <div class="date-field">
-            <input [id]="'f-' + def().name" type="text" [placeholder]="placeholder()" [value]="shownDate()" (input)="emitDate($event)" />
-            <button type="button" class="date-pick" [attr.aria-label]="'sheet.pick-date' | transloco" (click)="openPicker(picker)" data-testid="date-pick">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></svg>
-            </button>
-            <input #picker class="date-native" type="date" tabindex="-1" aria-hidden="true" [value]="fullDate()" (change)="pickDate($event)" data-testid="date-native" />
-          </div>
+          <wyon-date-field [inputId]="'f-' + def().name" [value]="asText()" (valueChange)="emitId($event)" />
         }
         @case ('enum') {
-          <select [id]="'f-' + def().name" (change)="emitText($event)">
-            <option value="" [selected]="asText() === ''"></option>
-            @for (v of def().values ?? []; track v) {
-              <option [value]="v" [selected]="asText() === v">{{ 'sheet.enum.' + def().name + '.' + v | transloco }}</option>
-            }
-          </select>
+          <wyon-select [label]="'sheet.field.' + def().name | transloco" [inputId]="'f-' + def().name" [invalid]="!!problem()" [block]="true" [options]="enumOptions()" emptyLabel="" [value]="asText()" (picked)="emitId($event)" [testId]="'f-' + def().name" />
         }
         @case ('sheet') {
-          <select [id]="'f-' + def().name" (change)="emitText($event)">
-            <option value="" [selected]="asText() === ''"></option>
-            @for (o of sheetOptions(); track o.id) {
-              <option [value]="o.id" [selected]="asText() === o.id">{{ o.label }}</option>
-            }
-          </select>
+          <wyon-select [label]="'sheet.field.' + def().name | transloco" [inputId]="'f-' + def().name" [invalid]="!!problem()" [block]="true" [options]="sheetOptions()" emptyLabel="" [value]="asText()" (picked)="emitId($event)" [testId]="'f-' + def().name" />
         }
         @case ('text-ref') {
-          <select [id]="'f-' + def().name" (change)="emitText($event)">
-            <option value="" [selected]="asText() === ''"></option>
-            @for (o of textOptions(); track o.id) {
-              <option [value]="o.id" [selected]="asText() === o.id">{{ o.label }}</option>
-            }
-          </select>
+          <wyon-select [label]="'sheet.field.' + def().name | transloco" [inputId]="'f-' + def().name" [invalid]="!!problem()" [block]="true" [options]="textOptions()" emptyLabel="" [value]="asText()" (picked)="emitId($event)" [testId]="'f-' + def().name" />
         }
         @case ('paths') {
           <textarea [id]="'f-' + def().name" rows="2" [value]="asList().join('\\n')" (input)="emitLines($event)"></textarea>
@@ -76,53 +61,38 @@ const clean = <T extends object>(obj: T): T => Object.fromEntries(Object.entries
         @case ('identities') {
           <div class="identities">
             @for (identity of identities(); track $index; let i = $index) {
-              <fieldset class="identity" data-testid="identity">
+              <fieldset wyon-card variant="plain" class="identity" data-testid="identity">
                 <div class="row wrap">
                   <input type="text" [attr.aria-label]="'sheet.identity.first-name' | transloco" [placeholder]="'sheet.identity.first-name' | transloco" [value]="identity.firstName ?? ''" (input)="setIdentity(i, 'firstName', $event)" data-testid="identity-first" />
                   <input type="text" [attr.aria-label]="'sheet.identity.last-name' | transloco" [placeholder]="'sheet.identity.last-name' | transloco" [value]="identity.lastName ?? ''" (input)="setIdentity(i, 'lastName', $event)" />
                   <input type="text" [attr.aria-label]="'sheet.identity.context' | transloco" [placeholder]="'sheet.identity.context' | transloco" [value]="identity.context ?? ''" (input)="setIdentity(i, 'context', $event)" />
                 </div>
                 @for (nick of identity.nicknames ?? []; track $index; let j = $index) {
-                  <div class="row wrap nick">
+                  <div class="row wrap nick deletable">
                     <input type="text" [attr.aria-label]="'sheet.identity.nickname' | transloco" [placeholder]="'sheet.identity.nickname' | transloco" [value]="nick.name" (input)="setNickname(i, j, 'name', $event)" />
                     <input type="text" [attr.aria-label]="'sheet.identity.context' | transloco" [placeholder]="'sheet.identity.context' | transloco" [value]="nick.context ?? ''" (input)="setNickname(i, j, 'context', $event)" />
-                    <button type="button" class="btn ghost icon-btn danger-icon" [title]="'sheet.identity.delete-nickname' | transloco" [attr.aria-label]="'sheet.identity.delete-nickname' | transloco" (click)="removeNickname(i, j)" data-testid="nickname-remove">
-                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>
-                    </button>
+                    <wyon-delete-button [label]="'sheet.identity.delete-nickname' | transloco" (pressed)="removeNickname(i, j)" testId="nickname-remove" />
                   </div>
                 }
                 <div class="identity-actions">
-                  <button type="button" class="btn ghost" (click)="addNickname(i)" data-testid="nickname-add">{{ 'sheet.identity.add-nickname' | transloco }}</button>
-                  <button type="button" class="btn ghost icon-btn danger-icon" [title]="'sheet.identity.delete' | transloco" [attr.aria-label]="'sheet.identity.delete' | transloco" (click)="removeIdentity(i)" data-testid="identity-remove">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>
-                  </button>
+                  <button type="button" wyon-button variant="ghost" (click)="addNickname(i)" data-testid="nickname-add">{{ 'sheet.identity.add-nickname' | transloco }}</button>
+                  <wyon-delete-button [label]="'sheet.identity.delete' | transloco" (pressed)="removeIdentity(i)" testId="identity-remove" />
                 </div>
               </fieldset>
             }
-            <button type="button" class="btn" (click)="addIdentity()" data-testid="identity-add">{{ 'sheet.identity.add' | transloco }}</button>
+            <button type="button" wyon-button (click)="addIdentity()" data-testid="identity-add">{{ 'sheet.identity.add' | transloco }}</button>
           </div>
         }
         @default {
           <div class="multi">
-            <ul class="plain chips">
+            <ul wyon-list class="chips">
               @for (id of asList(); track id) {
-                <li class="chip">
-                  {{ labelOf(id) }}
-                  <button type="button" class="btn ghost small" [attr.aria-label]="'sheet.remove-value' | transloco" (click)="removeId(id)" data-testid="multi-remove">&times;</button>
-                </li>
+                <li wyon-chip removable removeLook="ghost" [removeLabel]="'sheet.remove-value' | transloco" removeTestId="multi-remove" (removed)="removeId(id)">{{ labelOf(id) }}</li>
               }
             </ul>
-            <select [id]="'f-' + def().name" [attr.aria-label]="'sheet.add-value' | transloco" (change)="addId($event)" data-testid="multi-add">
-              <option value="">{{ 'sheet.add-value' | transloco }}</option>
-              @for (o of multiOptions(); track o.id) {
-                <option [value]="o.id">{{ o.label }}</option>
-              }
-            </select>
+            <wyon-select [label]="'sheet.add-value' | transloco" [inputId]="'f-' + def().name" [invalid]="!!problem()" [options]="multiOptions()" value="" [placeholder]="'sheet.add-value' | transloco" (picked)="addId($event)" testId="multi-add" />
           </div>
         }
-      }
-      @if (problem(); as p) {
-        <p class="error small" role="alert" data-testid="field-problem">{{ p }}</p>
       }
     </div>
   `,
@@ -141,6 +111,10 @@ export class FieldEditor {
   protected readonly sheetOptions = computed<Option[]>(() =>
     this.sheets().filter((s) => s.id !== this.selfId()).map((s) => ({ id: s.id, label: s.title || s.id })),
   );
+  protected readonly enumOptions = computed<SelectOption[]>(() => {
+    this.lang();
+    return (this.def().values ?? []).map((v) => ({ id: v, label: this.transloco.translate(`sheet.enum.${this.def().name}.${v}`) }));
+  });
   protected readonly textOptions = computed<Option[]>(() => this.texts().map((t) => ({ id: t.id, label: t.title || t.id })));
   protected readonly multiOptions = computed<Option[]>(() => {
     const kind = this.def().kind;
@@ -150,39 +124,11 @@ export class FieldEditor {
   });
   protected readonly identities = computed<Identity[]>(() => (Array.isArray(this.value()) ? (this.value() as Identity[]) : []));
 
-  private readonly language = inject(LanguageService);
-  protected readonly placeholder = computed(() => datePlaceholder(this.language.active()));
-
-  /** The stored date written the way the interface language does. */
-  protected shownDate(): string {
-    return formatDate(this.asText(), this.language.active());
-  }
-
-  protected emitDate(event: Event): void {
-    const text = parseDate((event.target as HTMLInputElement).value, this.language.active());
-    this.valueChange.emit(text === '' ? undefined : text);
-  }
+  private readonly transloco = inject(TranslocoService);
+  private readonly lang = toSignal(this.transloco.langChanges$);
 
   protected asText(): string {
     return typeof this.value() === 'string' ? (this.value() as string) : '';
-  }
-
-  /** The value when it is a full date (the native picker only knows those). */
-  protected fullDate(): string {
-    return /^\d{4}-\d{2}-\d{2}$/.test(this.asText()) ? this.asText() : '';
-  }
-
-  protected openPicker(picker: HTMLInputElement): void {
-    if (typeof picker.showPicker === 'function') {
-      picker.showPicker();
-    } else {
-      picker.focus();
-    }
-  }
-
-  protected pickDate(event: Event): void {
-    const text = (event.target as HTMLInputElement).value;
-    this.valueChange.emit(text === '' ? undefined : text);
   }
 
   protected asList(): string[] {
@@ -204,11 +150,13 @@ export class FieldEditor {
     this.valueChange.emit(lines.length === 0 ? undefined : lines);
   }
 
-  protected addId(event: Event): void {
-    const select = event.target as HTMLSelectElement;
-    if (select.value !== '') {
-      this.valueChange.emit([...this.asList(), select.value]);
-      select.value = '';
+  protected emitId(id: string): void {
+    this.valueChange.emit(id === '' ? undefined : id);
+  }
+
+  protected addId(id: string): void {
+    if (id !== '') {
+      this.valueChange.emit([...this.asList(), id]);
     }
   }
 

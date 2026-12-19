@@ -1,4 +1,5 @@
 import { Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { LanguageService } from '../core/i18n/i18n';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
@@ -16,9 +17,10 @@ import {
 } from '@wyon/core';
 import { CommandRegistry } from '../core/commands/command-registry';
 import { ProjectState } from '../core/project/project-state';
-import type { ChoiceOption } from '../shared/choice-select';
-import { ColorSelect } from '../shared/color-select';
-import { StatusSelect } from '../shared/status-select';
+import { ColorSelect } from '../shared/ui/color-select';
+import { DeleteButton } from '../shared/ui/delete-button';
+import { Select, type SelectOption } from '../shared/ui/select';
+import { StatusSelect } from '../shared/ui/status-select';
 import { Notifier } from '../core/util/notifier';
 import { ARC_COLORS } from '../structure/arc-colors';
 import { LastSheet } from './last-sheet';
@@ -30,6 +32,14 @@ import { cleanFieldValue, sameValue } from './field-format';
 import { LinksEditor } from './links-editor';
 import { SheetAvatar } from './sheet-avatar';
 import { TagsInput } from './tags-input';
+import { Button } from '../shared/ui/button';
+import { Field } from '../shared/ui/field';
+import { Checkbox } from '../shared/ui/checkbox';
+import { Confirm } from '../shared/ui/confirm';
+import { Callout } from '../shared/ui/callout';
+import { List } from '../shared/ui/list';
+import { Icon } from '../shared/ui/icon';
+import { Empty } from '../shared/ui/empty';
 
 /**
  * Form of one sheet: common fields, the fields suggested by its type (all optional, D10), appearances and
@@ -42,7 +52,7 @@ const AVATAR_DEFAULT = 'default';
 
 @Component({
   selector: 'wyon-sheet-editor',
-  imports: [RouterLink, TranslocoPipe, FieldEditor, LinksEditor, SheetAvatar, TagsInput, StatusSelect, ColorSelect],
+  imports: [Empty, Icon, List, Callout, Confirm, Button, RouterLink, TranslocoPipe, FieldEditor, LinksEditor, SheetAvatar, TagsInput, StatusSelect, ColorSelect, Select, DeleteButton, Field, Checkbox],
   template: `
     <section class="sheet-detail" data-testid="sheet-editor" (focusout)="flush()">
       @if (original(); as sheet) {
@@ -50,34 +60,22 @@ const AVATAR_DEFAULT = 'default';
         <div class="title-row">
           <div class="title-field" (click)="focusTitle($event, titleInput)">
             <input #titleInput type="text" class="title-input" [attr.aria-label]="'sheet.title' | transloco" [placeholder]="'sheet.untitled' | transloco" [value]="title()" (input)="title.set(value($event))" data-testid="title" />
-            <svg class="nav-icon title-edit-icon" viewBox="0 0 24 24" aria-hidden="true" data-testid="title-edit-icon"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" /></svg>
+            <svg wyon-icon class="nav-icon title-edit-icon" name="pencil" data-testid="title-edit-icon"></svg>
           </div>
           @if (!panel.visible()) {
-            <a class="icon-btn" routerLink="/bible/map" [title]="'bible.map' | transloco" [attr.aria-label]="'bible.map' | transloco" data-testid="to-map">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="7" r="2.5" /><circle cx="18" cy="6" r="2.5" /><circle cx="12" cy="18" r="2.5" /><path d="M8 8l3 8M16.5 8l-3.5 8M8.5 7h7" /></svg>
+            <a wyon-button icon routerLink="/bible/map" [title]="'bible.map' | transloco" [attr.aria-label]="'bible.map' | transloco" data-testid="to-map">
+              <svg wyon-icon name="graph"></svg>
             </a>
           }
-          <button
-            #deleteButton
-            type="button"
-            class="icon-btn danger-icon"
-            [title]="'sheet.delete-named' | transloco: { title: sheetName() }"
-            [attr.aria-label]="'sheet.delete-named' | transloco: { title: sheetName() }"
-            aria-haspopup="dialog"
-            [attr.aria-expanded]="confirmDelete()"
-            (click)="openDeletePopover(deletePopover, deleteButton)"
-            data-testid="delete"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>
-          </button>
+          <wyon-delete-button
+            testId="delete"
+            popup="dialog"
+            [label]="'sheet.delete-named' | transloco: { title: sheetName() }"
+            [expanded]="confirmDelete.isOpen()"
+            (pressed)="confirmDelete.open($event)"
+          />
         </div>
-        <div #deletePopover popover="auto" class="delete-popover" role="alertdialog" (toggle)="confirmDelete.set($any($event).newState === 'open')">
-          <p class="delete-message">{{ 'sheet.delete-confirm' | transloco }}</p>
-          <div class="delete-actions">
-            <button type="button" class="btn" (click)="closeDeletePopover(deletePopover)">{{ 'common.cancel' | transloco }}</button>
-            <button type="button" class="btn danger" (click)="remove()" data-testid="delete-confirm">{{ 'sheet.delete' | transloco }}</button>
-          </div>
-        </div>
+        <wyon-confirm #confirmDelete testId="delete-confirm" [message]="'sheet.delete-confirm' | transloco" [confirmLabel]="'sheet.delete' | transloco" (confirmed)="remove()" />
         <div class="row wrap detail-bar">
           <span class="kind grow">{{ knownType() ? ('sheet.type.' + type() | transloco) : type() }}</span>
           <span class="muted small save-state" aria-live="polite" data-testid="save-state">
@@ -99,39 +97,29 @@ const AVATAR_DEFAULT = 'default';
         <div class="detail-body">
 
         @if (sheetProblems().length) {
-          <ul class="plain banner warn column" role="alert" data-testid="sheet-problems">
+          <div wyon-callout variant="warn" class="column" role="alert" data-testid="sheet-problems">
             @for (p of sheetProblems(); track $index) {
-              <li>{{ p.message }}</li>
+              <div>{{ p.message }}</div>
             }
-          </ul>
+          </div>
         }
 
         <div class="avatar-edit" role="group" [attr.aria-label]="'sheet.avatar' | transloco" data-testid="avatar-editor">
           <wyon-sheet-avatar [sheet]="avatarSheet()" />
-          <wyon-color-select [options]="avatarColorOptions()" [label]="'sheet.avatar' | transloco" [value]="avatarColorValue()" (valueChange)="chooseAvatarColor($event)" data-testid="avatar-color" />
-          <button type="button" class="btn" (click)="avatarFile.click()" data-testid="avatar-image-button">{{ (hasAvatarImage() ? 'sheet.avatar-image-replace' : 'sheet.avatar-image') | transloco }}</button>
+          <wyon-color-select [options]="avatarColorOptions()" [label]="'sheet.avatar' | transloco" [value]="avatarColorValue()" (valueChange)="chooseAvatarColor($event)" testId="avatar-color" />
+          <button type="button" wyon-button (click)="avatarFile.click()" data-testid="avatar-image-button">{{ (hasAvatarImage() ? 'sheet.avatar-image-replace' : 'sheet.avatar-image') | transloco }}</button>
           <input #avatarFile type="file" accept="image/*" hidden tabindex="-1" (change)="pickAvatarImage($event)" data-testid="avatar-file" />
-          <button type="button" class="btn ghost" [disabled]="avatarSheet().avatar === undefined" (click)="clearAvatar()" data-testid="avatar-remove">{{ 'sheet.avatar-remove' | transloco }}</button>
+          <button type="button" wyon-button variant="ghost" [disabled]="avatarSheet().avatar === undefined" (click)="clearAvatar()" data-testid="avatar-remove">{{ 'sheet.avatar-remove' | transloco }}</button>
         </div>
 
         <div class="grid2 meta">
-          <label class="field">
-            <span>{{ 'sheet.type-label' | transloco }}</span>
-            <select (change)="type.set(value($event))" data-testid="type">
-              @for (t of types; track t) {
-                <option [value]="t" [selected]="t === type()">{{ 'sheet.type.' + t | transloco }}</option>
-              }
-              @if (!knownType()) {
-                <option [value]="type()" selected>{{ type() }}</option>
-              }
-            </select>
-          </label>
-          <label class="field">
-            <span>{{ 'sheet.status' | transloco }}</span>
-            <wyon-status-select [value]="status()" (valueChange)="status.set($event ?? '')" data-testid="status" />
-          </label>
-          <div class="field">
-            <span>{{ 'sheet.tags' | transloco }}</span>
+          <div wyon-field [label]="'sheet.type-label' | transloco">
+            <wyon-select [label]="'sheet.type-label' | transloco" [options]="typeOptions()" [value]="type()" [block]="true" (picked)="type.set($event)" testId="type" />
+          </div>
+          <div wyon-field [label]="'sheet.status' | transloco">
+            <wyon-status-select [value]="status()" (valueChange)="status.set($event ?? '')" testId="status" />
+          </div>
+          <div wyon-field [label]="'sheet.tags' | transloco">
             <wyon-tags-input [tags]="tagList()" [suggestions]="allTags()" (tagsChange)="tags.set($event.join(', '))" />
           </div>
         </div>
@@ -156,38 +144,29 @@ const AVATAR_DEFAULT = 'default';
           </p>
         }
 
-        <label class="field">
-          <span>{{ 'sheet.notes' | transloco }}</span>
+        <label wyon-field [label]="'sheet.notes' | transloco">
           <textarea rows="8" [value]="body()" (input)="body.set(value($event))" data-testid="body"></textarea>
         </label>
 
         <section [attr.aria-label]="'sheet.appearances' | transloco" data-testid="appearances">
           <h2>{{ 'sheet.appearances' | transloco }}</h2>
-          <ul class="plain list">
+          <ul wyon-list variant="lines">
             @for (a of appearances(); track a.text) {
-              <li class="row">
+              <li class="row deletable">
                 <span class="grow">{{ textTitle(a.text) }}</span>
-                <label class="small">
-                  <input type="checkbox" [checked]="a.planned === true" (change)="togglePlanned(a.text)" data-testid="appearance-planned" />
-                  {{ 'sheet.appearance-planned' | transloco }}
-                </label>
-                <button type="button" class="btn ghost" (click)="removeAppearance(a.text)" data-testid="appearance-remove">{{ 'sheet.link-remove' | transloco }}</button>
+                <wyon-checkbox small [checked]="a.planned === true" (checkedChange)="togglePlanned(a.text)" testId="appearance-planned">{{ 'sheet.appearance-planned' | transloco }}</wyon-checkbox>
+                <wyon-delete-button [label]="'sheet.link-remove' | transloco" (pressed)="removeAppearance(a.text)" testId="appearance-remove" />
               </li>
             }
           </ul>
-          <select [attr.aria-label]="'sheet.appearance-add' | transloco" (change)="addAppearance($event)" data-testid="appearance-add">
-            <option value="">{{ 'sheet.appearance-add' | transloco }}</option>
-            @for (t of freeTexts(); track t.id) {
-              <option [value]="t.id">{{ t.title || t.id }}</option>
-            }
-          </select>
+          <wyon-select [label]="'sheet.appearance-add' | transloco" [options]="freeTextOptions()" value="" [placeholder]="'sheet.appearance-add' | transloco" (picked)="addAppearance($event)" testId="appearance-add" />
         </section>
 
         <wyon-links-editor [sheetId]="sheet.id" />
 
         </div>
       } @else if (missing()) {
-        <p class="muted" data-testid="sheet-missing">{{ 'sheet.missing' | transloco }}</p>
+        <p wyon-empty data-testid="sheet-missing">{{ 'sheet.missing' | transloco }}</p>
         <a routerLink="/bible">{{ 'nav.bible' | transloco }}</a>
       }
     </section>
@@ -207,21 +186,26 @@ export class SheetEditor {
   private readonly language = inject(LanguageService);
   private readonly notifier = inject(Notifier);
 
-  protected readonly types = SHEET_TYPES;
+  private readonly lang = toSignal(this.transloco.langChanges$);
+  /** The known types, plus the stored one when it is not (it stays selectable as it is). */
+  protected readonly typeOptions = computed<SelectOption[]>(() => {
+    this.lang();
+    const options = SHEET_TYPES.map((t) => ({ id: t, label: this.transloco.translate(`sheet.type.${t}`) }));
+    return this.knownType() ? options : [...options, { id: this.type(), label: this.type() }];
+  });
   protected readonly hasAvatarImage = computed(() => {
     const avatar = this.avatarSheet().avatar;
     return avatar !== undefined && 'image' in avatar;
   });
   /** The avatar is either a colour or an image: with an image there is no colour yet, so the placeholder is offered until one is chosen. */
   protected readonly avatarColorValue = computed(() => (this.hasAvatarImage() ? '' : (this.avatarColor() ?? AVATAR_DEFAULT)));
-  protected readonly avatarColorOptions = computed<ChoiceOption[]>(() => [
+  protected readonly avatarColorOptions = computed<SelectOption[]>(() => [
     ...(this.hasAvatarImage() ? [{ id: '', label: this.transloco.translate('sheet.avatar-choose-color') }] : []),
     { id: AVATAR_DEFAULT, label: this.transloco.translate('sheet.avatar-default'), swatch: 'var(--accent-soft)' },
     ...ARC_COLORS.map((c) => ({ id: c, label: this.transloco.translate(`sheet.avatar-color.${c.slice(1)}`), swatch: c })),
   ]);
   protected readonly original = signal<Sheet | null>(null);
   protected readonly missing = signal(false);
-  protected readonly confirmDelete = signal(false);
   protected readonly saving = signal(false);
   private timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -251,9 +235,9 @@ export class SheetEditor {
     return avatar && 'color' in avatar ? avatar.color : null;
   });
   protected readonly extraFields = computed(() => Object.keys(this.original()?.extra ?? {}));
-  protected readonly freeTexts = computed(() => {
+  protected readonly freeTextOptions = computed<SelectOption[]>(() => {
     const used = new Set(this.appearances().map((a) => a.text));
-    return this.store.texts().filter((t) => !used.has(t.id));
+    return this.store.texts().filter((t) => !used.has(t.id)).map((t) => ({ id: t.id, label: t.title || t.id }));
   });
 
   /** Problems of the consistency check that concern this sheet. */
@@ -394,11 +378,9 @@ export class SheetEditor {
     await this.store.setAvatar(this.id(), { image });
   }
 
-  protected addAppearance(event: Event): void {
-    const select = event.target as HTMLSelectElement;
-    if (select.value !== '') {
-      this.appearances.update((list) => [...list, { text: select.value, planned: true }]);
-      select.value = '';
+  protected addAppearance(text: string): void {
+    if (text !== '') {
+      this.appearances.update((list) => [...list, { text, planned: true }]);
     }
   }
 
@@ -431,24 +413,6 @@ export class SheetEditor {
     }
   }
 
-  /** Opens the confirmation popover under the delete icon (top layer, so the header never clips it). */
-  protected openDeletePopover(popover: HTMLElement, anchor: HTMLElement): void {
-    const rect = anchor.getBoundingClientRect();
-    popover.style.top = `${rect.bottom + 6}px`;
-    popover.style.right = `${Math.max(8, window.innerWidth - rect.right)}px`;
-    this.confirmDelete.set(true);
-    if (typeof popover.showPopover === 'function' && !popover.matches(':popover-open')) {
-      popover.showPopover();
-    }
-  }
-
-  protected closeDeletePopover(popover: HTMLElement): void {
-    this.confirmDelete.set(false);
-    if (typeof popover.hidePopover === 'function' && popover.matches(':popover-open')) {
-      popover.hidePopover();
-    }
-  }
-
   protected async remove(): Promise<void> {
     if (await this.store.remove(this.id())) {
       await this.project.recheck();
@@ -459,7 +423,6 @@ export class SheetEditor {
   private async load(id: string): Promise<void> {
     this.original.set(null);
     this.missing.set(false);
-    this.confirmDelete.set(false);
     if (!this.store.loaded()) {
       await this.store.load();
     }

@@ -31,6 +31,7 @@ describe('ProjectHome', () => {
     state.report.set({ ...state.report()!, texts: 1 });
     await fixture.whenStable();
     expect(items()[1]).toBe('1 text');
+    expect(el.querySelectorAll('[data-testid="stats"] li[wyon-card][data-variant="plain"]')).toHaveLength(2);
   });
 
   it('shows the project settings block and the title follows a rename', async () => {

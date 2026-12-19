@@ -1,4 +1,5 @@
-import { Component, ElementRef, afterNextRender, effect, inject, input, signal, untracked, viewChild, type OnDestroy } from '@angular/core';
+import { Component, ElementRef, afterNextRender, computed, effect, inject, input, signal, untracked, viewChild, type OnDestroy } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { SHEET_TYPES, type SheetType, type TextSummary, type TypographyProfile } from '@wyon/core';
@@ -10,13 +11,26 @@ import { ProjectState } from '../core/project/project-state';
 import { UiPrefs } from '../core/settings/ui-prefs';
 import { debounced } from '../core/util/debounce';
 import { Notifier } from '../core/util/notifier';
-import { fold } from '../shell/palette/command-palette';
+import { Select, type SelectOption } from '../shared/ui/select';
+import { TypeSelect } from '../shared/ui/type-select';
+import { Autocomplete } from '../shared/ui/autocomplete';
+import { fold } from '../shared/ui/match-segments';
 import { SheetPanelService } from '../shell/panel/sheet-panel.service';
 import { EditorController, type MarginItem } from './editor-controller';
-import { EDITOR_FONTS, EDITOR_THEMES, EDITOR_WIDTHS, EditorPrefs, LINE_RANGE, SIZE_RANGE, type EditorFontId, type EditorTheme, type EditorWidth } from './editor-prefs';
+import { EDITOR_FONTS, EDITOR_THEMES, EDITOR_WIDTHS, EditorPrefs, LINE_RANGE, SIZE_RANGE, type EditorTheme } from './editor-prefs';
 import { sheetIdOfHref } from './format/editor-factory';
 import type { NoteKind } from './format/note-syntax';
 import { WritingService } from './writing.service';
+import { Button } from '../shared/ui/button';
+import { Tabs, type TabItem } from '../shared/ui/tabs';
+import { Field } from '../shared/ui/field';
+import { Checkbox } from '../shared/ui/checkbox';
+import { ContextMenu } from '../shared/ui/context-menu';
+import { Dialog } from '../shared/ui/dialog';
+import { Card } from '../shared/ui/card';
+import { List } from '../shared/ui/list';
+import { PageHeader } from '../shared/ui/page-header';
+import { Empty } from '../shared/ui/empty';
 
 const SAVE_DELAY_MS = 800;
 const CARD_GAP = 76;
@@ -28,8 +42,8 @@ const CARD_GAP = 76;
  */
 @Component({
   selector: 'wyon-writing',
-  imports: [TiptapEditorDirective, TranslocoPipe],
-  host: { '(window:resize)': 'layoutMargin()', '(window:click)': 'menu.set(null)' },
+  imports: [Empty, PageHeader, List, Card, Autocomplete, ContextMenu, Dialog, Button, Tabs, TiptapEditorDirective, TranslocoPipe, Select, TypeSelect, Field, Checkbox],
+  host: { '(window:resize)': 'layoutMargin()' },
   template: `
     <section
       class="writing"
@@ -41,28 +55,17 @@ const CARD_GAP = 76;
       [style.--editor-line]="prefs.prefs().lineHeight"
       data-testid="writing"
     >
-      <div class="tabs" role="tablist" [attr.aria-label]="'writing.tabs' | transloco" data-testid="tabs">
-        @for (tab of writing.tabs(); track tab.id) {
-          <span class="tab" [class.active]="tab.id === writing.activeId()">
-            <button
-              type="button"
-              role="tab"
-              class="btn ghost tab-label"
-              [attr.aria-selected]="tab.id === writing.activeId()"
-              (click)="writing.activate(tab.id)"
-              data-testid="tab"
-            >{{ tab.title || ('writing.untitled' | transloco) }}</button>
-            <button
-              type="button"
-              class="btn ghost tab-close"
-              [attr.aria-label]="'writing.tab-close' | transloco: { title: tab.title || ('writing.untitled' | transloco) }"
-              (click)="writing.close(tab.id)"
-              data-testid="tab-close"
-            >&times;</button>
-          </span>
-        }
-        <button type="button" class="btn ghost" (click)="writing.newText()" data-testid="new-text">+ {{ 'writing.new-text' | transloco }}</button>
-      </div>
+      <wyon-tabs
+        variant="document"
+        [label]="'writing.tabs' | transloco"
+        [items]="tabItems()"
+        [active]="writing.activeId()"
+        (picked)="writing.activate($event)"
+        (closed)="writing.close($event)"
+        data-testid="tabs"
+      >
+        <button type="button" wyon-button variant="ghost" (click)="writing.newText()" data-testid="new-text">+ {{ 'writing.new-text' | transloco }}</button>
+      </wyon-tabs>
 
       @if (writing.activeId(); as activeId) {
         <div class="writing-bar row wrap">
@@ -79,48 +82,33 @@ const CARD_GAP = 76;
           />
           <span class="muted" role="status" data-testid="word-count">{{ 'writing.words' | transloco: { count: controller.words() } }}</span>
           <span class="muted small" role="status" data-testid="save-state">{{ 'writing.save.' + writing.saveState() | transloco }}</span>
-          <button type="button" class="btn ghost" [attr.aria-pressed]="prefs.prefs().assistOpen" (click)="prefs.set({ assistOpen: !prefs.prefs().assistOpen })" data-testid="assist-toggle">
+          <button type="button" wyon-button variant="ghost" [attr.aria-pressed]="prefs.prefs().assistOpen" (click)="prefs.set({ assistOpen: !prefs.prefs().assistOpen })" data-testid="assist-toggle">
             {{ 'writing.assist.title' | transloco }}
           </button>
-          <button type="button" class="btn ghost" [attr.aria-pressed]="appearanceOpen()" (click)="appearanceOpen.set(!appearanceOpen())" data-testid="appearance-toggle">
+          <button type="button" wyon-button variant="ghost" [attr.aria-pressed]="appearanceOpen()" (click)="appearanceOpen.set(!appearanceOpen())" data-testid="appearance-toggle">
             {{ 'writing.appearance.title' | transloco }}
           </button>
         </div>
       }
 
       @if (appearanceOpen()) {
-        <div class="box appearance row wrap" role="group" [attr.aria-label]="'writing.appearance.title' | transloco" data-testid="appearance">
-          <label>{{ 'writing.appearance.theme' | transloco }}
-            <select [value]="prefs.prefs().theme" (change)="prefs.set({ theme: pick($event, 'theme') })" data-testid="pref-theme">
-              @for (t of themes; track t) {
-                <option [value]="t" [selected]="t === prefs.prefs().theme">{{ 'writing.theme.' + t | transloco }}</option>
-              }
-            </select>
-          </label>
-          <label>{{ 'writing.appearance.font' | transloco }}
-            <select [value]="prefs.prefs().font" (change)="prefs.set({ font: pick($event, 'font') })" data-testid="pref-font">
-              @for (f of fonts; track f.id) {
-                <option [value]="f.id" [selected]="f.id === prefs.prefs().font">{{ f.name }}</option>
-              }
-            </select>
-          </label>
+        <div wyon-card class="appearance row wrap" role="group" [attr.aria-label]="'writing.appearance.title' | transloco" data-testid="appearance">
+          <div wyon-field inline [label]="'writing.appearance.theme' | transloco">
+            <wyon-select [label]="'writing.appearance.theme' | transloco" [options]="themeOptions()" [value]="prefs.prefs().theme" (picked)="prefs.set({ theme: $any($event) })" testId="pref-theme" />
+          </div>
+          <div wyon-field inline [label]="'writing.appearance.font' | transloco">
+            <wyon-select [label]="'writing.appearance.font' | transloco" [options]="fontOptions" [value]="prefs.prefs().font" (picked)="prefs.set({ font: $any($event) })" testId="pref-font" />
+          </div>
           <label>{{ 'writing.appearance.size' | transloco }}
             <input type="range" [min]="size.min" [max]="size.max" [step]="size.step" [value]="prefs.prefs().size" (input)="prefs.set({ size: num($event) })" data-testid="pref-size" />
           </label>
           <label>{{ 'writing.appearance.line' | transloco }}
             <input type="range" [min]="line.min" [max]="line.max" [step]="line.step" [value]="prefs.prefs().lineHeight" (input)="prefs.set({ lineHeight: num($event) })" data-testid="pref-line" />
           </label>
-          <label>{{ 'writing.appearance.width' | transloco }}
-            <select [value]="prefs.prefs().width" (change)="prefs.set({ width: pick($event, 'width') })" data-testid="pref-width">
-              @for (w of widths; track w) {
-                <option [value]="w" [selected]="w === prefs.prefs().width">{{ 'writing.width.' + w | transloco }}</option>
-              }
-            </select>
-          </label>
-          <label class="row">
-            <input type="checkbox" [checked]="prefs.prefs().justify" (change)="prefs.set({ justify: checked($event) })" data-testid="pref-justify" />
-            {{ 'writing.appearance.justify' | transloco }}
-          </label>
+          <div wyon-field inline [label]="'writing.appearance.width' | transloco">
+            <wyon-select [label]="'writing.appearance.width' | transloco" [options]="widthOptions()" [value]="prefs.prefs().width" (picked)="prefs.set({ width: $any($event) })" testId="pref-width" />
+          </div>
+          <wyon-checkbox row [checked]="prefs.prefs().justify" (checkedChange)="prefs.set({ justify: $event })" testId="pref-justify">{{ 'writing.appearance.justify' | transloco }}</wyon-checkbox>
         </div>
       }
 
@@ -147,22 +135,19 @@ const CARD_GAP = 76;
                   data-testid="margin-item"
                 >
                   <div class="row">
-                    <button type="button" class="btn link" (click)="controller.reveal(item)" [attr.aria-label]="'writing.note.go' | transloco" data-testid="margin-go">
+                    <button type="button" wyon-button variant="link" (click)="controller.reveal(item)" [attr.aria-label]="'writing.note.go' | transloco" data-testid="margin-go">
                       <span class="note-icon" aria-hidden="true"></span> {{ 'writing.note.' + item.kind | transloco }} {{ item.n }}
                     </button>
                     <span class="grow"></span>
                     @if (item.kind !== 'footnote' && item.kind !== 'comment') {
-                      <label class="row small">
-                        <input type="checkbox" [checked]="item.done" (change)="controller.toggleNoteDone(item.id)" data-testid="margin-done" />
-                        {{ 'writing.note.done' | transloco }}
-                      </label>
+                      <wyon-checkbox row small [checked]="item.done" (checkedChange)="controller.toggleNoteDone(item.id)" testId="margin-done">{{ 'writing.note.done' | transloco }}</wyon-checkbox>
                     }
                     @if (item.kind === 'footnote' || item.kind === 'author') {
-                      <button type="button" class="btn ghost small" (click)="convert(item)" data-testid="margin-convert">
+                      <button type="button" wyon-button variant="ghost" class="small" (click)="convert(item)" data-testid="margin-convert">
                         {{ (item.kind === 'footnote' ? 'writing.note.to-author' : 'writing.note.to-footnote') | transloco }}
                       </button>
                     }
-                    <button type="button" class="btn ghost small" (click)="removeItem(item)" [attr.aria-label]="'writing.note.remove' | transloco" data-testid="margin-remove">&times;</button>
+                    <button type="button" wyon-button variant="ghost" class="small" (click)="removeItem(item)" [attr.aria-label]="'writing.note.remove' | transloco" data-testid="margin-remove">&times;</button>
                   </div>
                   <input
                     type="text"
@@ -185,21 +170,21 @@ const CARD_GAP = 76;
           <aside class="assist" [attr.aria-label]="'writing.assist.title' | transloco" data-testid="assist">
             <h2>{{ 'writing.assist.title' | transloco }}</h2>
             <div class="column">
-              <label class="row"><input type="checkbox" [checked]="prefs.prefs().repetitions" (change)="prefs.set({ repetitions: checked($event) })" data-testid="assist-repetitions" /> {{ 'writing.assist.repetitions' | transloco }}</label>
-              <label class="row"><input type="checkbox" [checked]="prefs.prefs().weakWords" (change)="prefs.set({ weakWords: checked($event) })" data-testid="assist-weak" /> {{ 'writing.assist.weak' | transloco }}</label>
-              <label class="row"><input type="checkbox" [checked]="prefs.prefs().tips" (change)="prefs.set({ tips: checked($event) })" data-testid="assist-tips" /> {{ 'writing.assist.tips' | transloco }}</label>
+              <wyon-checkbox row [checked]="prefs.prefs().repetitions" (checkedChange)="prefs.set({ repetitions: $event })" testId="assist-repetitions">{{ 'writing.assist.repetitions' | transloco }}</wyon-checkbox>
+              <wyon-checkbox row [checked]="prefs.prefs().weakWords" (checkedChange)="prefs.set({ weakWords: $event })" testId="assist-weak">{{ 'writing.assist.weak' | transloco }}</wyon-checkbox>
+              <wyon-checkbox row [checked]="prefs.prefs().tips" (checkedChange)="prefs.set({ tips: $event })" testId="assist-tips">{{ 'writing.assist.tips' | transloco }}</wyon-checkbox>
             </div>
             @if (prefs.prefs().repetitions) {
               <h3>{{ 'writing.assist.repetitions' | transloco }}</h3>
-              <ul class="plain" data-testid="repetitions">
+              <ul wyon-list data-testid="repetitions">
                 @for (rep of repetitions(); track rep.key) {
                   <li>
-                    <button type="button" class="btn link" (click)="goToRepetition(rep.key)" data-testid="repetition">
+                    <button type="button" wyon-button variant="link" (click)="goToRepetition(rep.key)" data-testid="repetition">
                       {{ rep.key }} <span class="muted small">{{ 'writing.assist.times' | transloco: { count: rep.occurrences.length } }}</span>
                     </button>
                   </li>
                 } @empty {
-                  <li class="muted small" data-testid="repetitions-empty">{{ 'writing.assist.none' | transloco }}</li>
+                  <li wyon-empty class="small" data-testid="repetitions-empty">{{ 'writing.assist.none' | transloco }}</li>
                 }
               </ul>
             }
@@ -209,15 +194,15 @@ const CARD_GAP = 76;
             }
             @if (prefs.prefs().tips) {
               <h3>{{ 'writing.assist.tips' | transloco }}</h3>
-              <ul class="plain" data-testid="tips">
+              <ul wyon-list data-testid="tips">
                 @for (tip of tips(); track tip.id) {
-                  <li class="box tip" data-testid="tip">
+                  <li wyon-card class="tip" data-testid="tip">
                     <strong>{{ 'tip.' + tip.id + '.title' | transloco }}</strong>
                     <p class="small">{{ 'tip.' + tip.id + '.body' | transloco }}</p>
-                    <button type="button" class="btn ghost small" (click)="dismissTip(tip.id)" data-testid="tip-dismiss">{{ 'writing.assist.dismiss' | transloco }}</button>
+                    <button type="button" wyon-button variant="ghost" class="small" (click)="dismissTip(tip.id)" data-testid="tip-dismiss">{{ 'writing.assist.dismiss' | transloco }}</button>
                   </li>
                 } @empty {
-                  <li class="muted small" data-testid="tips-empty">{{ 'writing.assist.no-tip' | transloco }}</li>
+                  <li wyon-empty class="small" data-testid="tips-empty">{{ 'writing.assist.no-tip' | transloco }}</li>
                 }
               </ul>
             }
@@ -227,14 +212,14 @@ const CARD_GAP = 76;
 
       @if (!writing.activeId()) {
         <div class="page" data-testid="writing-empty">
-          <h1>{{ 'nav.writing' | transloco }}</h1>
-          <p class="muted">{{ 'writing.empty' | transloco }}</p>
-          <button type="button" class="btn primary" (click)="writing.newText()" data-testid="empty-new">{{ 'writing.new-text' | transloco }}</button>
+          <wyon-page-header [heading]="'nav.writing' | transloco" />
+          <p wyon-empty>{{ 'writing.empty' | transloco }}</p>
+          <button type="button" wyon-button variant="primary" (click)="writing.newText()" data-testid="empty-new">{{ 'writing.new-text' | transloco }}</button>
           <h2>{{ 'writing.choose' | transloco }}</h2>
-          <ul class="plain list" data-testid="text-choices">
+          <ul wyon-list variant="lines" data-testid="text-choices">
             @for (text of texts(); track text.id) {
               <li>
-                <button type="button" class="btn link" (click)="writing.open(text.id, text.title)" data-testid="text-choice">{{ text.title || ('writing.untitled' | transloco) }}</button>
+                <button type="button" wyon-button variant="link" (click)="writing.open(text.id, text.title)" data-testid="text-choice">{{ text.title || ('writing.untitled' | transloco) }}</button>
               </li>
             }
           </ul>
@@ -242,66 +227,53 @@ const CARD_GAP = 76;
       }
 
       @if (menu(); as m) {
-        <div class="context-menu box" role="menu" [style.left.px]="m.x" [style.top.px]="m.y" data-testid="context-menu">
+        <wyon-context-menu [x]="m.x" [y]="m.y" testId="context-menu" (closed)="menu.set(null)">
           @for (entry of menuEntries; track entry.id) {
-            <button type="button" role="menuitem" class="btn ghost left block" (click)="runCommand(entry.id)" data-testid="menu-entry">{{ entry.labelKey | transloco }}</button>
+            <button type="button" role="menuitem" wyon-button variant="ghost" left block (click)="runCommand(entry.id)" data-testid="menu-entry">{{ entry.labelKey | transloco }}</button>
           }
-        </div>
+        </wyon-context-menu>
       }
 
       @if (writing.dialog() === 'link') {
-        <div class="overlay" (click)="closeDialog()" data-testid="link-overlay">
-          <div class="dialog" role="dialog" aria-modal="true" [attr.aria-label]="'writing.link.title' | transloco" (click)="$event.stopPropagation()">
+        <wyon-dialog [label]="'writing.link.title' | transloco" testId="link-overlay" (closed)="closeDialog()">
             <h2>{{ 'writing.link.title' | transloco }}</h2>
-            <input
-              #linkSearch
-              type="text"
-              role="combobox"
-              aria-expanded="true"
-              [attr.aria-label]="'writing.link.search' | transloco"
-              [placeholder]="'writing.link.search' | transloco"
-              [value]="linkQuery()"
-              (input)="linkQuery.set(text($event)); linkActive.set(0)"
-              (keydown)="onLinkKey($event)"
-              data-testid="link-search"
-            />
-            <ul class="palette-results" role="listbox">
-              @for (sheet of linkResults(); track sheet.id; let i = $index) {
-                <li role="option" [class.active]="i === linkActive()" [attr.aria-selected]="i === linkActive()" (click)="chooseSheet(sheet.id)" data-testid="link-result">
-                  <span class="grow">{{ sheet.title || ('sheet.untitled' | transloco) }}</span>
-                  <span class="muted small">{{ 'sheet.type.' + sheet.type | transloco }}</span>
-                </li>
-              } @empty {
-                <li class="muted" data-testid="link-empty">{{ 'writing.link.none' | transloco }}</li>
-              }
-            </ul>
+            <wyon-autocomplete
+              [items]="linkResults()"
+              [label]="'writing.link.search' | transloco"
+              [(query)]="linkQuery"
+              (chosen)="chooseSheet($event.id)"
+              [emptyText]="'writing.link.none' | transloco"
+              testId="link-search"
+              optionTestId="link-result"
+              emptyTestId="link-empty"
+            >
+              <ng-template let-sheet>
+                <span class="grow">{{ sheet.title || ('sheet.untitled' | transloco) }}</span>
+                <span class="muted small">{{ 'sheet.type.' + sheet.type | transloco }}</span>
+              </ng-template>
+            </wyon-autocomplete>
             <div class="row">
-              <button type="button" class="btn" (click)="openCreate()" data-testid="link-create">{{ 'writing.sheet.create-title' | transloco }}</button>
+              <button type="button" wyon-button (click)="openCreate()" data-testid="link-create">{{ 'writing.sheet.create-title' | transloco }}</button>
               <span class="grow"></span>
-              <button type="button" class="btn ghost" (click)="closeDialog()">{{ 'common.cancel' | transloco }}</button>
+              <button type="button" wyon-button variant="ghost" (click)="closeDialog()">{{ 'common.cancel' | transloco }}</button>
             </div>
-          </div>
-        </div>
+        </wyon-dialog>
       }
 
       @if (writing.dialog() === 'create-sheet') {
-        <div class="overlay" (click)="closeDialog()" data-testid="create-overlay">
-          <form class="dialog" role="dialog" aria-modal="true" [attr.aria-label]="'writing.sheet.create-title' | transloco" (click)="$event.stopPropagation()" (submit)="createSheet($event)">
+        <wyon-dialog [label]="'writing.sheet.create-title' | transloco" testId="create-overlay" (closed)="closeDialog()">
+          <form (submit)="createSheet($event)">
             <h2>{{ 'writing.sheet.create-title' | transloco }}</h2>
             <div class="row wrap">
-              <select #typeSelect [attr.aria-label]="'sheet.type-label' | transloco" [value]="newType()" (change)="newType.set(pick($event, 'type'))" data-testid="new-sheet-type">
-                @for (type of sheetTypes; track type) {
-                  <option [value]="type" [selected]="type === newType()">{{ 'sheet.type.' + type | transloco }}</option>
-                }
-              </select>
+              <wyon-type-select data-autofocus [types]="sheetTypes" [label]="'sheet.type-label' | transloco" [(value)]="newType" testId="new-sheet-type" />
               <input type="text" class="grow" [attr.aria-label]="'sheet.title' | transloco" [value]="newTitle()" (input)="newTitle.set(text($event))" data-testid="new-sheet-title" />
             </div>
             <div class="row">
-              <button type="submit" class="btn primary" data-testid="new-sheet-submit">{{ 'sheet.create' | transloco }}</button>
-              <button type="button" class="btn ghost" (click)="closeDialog()">{{ 'common.cancel' | transloco }}</button>
+              <button type="submit" wyon-button variant="primary" data-testid="new-sheet-submit">{{ 'sheet.create' | transloco }}</button>
+              <button type="button" wyon-button variant="ghost" (click)="closeDialog()">{{ 'common.cancel' | transloco }}</button>
             </div>
           </form>
-        </div>
+        </wyon-dialog>
       }
     </section>
   `,
@@ -322,9 +294,23 @@ export class Writing implements OnDestroy {
   private readonly registry = inject(CommandRegistry);
   private readonly transloco = inject(TranslocoService);
 
-  protected readonly themes = EDITOR_THEMES;
-  protected readonly fonts = EDITOR_FONTS;
-  protected readonly widths = EDITOR_WIDTHS;
+  private readonly lang = toSignal(this.transloco.langChanges$);
+  protected readonly tabItems = computed<TabItem[]>(() => {
+    this.lang();
+    return this.writing.tabs().map((tab) => {
+      const title = tab.title || this.transloco.translate('writing.untitled');
+      return { id: tab.id, label: title, testId: 'tab', closeLabel: this.transloco.translate('writing.tab-close', { title }) };
+    });
+  });
+  protected readonly themeOptions = computed<SelectOption[]>(() => {
+    this.lang();
+    return EDITOR_THEMES.map((t) => ({ id: t, label: this.transloco.translate(`writing.theme.${t}`) }));
+  });
+  protected readonly fontOptions: readonly SelectOption[] = EDITOR_FONTS.map((f) => ({ id: f.id, label: f.name }));
+  protected readonly widthOptions = computed<SelectOption[]>(() => {
+    this.lang();
+    return EDITOR_WIDTHS.map((w) => ({ id: w, label: this.transloco.translate(`writing.width.${w}`) }));
+  });
   protected readonly size = SIZE_RANGE;
   protected readonly line = LINE_RANGE;
   protected readonly sheetTypes = SHEET_TYPES;
@@ -345,7 +331,6 @@ export class Writing implements OnDestroy {
   protected readonly tops = signal<ReadonlyMap<string, number>>(new Map());
   protected readonly dismissedTips = signal<ReadonlySet<string>>(new Set());
   protected readonly linkQuery = signal('');
-  protected readonly linkActive = signal(0);
   protected readonly newType = signal<SheetType>('character');
   protected readonly newTitle = signal('');
 
@@ -357,8 +342,6 @@ export class Writing implements OnDestroy {
   });
 
   private readonly pageSheet = viewChild<ElementRef<HTMLElement>>('pageSheet');
-  private readonly linkSearch = viewChild<ElementRef<HTMLInputElement>>('linkSearch');
-  private readonly typeSelect = viewChild<ElementRef<HTMLSelectElement>>('typeSelect');
 
   private current: string | null = null;
   private dirty = false;
@@ -446,8 +429,6 @@ export class Writing implements OnDestroy {
       const dialog = this.writing.dialog();
       untracked(() => {
         if (dialog === 'create-sheet') this.newTitle.set(this.writing.dialogText());
-        // The window is drawn after this effect: wait for it before focusing its field.
-        setTimeout(() => (dialog === 'link' ? this.linkSearch() : dialog === 'create-sheet' ? this.typeSelect() : undefined)?.nativeElement.focus());
       });
     });
     effect(() => {
@@ -677,24 +658,6 @@ export class Writing implements OnDestroy {
       .slice(0, 12);
   }
 
-  protected onLinkKey(event: KeyboardEvent): void {
-    const count = this.linkResults().length;
-    if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      this.linkActive.update((i) => (count === 0 ? 0 : (i + 1) % count));
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      this.linkActive.update((i) => (count === 0 ? 0 : (i - 1 + count) % count));
-    } else if (event.key === 'Enter') {
-      event.preventDefault();
-      const hit = this.linkResults()[this.linkActive()];
-      if (hit) this.chooseSheet(hit.id);
-    } else if (event.key === 'Escape') {
-      event.preventDefault();
-      this.closeDialog();
-    }
-  }
-
   protected chooseSheet(sheetId: string): void {
     const label = this.bible.byId().get(sheetId)?.title;
     this.controller.linkSheet(sheetId, label);
@@ -721,7 +684,6 @@ export class Writing implements OnDestroy {
   protected closeDialog(): void {
     this.writing.dialog.set(null);
     this.linkQuery.set('');
-    this.linkActive.set(0);
     this.controller.focus();
   }
 
@@ -733,16 +695,5 @@ export class Writing implements OnDestroy {
 
   protected num(event: Event): number {
     return Number((event.target as HTMLInputElement).value);
-  }
-
-  protected checked(event: Event): boolean {
-    return (event.target as HTMLInputElement).checked;
-  }
-
-  protected pick<K extends 'theme' | 'font' | 'width' | 'type'>(
-    event: Event,
-    _key: K,
-  ): K extends 'theme' ? EditorTheme : K extends 'font' ? EditorFontId : K extends 'width' ? EditorWidth : SheetType {
-    return (event.target as HTMLSelectElement).value as never;
   }
 }

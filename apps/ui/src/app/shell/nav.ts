@@ -9,6 +9,9 @@ import { NAV_ICONS } from './nav-icons';
 import { SPACES, type SpaceDefinition } from '../spaces';
 import { CaptureService } from './capture/capture.service';
 import { PaletteService } from './palette/palette.service';
+import { Button } from '../shared/ui/button';
+import { List } from '../shared/ui/list';
+import { Icon } from '../shared/ui/icon';
 
 interface NavItem {
   readonly space: SpaceDefinition;
@@ -18,7 +21,7 @@ interface NavItem {
 /** Left bar of the spaces (screens.md): a space, then always-visible capture and palette buttons. */
 @Component({
   selector: 'wyon-nav',
-  imports: [RouterLink, RouterLinkActive, TranslocoPipe, NgTemplateOutlet],
+  imports: [Icon, List, Button, RouterLink, RouterLinkActive, TranslocoPipe, NgTemplateOutlet],
   template: `
     <nav class="nav" [class.collapsed]="prefs.prefs().navCollapsed" [attr.aria-label]="'nav.label' | transloco" data-testid="nav">
       <div class="nav-head">
@@ -27,7 +30,7 @@ interface NavItem {
           <div class="nav-project" [title]="opened.meta.title" data-testid="nav-project">{{ opened.meta.title }}</div>
         }
       </div>
-      <ul class="plain">
+      <ul wyon-list>
         @for (item of top(); track item.space.id) {
           <ng-container *ngTemplateOutlet="link; context: { $implicit: item }" />
         }
@@ -35,7 +38,7 @@ interface NavItem {
       @for (section of sections(); track section.group) {
         <div class="nav-section">
           <div class="nav-label" [attr.data-testid]="'nav-group-' + section.group">{{ 'nav.group.' + section.group | transloco }}</div>
-          <ul class="plain">
+          <ul wyon-list>
             @for (item of section.items; track item.space.id) {
               <ng-container *ngTemplateOutlet="link; context: { $implicit: item }" />
             }
@@ -43,14 +46,14 @@ interface NavItem {
         </div>
       }
       <div class="nav-actions">
-        <button type="button" class="btn" [disabled]="!project.isOpen()" (click)="capture.open()" data-testid="capture-button">
+        <button type="button" wyon-button [disabled]="!project.isOpen()" (click)="capture.open()" data-testid="capture-button">
           {{ 'cmd.capture.open' | transloco }} <kbd>{{ shortcut('capture.open') }}</kbd>
         </button>
-        <button type="button" class="btn" (click)="palette.open()" data-testid="palette-button">
+        <button type="button" wyon-button (click)="palette.open()" data-testid="palette-button">
           {{ 'cmd.palette.open' | transloco }} <kbd>{{ shortcut('palette.open') }}</kbd>
         </button>
       </div>
-      <ul class="plain nav-footer">
+      <ul wyon-list class="nav-footer">
         @for (item of footer(); track item.space.id) {
           <ng-container *ngTemplateOutlet="link; context: { $implicit: item }" />
         }
@@ -59,7 +62,7 @@ interface NavItem {
     <ng-template #link let-item>
       <li>
         <a [routerLink]="'/' + item.space.path" routerLinkActive="active" [attr.data-testid]="'nav-' + item.space.id">
-          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icon(item.space.id)" /></svg>
+          <svg wyon-icon class="nav-icon" [d]="icon(item.space.id)"></svg>
           <span class="grow">{{ item.space.labelKey | transloco }}</span>
           @if (item.badge && item.badge() > 0) {
             <span class="badge" [class.warn]="item.space.id === 'consistency'" [attr.data-testid]="'badge-' + item.space.id">{{ item.badge() }}</span>

@@ -257,6 +257,7 @@
   "progress.gauge-reached": "{done} / {target} words",
   "progress.goal-daily": "Daily goal",
   "progress.goal-invalid": "A goal is a whole number of words above zero.",
+  "progress.date-invalid": "The project date needs a day, a month and a year.",
   "progress.goal-project": "Project goal",
   "progress.goal-project-date": "Project due date (optional)",
   "progress.goal-session": "Session goal",
