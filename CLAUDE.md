@@ -37,6 +37,12 @@
 | `wyon-chip` | Attribute on a `<span>` or `<li>`: every pill label. `tone` (`neutral`, `danger`, `accent` for tags), `hash`; `removable` with `removeLabel`, `removeTestId`, `removeLook` (`link`, `ghost`), `glyph`, `removed`. On a `<button>` with `removable` and `kind` it is an active filter chip. |
 | `wyon-status-chip` | Attribute for a progress status chip: `color` is the status colour id. |
 
+### Tab catalogue
+
+| Component | Use |
+|-----------|-----|
+| `wyon-tabs` | Every tab list: `items` (`id`, `label`, `testId`, `closeLabel`), `active`, `label`, `variant` (`document` bar of open texts, `views` buttons), `picked`, `closed`. Arrows, Home and End move and select. |
+
 ### Button catalogue
 
 | Component | Use |

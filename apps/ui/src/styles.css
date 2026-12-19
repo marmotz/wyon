@@ -203,10 +203,6 @@ f-flow .map-card .map-card-body.f-connector { position: static; width: auto; hei
 :root[data-theme='dark'] .writing { --ed-author: #ffb36b; --ed-review: #c9a6ff; }
 .writing[data-editor-theme='sepia'] { --ed-bg: #f4ecd8; --ed-text: #3b2f20; --ed-muted: #6f6048; --ed-border: #d8c9a6; --ed-link: #7a3b0c; --ed-mark: #f3dc8a; --ed-comment: #efc99a; --ed-footnote: #7a3b0c; --ed-author: #a8570f; --ed-review: #6a3aa8; }
 .writing[data-editor-theme='dusk'] { --ed-bg: #2a2622; --ed-text: #e6dfd2; --ed-muted: #a09684; --ed-border: #403a32; --ed-link: #e8b43c; --ed-mark: #5b4f1d; --ed-comment: #5a3d1f; --ed-footnote: #e8b43c; --ed-author: #ffb36b; --ed-review: #c9a6ff; }
-.writing .tabs { display: flex; gap: 0.25rem; padding: 0.35rem 0.75rem 0; border-bottom: 1px solid var(--ed-border); background: var(--surface); overflow-x: auto; }
-.writing .tab { display: inline-flex; align-items: center; border: 1px solid transparent; border-bottom: none; border-radius: var(--radius) 6px 0 0; }
-.writing .tab.active { background: var(--ed-bg); border-color: var(--ed-border); font-weight: 700; }
-.writing .tab-label { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .writing .writing-bar { padding: 0.4rem 1rem; border-bottom: 1px solid var(--ed-border); }
 .writing .text-title { font-size: 1.15rem; font-weight: 700; border: none; background: transparent; color: inherit; min-width: 8rem; }
 .writing .appearance { margin: 0.5rem 1rem; }

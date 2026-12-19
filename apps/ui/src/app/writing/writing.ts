@@ -22,6 +22,7 @@ import { sheetIdOfHref } from './format/editor-factory';
 import type { NoteKind } from './format/note-syntax';
 import { WritingService } from './writing.service';
 import { Button } from '../shared/ui/button';
+import { Tabs, type TabItem } from '../shared/ui/tabs';
 import { Field } from '../shared/ui/field';
 import { Checkbox } from '../shared/ui/checkbox';
 import { ContextMenu } from '../shared/ui/context-menu';
@@ -37,7 +38,7 @@ const CARD_GAP = 76;
  */
 @Component({
   selector: 'wyon-writing',
-  imports: [Autocomplete, ContextMenu, Dialog, Button, TiptapEditorDirective, TranslocoPipe, Select, TypeSelect, Field, Checkbox],
+  imports: [Autocomplete, ContextMenu, Dialog, Button, Tabs, TiptapEditorDirective, TranslocoPipe, Select, TypeSelect, Field, Checkbox],
   host: { '(window:resize)': 'layoutMargin()' },
   template: `
     <section
@@ -50,28 +51,17 @@ const CARD_GAP = 76;
       [style.--editor-line]="prefs.prefs().lineHeight"
       data-testid="writing"
     >
-      <div class="tabs" role="tablist" [attr.aria-label]="'writing.tabs' | transloco" data-testid="tabs">
-        @for (tab of writing.tabs(); track tab.id) {
-          <span class="tab" [class.active]="tab.id === writing.activeId()">
-            <button
-              type="button"
-              role="tab"
-              wyon-button variant="ghost" class="tab-label"
-              [attr.aria-selected]="tab.id === writing.activeId()"
-              (click)="writing.activate(tab.id)"
-              data-testid="tab"
-            >{{ tab.title || ('writing.untitled' | transloco) }}</button>
-            <button
-              type="button"
-              wyon-button variant="ghost" class="tab-close"
-              [attr.aria-label]="'writing.tab-close' | transloco: { title: tab.title || ('writing.untitled' | transloco) }"
-              (click)="writing.close(tab.id)"
-              data-testid="tab-close"
-            >&times;</button>
-          </span>
-        }
+      <wyon-tabs
+        variant="document"
+        [label]="'writing.tabs' | transloco"
+        [items]="tabItems()"
+        [active]="writing.activeId()"
+        (picked)="writing.activate($event)"
+        (closed)="writing.close($event)"
+        data-testid="tabs"
+      >
         <button type="button" wyon-button variant="ghost" (click)="writing.newText()" data-testid="new-text">+ {{ 'writing.new-text' | transloco }}</button>
-      </div>
+      </wyon-tabs>
 
       @if (writing.activeId(); as activeId) {
         <div class="writing-bar row wrap">
@@ -301,6 +291,13 @@ export class Writing implements OnDestroy {
   private readonly transloco = inject(TranslocoService);
 
   private readonly lang = toSignal(this.transloco.langChanges$);
+  protected readonly tabItems = computed<TabItem[]>(() => {
+    this.lang();
+    return this.writing.tabs().map((tab) => {
+      const title = tab.title || this.transloco.translate('writing.untitled');
+      return { id: tab.id, label: title, testId: 'tab', closeLabel: this.transloco.translate('writing.tab-close', { title }) };
+    });
+  });
   protected readonly themeOptions = computed<SelectOption[]>(() => {
     this.lang();
     return EDITOR_THEMES.map((t) => ({ id: t, label: this.transloco.translate(`writing.theme.${t}`) }));

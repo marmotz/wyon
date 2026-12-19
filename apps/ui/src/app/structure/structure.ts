@@ -1,5 +1,6 @@
-import { Component, effect, inject, untracked } from '@angular/core';
-import { TranslocoPipe } from '@jsverse/transloco';
+import { Component, computed, effect, inject, untracked } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { ProjectState } from '../core/project/project-state';
 import { ArcsPanel } from './arcs-panel';
 import { ChronologyStrip } from './chronology-strip';
@@ -8,6 +9,7 @@ import { NodeDetails } from './node-details';
 import { PlanTree } from './plan-tree.component';
 import { StructureStore, type StructureView } from './structure-store';
 import { Button } from '../shared/ui/button';
+import { Tabs, type TabItem } from '../shared/ui/tabs';
 
 /**
  * Structure space (structure.md): the plan as a tree, the narrative strip and the chronological strip, the two
@@ -15,7 +17,7 @@ import { Button } from '../shared/ui/button';
  */
 @Component({
   selector: 'wyon-structure',
-  imports: [Button, TranslocoPipe, PlanTree, NarrativeStrip, ChronologyStrip, NodeDetails, ArcsPanel],
+  imports: [Button, Tabs, TranslocoPipe, PlanTree, NarrativeStrip, ChronologyStrip, NodeDetails, ArcsPanel],
   template: `
     <section class="page structure" data-testid="structure">
       <div class="row wrap">
@@ -24,18 +26,7 @@ import { Button } from '../shared/ui/button';
         <button type="button" wyon-button variant="primary" (click)="store.createText()" data-testid="new-text">{{ 'structure.new-text' | transloco }}</button>
       </div>
 
-      <div class="row wrap" role="tablist" [attr.aria-label]="'structure.views' | transloco">
-        @for (view of views; track view) {
-          <button
-            type="button"
-            role="tab"
-            wyon-button
-            [attr.aria-selected]="store.view() === view"
-            (click)="store.view.set(view)"
-            [attr.data-testid]="'view-' + view"
-          >{{ 'structure.view.' + view | transloco }}</button>
-        }
-      </div>
+      <wyon-tabs [label]="'structure.views' | transloco" [items]="viewTabs()" [active]="store.view()" (picked)="pickView($event)" />
 
       <div class="structure-layout">
         <div class="structure-main" role="tabpanel">
@@ -62,7 +53,17 @@ import { Button } from '../shared/ui/button';
 export class Structure {
   protected readonly store = inject(StructureStore);
   private readonly project = inject(ProjectState);
-  protected readonly views: readonly StructureView[] = ['tree', 'narrative', 'chronology'];
+  private readonly views: readonly StructureView[] = ['tree', 'narrative', 'chronology'];
+  private readonly transloco = inject(TranslocoService);
+  private readonly lang = toSignal(this.transloco.langChanges$);
+  protected readonly viewTabs = computed<TabItem[]>(() => {
+    this.lang();
+    return this.views.map((view) => ({ id: view, label: this.transloco.translate(`structure.view.${view}`), testId: `view-${view}` }));
+  });
+
+  protected pickView(id: string): void {
+    this.store.view.set(id as StructureView);
+  }
 
   constructor() {
     // Reloaded when the project says something changed elsewhere (a text written, a sheet changed).
