@@ -1,6 +1,6 @@
 import { mkdtemp, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import * as exchange from '@wyon/exchange';
 import {
@@ -219,21 +219,24 @@ describe('project IPC (the shell side of WyonApi)', () => {
     ['/p/notes', true],
     ['/p/a/b/c', true],
   ])('creates nothing in %s and reports the project already there', async (chosen, nested) => {
+    // the shell resolves folders: on Windows that adds a drive and turns the slashes
+    const root = resolve('/p');
+    const folder = resolve(chosen);
     const folders = memoryFolders();
-    await ProjectService.create(folders.storeFor('/p'), { title: 'Existing' });
-    const { api } = wire({ next: chosen }, folders.storeFor);
-    expect(await api.createProject({ title: 'Other' })).toEqual({ kind: 'exists', folder: '/p', nested });
-    expect(folders.stores.get('/p')!.files.get('wyon.yaml')).toContain('Existing');
-    if (nested) expect(folders.stores.get(chosen)!.files.size).toBe(0);
+    await ProjectService.create(folders.storeFor(root), { title: 'Existing' });
+    const { api } = wire({ next: folder }, folders.storeFor);
+    expect(await api.createProject({ title: 'Other' })).toEqual({ kind: 'exists', folder: root, nested });
+    expect(folders.stores.get(root)!.files.get('wyon.yaml')).toContain('Existing');
+    if (nested) expect(folders.stores.get(folder)!.files.size).toBe(0);
     await expect(api.getMeta()).rejects.toThrow(/no project is open/);
-    expect(await api.openExistingProject()).toMatchObject({ kind: 'opened', project: { folder: '/p' } });
+    expect(await api.openExistingProject()).toMatchObject({ kind: 'opened', project: { folder: root } });
     expect((await api.getMeta()).title).toBe('Existing');
   });
 
   it('opens an existing project only right after a creation found it', async () => {
     const folders = memoryFolders();
-    await ProjectService.create(folders.storeFor('/p'), { title: 'Existing' });
-    const dialogs = { next: '/p' as string | null };
+    await ProjectService.create(folders.storeFor(resolve('/p')), { title: 'Existing' });
+    const dialogs = { next: resolve('/p') as string | null };
     const { api } = wire(dialogs, folders.storeFor);
     await expect(api.openExistingProject()).rejects.toMatchObject({ code: 'invalid' });
     await api.createProject({ title: 'Other' });

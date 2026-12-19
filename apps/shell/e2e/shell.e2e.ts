@@ -53,6 +53,7 @@ test('the window cannot navigate away or open other windows', async () => {
   const session = await launch();
   const { page, app } = session;
   try {
+    await expect(page.getByTestId('welcome')).toBeVisible(); // the route is set once the app has started
     const before = page.url();
     await page.evaluate(() => {
       window.location.href = 'https://example.com/';
@@ -71,6 +72,7 @@ test('the bundled language packs are available and the app loads from file:// wi
   const session = await launch();
   const { page } = session;
   try {
+    await expect(page.getByTestId('welcome')).toBeVisible();
     expect(page.url()).toMatch(/^file:\/\/.*\/dist\/ui\/index\.html#\/welcome$/);
     await page.getByTestId('new-project').click();
     await page.getByTestId('new-language').click();

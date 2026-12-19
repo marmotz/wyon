@@ -89,6 +89,8 @@ test('searches the tags of the bible filter', async () => {
     for (const tag of ['villain', 'hero']) {
       await page.getByTestId('tags').fill(tag);
       await page.getByTestId('tags').press('Enter');
+      // the field adds to the tags it shows: the next one waits for this one
+      await expect(page.locator('wyon-tags-input')).toContainText(tag);
     }
     await expect(page.getByTestId('dirty')).toHaveCount(0);
 
