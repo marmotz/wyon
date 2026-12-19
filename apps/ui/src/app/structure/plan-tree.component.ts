@@ -9,6 +9,7 @@ import { StructureStore } from './structure-store';
 import { Button } from '../shared/ui/button';
 import { Chip } from '../shared/ui/chip';
 import { StatusChip } from '../shared/ui/status-chip';
+import { List } from '../shared/ui/list';
 
 /** Edge of a row a pointer is over: the top quarter is before, the bottom quarter after, the middle inside a section. */
 export function edgeAt(ratio: number, isSection: boolean): DropEdge {
@@ -23,9 +24,9 @@ export function edgeAt(ratio: number, isSection: boolean): DropEdge {
  */
 @Component({
   selector: 'wyon-plan-tree',
-  imports: [StatusChip, Chip, Button, TranslocoPipe],
+  imports: [List, StatusChip, Chip, Button, TranslocoPipe],
   template: `
-    <ul class="tree plain" role="tree" #tree [attr.aria-label]="'structure.tree' | transloco" (keydown)="onKey($event)" data-testid="tree">
+    <ul wyon-list variant="tree" role="tree" #tree [attr.aria-label]="'structure.tree' | transloco" (keydown)="onKey($event)" data-testid="tree">
       @for (row of store.rows(); track row.node.id) {
         <li
           role="treeitem"
@@ -81,7 +82,7 @@ export function edgeAt(ratio: number, isSection: boolean): DropEdge {
     @if (store.plan()?.unplaced?.length) {
       <h2>{{ 'structure.unplaced' | transloco }}</h2>
       <p class="muted small">{{ 'structure.unplaced-hint' | transloco }}</p>
-      <ul class="plain list" data-testid="unplaced">
+      <ul wyon-list variant="lines" data-testid="unplaced">
         @for (text of store.plan()!.unplaced; track text.id) {
           <li
             class="row"
@@ -106,7 +107,7 @@ export class PlanTree {
   protected readonly store = inject(StructureStore);
   protected readonly statusStore = inject(StatusStore);
   private readonly router = inject(Router);
-  private readonly tree = viewChild<ElementRef<HTMLElement>>('tree');
+  private readonly tree = viewChild<unknown, ElementRef<HTMLElement>>('tree', { read: ElementRef });
 
   protected readonly hint = signal<{ id: string; edge: DropEdge } | null>(null);
   /** The row that takes the Tab stop: the selected one, else the first. */

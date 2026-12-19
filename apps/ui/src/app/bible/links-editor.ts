@@ -6,15 +6,16 @@ import { Select, type SelectOption } from '../shared/ui/select';
 import { SheetPanelService } from '../shell/panel/sheet-panel.service';
 import { BibleStore } from './bible-store';
 import { Button } from '../shared/ui/button';
+import { List } from '../shared/ui/list';
 
 /** Links of one sheet: create (written on both sides, T16), name, remove, follow. */
 @Component({
   selector: 'wyon-links-editor',
-  imports: [Button, RouterLink, TranslocoPipe, Select, DeleteButton],
+  imports: [List, Button, RouterLink, TranslocoPipe, Select, DeleteButton],
   template: `
     <section class="links-editor" [attr.aria-label]="'sheet.links' | transloco" data-testid="links-editor">
       <h2>{{ 'sheet.links' | transloco }}</h2>
-      <ul class="plain list" data-testid="link-rows">
+      <ul wyon-list variant="lines" data-testid="link-rows">
         @for (link of links(); track link.to) {
           <li class="row wrap link-row deletable" data-testid="link-row">
             <button

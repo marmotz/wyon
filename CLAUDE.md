@@ -50,6 +50,13 @@
 | `wyon-card` | Attribute for every bordered surface. `variant`: `box` (default, padded block), `plain` (frame only, the context sets the padding), `interactive` (large choice or shortcut on a `<a>` or `<button>`). |
 | `wyon-callout` | Attribute for every message block. `variant`: `info` (default), `warn`, `toast` (floating notice), `error` (notice in the danger colour). |
 
+### List and table catalogue
+
+| Component | Use |
+|-----------|-----|
+| `wyon-list` | Attribute on every `<ul>` without bullets. `variant`: `plain` (default), `lines` (separated rows, `li.selected`), `tree` (plan tree). `li.tree-row` is the indented row of a tree. A removable row keeps the `deletable` class. |
+| `wyon-table` | Attribute on a data `<table>`. |
+
 ### Button catalogue
 
 | Component | Use |

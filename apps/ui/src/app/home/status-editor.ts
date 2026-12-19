@@ -9,6 +9,7 @@ import { DeleteButton } from '../shared/ui/delete-button';
 import type { SelectOption } from '../shared/ui/select';
 import { Button } from '../shared/ui/button';
 import { StatusChip } from '../shared/ui/status-chip';
+import { List } from '../shared/ui/list';
 
 interface StatusDraft {
   id: string;
@@ -21,14 +22,14 @@ interface StatusDraft {
 /** Progress statuses of the open project: id, name and colour, edited from the project home. */
 @Component({
   selector: 'wyon-status-editor',
-  imports: [StatusChip, Button, TranslocoPipe, ColorSelect, DeleteButton],
+  imports: [List, StatusChip, Button, TranslocoPipe, ColorSelect, DeleteButton],
   template: `
     <div class="status-editor" data-testid="status-editor">
       <h3>{{ 'settings.statuses' | transloco }}</h3>
       @if (message(); as text) {
         <p class="error small" role="alert" data-testid="status-error">{{ text }}</p>
       }
-      <ul class="plain list" data-testid="status-list">
+      <ul wyon-list variant="lines" data-testid="status-list">
         @for (s of drafts(); track $index; let i = $index) {
           <li class="row wrap deletable" data-testid="status-row">
             <input

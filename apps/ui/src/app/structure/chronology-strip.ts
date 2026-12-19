@@ -5,6 +5,7 @@ import { chronologyGaps, columnOf } from './chronology';
 import { StructureStore } from './structure-store';
 import { Chip } from '../shared/ui/chip';
 import { Callout } from '../shared/ui/callout';
+import { List } from '../shared/ui/list';
 
 /**
  * Chronological strip ("frise chronologique", T17): the columns computed by the core from relations and dates.
@@ -13,7 +14,7 @@ import { Callout } from '../shared/ui/callout';
  */
 @Component({
   selector: 'wyon-chronology-strip',
-  imports: [Callout, Chip, TranslocoPipe],
+  imports: [List, Callout, Chip, TranslocoPipe],
   template: `
     <div class="strip-scroll" data-testid="chronology">
       <div class="chrono">
@@ -64,7 +65,7 @@ import { Callout } from '../shared/ui/callout';
     }
     @if (issues().length) {
       <h2>{{ 'structure.chrono.issues' | transloco }}</h2>
-      <ul class="plain" data-testid="chrono-issues">
+      <ul wyon-list data-testid="chrono-issues">
         @for (issue of issues(); track $index) {
           <li wyon-callout variant="warn" data-testid="chrono-issue">
             <strong>{{ 'timeline.issue.' + issue.kind | transloco }}</strong>

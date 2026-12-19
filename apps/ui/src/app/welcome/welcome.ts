@@ -8,11 +8,12 @@ import { Select, type SelectOption } from '../shared/ui/select';
 import { Button } from '../shared/ui/button';
 import { Field } from '../shared/ui/field';
 import { Card } from '../shared/ui/card';
+import { List } from '../shared/ui/list';
 
 /** Start screen (D61): open, create, recent projects. Nothing here is mandatory. */
 @Component({
   selector: 'wyon-welcome',
-  imports: [Card, Button, TranslocoPipe, DatePipe, Select, Field],
+  imports: [List, Card, Button, TranslocoPipe, DatePipe, Select, Field],
   template: `
     <section class="page" data-testid="welcome">
       <h1>{{ 'welcome.title' | transloco }}</h1>
@@ -29,7 +30,7 @@ import { Card } from '../shared/ui/card';
           </button>
           @if (project.recent().length) {
             <h3>{{ 'welcome.recent' | transloco }}</h3>
-            <ul class="plain list" data-testid="recent-list">
+            <ul wyon-list variant="lines" data-testid="recent-list">
               @for (r of project.recent(); track r.folder) {
                 <li class="row wrap">
                   <button type="button" wyon-button variant="link" (click)="openRecent(r.folder)" data-testid="recent-item">

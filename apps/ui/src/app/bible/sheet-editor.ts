@@ -37,6 +37,7 @@ import { Field } from '../shared/ui/field';
 import { Checkbox } from '../shared/ui/checkbox';
 import { Confirm } from '../shared/ui/confirm';
 import { Callout } from '../shared/ui/callout';
+import { List } from '../shared/ui/list';
 
 /**
  * Form of one sheet: common fields, the fields suggested by its type (all optional, D10), appearances and
@@ -49,7 +50,7 @@ const AVATAR_DEFAULT = 'default';
 
 @Component({
   selector: 'wyon-sheet-editor',
-  imports: [Callout, Confirm, Button, RouterLink, TranslocoPipe, FieldEditor, LinksEditor, SheetAvatar, TagsInput, StatusSelect, ColorSelect, Select, DeleteButton, Field, Checkbox],
+  imports: [List, Callout, Confirm, Button, RouterLink, TranslocoPipe, FieldEditor, LinksEditor, SheetAvatar, TagsInput, StatusSelect, ColorSelect, Select, DeleteButton, Field, Checkbox],
   template: `
     <section class="sheet-detail" data-testid="sheet-editor" (focusout)="flush()">
       @if (original(); as sheet) {
@@ -94,11 +95,11 @@ const AVATAR_DEFAULT = 'default';
         <div class="detail-body">
 
         @if (sheetProblems().length) {
-          <ul wyon-callout variant="warn" class="plain column" role="alert" data-testid="sheet-problems">
+          <div wyon-callout variant="warn" class="column" role="alert" data-testid="sheet-problems">
             @for (p of sheetProblems(); track $index) {
-              <li>{{ p.message }}</li>
+              <div>{{ p.message }}</div>
             }
-          </ul>
+          </div>
         }
 
         <div class="avatar-edit" role="group" [attr.aria-label]="'sheet.avatar' | transloco" data-testid="avatar-editor">
@@ -147,7 +148,7 @@ const AVATAR_DEFAULT = 'default';
 
         <section [attr.aria-label]="'sheet.appearances' | transloco" data-testid="appearances">
           <h2>{{ 'sheet.appearances' | transloco }}</h2>
-          <ul class="plain list">
+          <ul wyon-list variant="lines">
             @for (a of appearances(); track a.text) {
               <li class="row deletable">
                 <span class="grow">{{ textTitle(a.text) }}</span>

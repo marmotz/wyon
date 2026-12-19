@@ -15,6 +15,7 @@ import { Checkbox } from '../shared/ui/checkbox';
 import { Chip } from '../shared/ui/chip';
 import { Card } from '../shared/ui/card';
 import { Callout } from '../shared/ui/callout';
+import { List } from '../shared/ui/list';
 
 export type ProfileOrigin = 'starter' | 'global' | 'project' | 'new';
 
@@ -31,7 +32,7 @@ interface ListItem {
  */
 @Component({
   selector: 'wyon-typography',
-  imports: [Callout, Card, Chip, Button, TranslocoPipe, NgTemplateOutlet, Select, Field, Checkbox],
+  imports: [List, Callout, Card, Chip, Button, TranslocoPipe, NgTemplateOutlet, Select, Field, Checkbox],
   template: `
     <section class="page typography" data-testid="typography">
       <h1>{{ 'nav.typography' | transloco }}</h1>
@@ -40,7 +41,7 @@ interface ListItem {
       <div class="split">
         <div>
           <h2>{{ 'typo.profiles' | transloco }}</h2>
-          <ul class="plain list" data-testid="profile-list">
+          <ul wyon-list variant="lines" data-testid="profile-list">
             @for (item of items(); track item.key) {
               <li [class.selected]="selectedKey() === item.key">
                 <button type="button" wyon-button variant="ghost" left block (click)="select(item)" [attr.aria-current]="selectedKey() === item.key" data-testid="profile" [attr.data-key]="item.key">

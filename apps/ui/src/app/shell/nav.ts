@@ -10,6 +10,7 @@ import { SPACES, type SpaceDefinition } from '../spaces';
 import { CaptureService } from './capture/capture.service';
 import { PaletteService } from './palette/palette.service';
 import { Button } from '../shared/ui/button';
+import { List } from '../shared/ui/list';
 
 interface NavItem {
   readonly space: SpaceDefinition;
@@ -19,7 +20,7 @@ interface NavItem {
 /** Left bar of the spaces (screens.md): a space, then always-visible capture and palette buttons. */
 @Component({
   selector: 'wyon-nav',
-  imports: [Button, RouterLink, RouterLinkActive, TranslocoPipe, NgTemplateOutlet],
+  imports: [List, Button, RouterLink, RouterLinkActive, TranslocoPipe, NgTemplateOutlet],
   template: `
     <nav class="nav" [class.collapsed]="prefs.prefs().navCollapsed" [attr.aria-label]="'nav.label' | transloco" data-testid="nav">
       <div class="nav-head">
@@ -28,7 +29,7 @@ interface NavItem {
           <div class="nav-project" [title]="opened.meta.title" data-testid="nav-project">{{ opened.meta.title }}</div>
         }
       </div>
-      <ul class="plain">
+      <ul wyon-list>
         @for (item of top(); track item.space.id) {
           <ng-container *ngTemplateOutlet="link; context: { $implicit: item }" />
         }
@@ -36,7 +37,7 @@ interface NavItem {
       @for (section of sections(); track section.group) {
         <div class="nav-section">
           <div class="nav-label" [attr.data-testid]="'nav-group-' + section.group">{{ 'nav.group.' + section.group | transloco }}</div>
-          <ul class="plain">
+          <ul wyon-list>
             @for (item of section.items; track item.space.id) {
               <ng-container *ngTemplateOutlet="link; context: { $implicit: item }" />
             }
@@ -51,7 +52,7 @@ interface NavItem {
           {{ 'cmd.palette.open' | transloco }} <kbd>{{ shortcut('palette.open') }}</kbd>
         </button>
       </div>
-      <ul class="plain nav-footer">
+      <ul wyon-list class="nav-footer">
         @for (item of footer(); track item.space.id) {
           <ng-container *ngTemplateOutlet="link; context: { $implicit: item }" />
         }

@@ -11,6 +11,7 @@ import { Field } from '../shared/ui/field';
 import { Checkbox } from '../shared/ui/checkbox';
 import { Chip } from '../shared/ui/chip';
 import { Callout } from '../shared/ui/callout';
+import { List } from '../shared/ui/list';
 
 interface Row {
   readonly node: PlanViewNode;
@@ -25,7 +26,7 @@ interface Row {
  */
 @Component({
   selector: 'wyon-export',
-  imports: [Callout, Chip, Button, TranslocoPipe, RouterLink, Select, Field, Checkbox],
+  imports: [List, Callout, Chip, Button, TranslocoPipe, RouterLink, Select, Field, Checkbox],
   template: `
     <section class="page export" data-testid="export">
       <h1>{{ 'nav.export' | transloco }}</h1>
@@ -46,7 +47,7 @@ interface Row {
         <button type="button" wyon-button variant="ghost" (click)="store.selectAll(false)" data-testid="select-none">{{ 'export.select-none' | transloco }}</button>
         <span class="muted small" data-testid="selection-count">{{ 'export.selection-count' | transloco: { checked: store.checkedCount(), total: store.textCount() } }}</span>
       </div>
-      <ul class="plain" data-testid="selection-tree">
+      <ul wyon-list data-testid="selection-tree">
         @for (row of rows(); track row.node.id) {
           <li class="tree-row" [style.padding-inline-start.rem]="0.5 + row.depth * 1.25" data-testid="selection-row" [attr.data-id]="row.node.id">
             <wyon-checkbox row [checked]="row.state === 'all'" [indeterminate]="row.state === 'some'" (checkedChange)="store.toggleNode(row.node, row.state !== 'all')" testId="selection-check"><span [class.section]="row.node.kind === 'section'">{{ row.node.title || row.node.id }}</span></wyon-checkbox>
@@ -64,7 +65,7 @@ interface Row {
       @if (store.format() === 'docx') {
         <h2>{{ 'export.recipients' | transloco }}</h2>
         <p class="muted small">{{ 'export.recipients-hint' | transloco }}</p>
-        <ul class="plain row wrap" data-testid="recipients">
+        <ul wyon-list class="row wrap" data-testid="recipients">
           @for (name of store.knownPeople(); track name) {
             <li>
               <wyon-checkbox row chip [checked]="store.targets().includes(name)" (checkedChange)="store.toggleTarget(name)" testId="recipient" [name]="name">{{ name }}</wyon-checkbox>
@@ -75,7 +76,7 @@ interface Row {
           <input type="text" #other [placeholder]="'export.recipient-add' | transloco" (keydown.enter)="addRecipient(other)" data-testid="recipient-input" />
           <button type="button" wyon-button (click)="addRecipient(other)" data-testid="recipient-add">{{ 'export.add' | transloco }}</button>
         </div>
-        <ul class="plain row wrap" data-testid="recipients-chosen">
+        <ul wyon-list class="row wrap" data-testid="recipients-chosen">
           @for (name of extraTargets(); track name) {
             <li wyon-chip removable glyph="x" [removeLabel]="'sheet.link-remove' | transloco" (removed)="store.toggleTarget(name)">{{ name }}</li>
           }

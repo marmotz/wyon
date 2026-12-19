@@ -28,6 +28,7 @@ import { Checkbox } from '../shared/ui/checkbox';
 import { ContextMenu } from '../shared/ui/context-menu';
 import { Dialog } from '../shared/ui/dialog';
 import { Card } from '../shared/ui/card';
+import { List } from '../shared/ui/list';
 
 const SAVE_DELAY_MS = 800;
 const CARD_GAP = 76;
@@ -39,7 +40,7 @@ const CARD_GAP = 76;
  */
 @Component({
   selector: 'wyon-writing',
-  imports: [Card, Autocomplete, ContextMenu, Dialog, Button, Tabs, TiptapEditorDirective, TranslocoPipe, Select, TypeSelect, Field, Checkbox],
+  imports: [List, Card, Autocomplete, ContextMenu, Dialog, Button, Tabs, TiptapEditorDirective, TranslocoPipe, Select, TypeSelect, Field, Checkbox],
   host: { '(window:resize)': 'layoutMargin()' },
   template: `
     <section
@@ -173,7 +174,7 @@ const CARD_GAP = 76;
             </div>
             @if (prefs.prefs().repetitions) {
               <h3>{{ 'writing.assist.repetitions' | transloco }}</h3>
-              <ul class="plain" data-testid="repetitions">
+              <ul wyon-list data-testid="repetitions">
                 @for (rep of repetitions(); track rep.key) {
                   <li>
                     <button type="button" wyon-button variant="link" (click)="goToRepetition(rep.key)" data-testid="repetition">
@@ -191,7 +192,7 @@ const CARD_GAP = 76;
             }
             @if (prefs.prefs().tips) {
               <h3>{{ 'writing.assist.tips' | transloco }}</h3>
-              <ul class="plain" data-testid="tips">
+              <ul wyon-list data-testid="tips">
                 @for (tip of tips(); track tip.id) {
                   <li wyon-card class="tip" data-testid="tip">
                     <strong>{{ 'tip.' + tip.id + '.title' | transloco }}</strong>
@@ -213,7 +214,7 @@ const CARD_GAP = 76;
           <p class="muted">{{ 'writing.empty' | transloco }}</p>
           <button type="button" wyon-button variant="primary" (click)="writing.newText()" data-testid="empty-new">{{ 'writing.new-text' | transloco }}</button>
           <h2>{{ 'writing.choose' | transloco }}</h2>
-          <ul class="plain list" data-testid="text-choices">
+          <ul wyon-list variant="lines" data-testid="text-choices">
             @for (text of texts(); track text.id) {
               <li>
                 <button type="button" wyon-button variant="link" (click)="writing.open(text.id, text.title)" data-testid="text-choice">{{ text.title || ('writing.untitled' | transloco) }}</button>

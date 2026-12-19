@@ -49,7 +49,6 @@ input:focus, textarea:focus { border-color: var(--accent); }
 textarea { width: 100%; box-sizing: border-box; resize: vertical; }
 kbd { font: inherit; font-size: 0.72rem; padding: 0.05rem 0.4rem; border: 1px solid var(--border); border-radius: 4px; background: var(--surface-2); color: var(--muted); }
 pre { white-space: pre-wrap; }
-.plain { list-style: none; margin: 0; padding: 0; }
 .muted { color: var(--muted); }
 .small { font-size: 0.8rem; }
 .error { color: var(--danger); }
@@ -99,12 +98,8 @@ pre { white-space: pre-wrap; }
 .nav-actions { display: flex; flex-direction: column; gap: 0.4rem; }
 .nav-actions [wyon-button] { justify-content: space-between; }
 .nav-footer { margin-top: auto; }
-.list > li { padding: 0.6rem 0.4rem; border-bottom: 1px solid var(--border); }
-.list > li.selected { background: var(--accent-soft); border-radius: var(--radius); }
 .stats { display: flex; gap: 1.5rem; margin: 1rem 0; }
 .stats strong { font-size: 1.8rem; letter-spacing: -0.02em; }
-.table { border-collapse: collapse; width: 100%; }
-.table th { text-align: left; font-weight: 400; padding: 0.25rem 0.5rem; }
 .problem.error-row { border-left: 3px solid var(--danger); padding-left: 0.5rem; }
 wyon-delete-button { display: inline-flex; }
 .title-row button[wyon-button][data-icon] { background: none; border: 0; cursor: pointer; }
@@ -249,15 +244,6 @@ f-flow .map-card .map-card-body.f-connector { position: static; width: auto; hei
 .structure-layout { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: 1.25rem; align-items: start; }
 .structure-side { display: flex; flex-direction: column; gap: 1rem; }
 .page.structure { max-width: 90rem; }
-.tree { margin: 0.75rem 0; }
-.tree-row { display: flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.5rem; border-radius: var(--radius); border: 1px solid transparent; cursor: pointer; position: relative; }
-.tree-row:hover { background: var(--surface-2); }
-.tree-row.selected { background: var(--accent-soft); border-color: transparent; }
-.tree-row.section > .title { font-weight: 700; }
-.tree-row.dragging { opacity: 0.4; }
-.tree-row.drop-before { box-shadow: 0 -3px 0 var(--accent); }
-.tree-row.drop-after { box-shadow: 0 3px 0 var(--accent); }
-.tree-row.drop-inside { outline: 2px dashed var(--accent); }
 .tree-row .fold { padding: 0 0.3rem; min-width: 1.4rem; }
 .fold-space { display: inline-block; width: 1.4rem; }
 .title.missing { text-decoration: line-through; }
@@ -310,8 +296,8 @@ f-flow .map-card .map-card-body.f-connector { position: static; width: auto; hei
 wyon-color-select, wyon-status-select, wyon-type-select { display: block; }
 
 /* ---------- Polish ---------- */
-.list a, .tree a, .page li > a { text-decoration: none; color: var(--text); font-weight: 500; }
-.list a:hover, .tree a:hover, .page li > a:hover { color: var(--accent); }
+.page li > a { text-decoration: none; color: var(--text); font-weight: 500; }
+.page li > a:hover { color: var(--accent); }
 .nav-actions { gap: 0.3rem; }
 .nav-actions [wyon-button] { padding: 0.4rem 0.7rem; font-size: 0.85rem; background: transparent; border-color: var(--border); white-space: nowrap; }
 .nav-actions [wyon-button]:hover:not(:disabled) { background: var(--surface); }
@@ -374,7 +360,6 @@ wyon-color-select, wyon-status-select, wyon-type-select { display: block; }
 .sheet-row:has(a.active) { background: var(--surface); box-shadow: var(--shadow); }
 .sheet-row a { flex: 1; min-width: 0; font-weight: 600; text-decoration: none; color: var(--text); }
 .sheet-row a::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius); }
-.list > li.sheet-row { padding: 0.45rem 0.5rem; }
 
 .sheet-detail { max-width: 52rem; margin: 0 auto; padding: 1.75rem 2.5rem 4rem; }
 .detail-bar { margin-bottom: 0.5rem; }

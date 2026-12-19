@@ -10,6 +10,7 @@ import { Button } from '../shared/ui/button';
 import { Field } from '../shared/ui/field';
 import { Chip } from '../shared/ui/chip';
 import { Card } from '../shared/ui/card';
+import { List } from '../shared/ui/list';
 
 interface Nickname {
   name: string;
@@ -36,7 +37,7 @@ const clean = <T extends object>(obj: T): T => Object.fromEntries(Object.entries
  */
 @Component({
   selector: 'wyon-field-editor',
-  imports: [Card, Chip, Button, TranslocoPipe, Select, DeleteButton, Field],
+  imports: [List, Card, Chip, Button, TranslocoPipe, Select, DeleteButton, Field],
   template: `
     <div wyon-field spaced [label]="'sheet.field.' + def().name | transloco" [for]="'f-' + def().name" [error]="problem()" [attr.data-testid]="'field-' + def().name">
       @switch (def().kind) {
@@ -91,7 +92,7 @@ const clean = <T extends object>(obj: T): T => Object.fromEntries(Object.entries
         }
         @default {
           <div class="multi">
-            <ul class="plain chips">
+            <ul wyon-list class="chips">
               @for (id of asList(); track id) {
                 <li wyon-chip removable removeLook="ghost" [removeLabel]="'sheet.remove-value' | transloco" removeTestId="multi-remove" (removed)="removeId(id)">{{ labelOf(id) }}</li>
               }

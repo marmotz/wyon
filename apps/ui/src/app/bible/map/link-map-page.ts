@@ -8,11 +8,12 @@ import { SheetPanelService } from '../../shell/panel/sheet-panel.service';
 import { LinkMapCanvas } from './link-map-canvas';
 import { LinkMapStore } from './link-map.store';
 import { Button } from '../../shared/ui/button';
+import { List } from '../../shared/ui/list';
 
 /** Link map space (D60, D65): all sheets as cards, lines for links, filters, and a small inspector. */
 @Component({
   selector: 'wyon-link-map-page',
-  imports: [Button, RouterLink, TranslocoPipe, LinkMapCanvas, Select, DeleteButton],
+  imports: [List, Button, RouterLink, TranslocoPipe, LinkMapCanvas, Select, DeleteButton],
   template: `
     <section class="map-page" data-testid="link-map">
       <div class="filters row wrap" role="group" [attr.aria-label]="'bible.filters' | transloco">
@@ -40,7 +41,7 @@ import { Button } from '../../shared/ui/button';
               <button type="button" wyon-button (click)="panel.open(card.id)" data-testid="map-open-panel">{{ 'sheet.open-in-panel' | transloco }}</button>
               <button type="button" wyon-button (click)="store.setLinkedTo(card.id)" data-testid="map-only-linked">{{ 'map.only-linked' | transloco }}</button>
             </div>
-            <ul class="plain list" data-testid="map-links">
+            <ul wyon-list variant="lines" data-testid="map-links">
               @for (l of store.selectedLinks(); track l.id) {
                 <li class="row deletable">
                   <span class="grow">{{ titleOf(l.otherId) }} @if (l.label) { <span class="muted small">({{ l.label }})</span> }</span>

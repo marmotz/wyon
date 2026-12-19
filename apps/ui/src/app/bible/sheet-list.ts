@@ -15,6 +15,7 @@ import { SHEET_TYPE_ICONS } from './sheet-type-icons';
 import { fold } from '../shell/palette/command-palette';
 import { Button } from '../shared/ui/button';
 import { Chip } from '../shared/ui/chip';
+import { List } from '../shared/ui/list';
 
 interface ActiveFilter {
   kind: 'type' | 'status' | 'tag' | 'text';
@@ -31,7 +32,7 @@ const TEXT_ICON = 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4';
 /** Bible: every sheet, filtered by type, text, status and tag. Opening a row goes to its editor. */
 @Component({
   selector: 'wyon-sheet-list',
-  imports: [Chip, Button, RouterLink, RouterLinkActive, TranslocoPipe, MultiSelect, SheetIdentity, TypeSelect],
+  imports: [List, Chip, Button, RouterLink, RouterLinkActive, TranslocoPipe, MultiSelect, SheetIdentity, TypeSelect],
   template: `
     <section class="sheet-list" data-testid="sheet-list">
       <div class="list-head">
@@ -103,7 +104,7 @@ const TEXT_ICON = 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4';
             </button>
           </h2>
           @if (visibleSheets(group); as sheets) {
-          <ul class="plain rows" [id]="'group-' + group.type">
+          <ul wyon-list class="rows" [id]="'group-' + group.type">
             @for (sheet of sheets; track sheet.id) {
               <li class="sheet-row" data-testid="sheet-row">
                 <a [routerLink]="['/bible/sheets', sheet.id]" routerLinkActive="active"><wyon-sheet-identity [sheet]="sheet" /></a>

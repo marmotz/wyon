@@ -11,11 +11,12 @@ import { AppSettingsService } from '../core/settings/app-settings.service';
 import { PALETTES, UiPrefs, type Palette, type Theme } from '../core/settings/ui-prefs';
 import { Button } from '../shared/ui/button';
 import { Field } from '../shared/ui/field';
+import { Table } from '../shared/ui/table';
 
 /** Application-wide settings (all projects); the project settings live on the project home. Sensible defaults everywhere (D9). */
 @Component({
   selector: 'wyon-settings',
-  imports: [Button, TranslocoPipe, ColorSelect, Select, Field],
+  imports: [Table, Button, TranslocoPipe, ColorSelect, Select, Field],
   template: `
     <section class="page" data-testid="settings">
       <h1>{{ 'nav.settings' | transloco }}</h1>
@@ -47,7 +48,7 @@ import { Field } from '../shared/ui/field';
       @if (shortcutMessage(); as message) {
         <p class="error small" role="alert" data-testid="shortcut-conflict">{{ message }}</p>
       }
-      <table class="table" data-testid="shortcut-table">
+      <table wyon-table data-testid="shortcut-table">
         <tbody>
           @for (c of commands(); track c.id) {
             <tr>

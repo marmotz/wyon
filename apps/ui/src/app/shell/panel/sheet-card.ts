@@ -11,11 +11,12 @@ import { SheetPanelService, type PanelEntry } from './sheet-panel.service';
 import { Button } from '../../shared/ui/button';
 import { Chip } from '../../shared/ui/chip';
 import { Card } from '../../shared/ui/card';
+import { List } from '../../shared/ui/list';
 
 /** One sheet of the panel: identity header with hover actions, then what the sheet says. Links are followable. */
 @Component({
   selector: 'wyon-sheet-card',
-  imports: [Card, Chip, Button, RouterLink, TranslocoPipe, SheetAvatar, SheetIdentity],
+  imports: [List, Card, Chip, Button, RouterLink, TranslocoPipe, SheetAvatar, SheetIdentity],
   template: `
     <article
       wyon-card
@@ -96,7 +97,7 @@ import { Card } from '../../shared/ui/card';
             @if (s.links.length) {
               <section>
                 <h3 class="muted small" data-testid="card-links-title">{{ 'sheet.links' | transloco }}</h3>
-                <ul class="plain card-links" data-testid="card-links">
+                <ul wyon-list class="card-links" data-testid="card-links">
                   @for (l of s.links; track l.to) {
                     <li>
                       @if (summaryOf(l.to); as target) {

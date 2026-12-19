@@ -7,6 +7,7 @@ import { ProjectState } from '../core/project/project-state';
 import { Button } from '../shared/ui/button';
 import { Chip } from '../shared/ui/chip';
 import { Callout } from '../shared/ui/callout';
+import { List } from '../shared/ui/list';
 
 /**
  * Consistency check (consistency-check.md): problems are reported, tools are offered, the author decides.
@@ -14,7 +15,7 @@ import { Callout } from '../shared/ui/callout';
  */
 @Component({
   selector: 'wyon-consistency',
-  imports: [Callout, Chip, Button, RouterLink, TranslocoPipe],
+  imports: [List, Callout, Chip, Button, RouterLink, TranslocoPipe],
   template: `
     <section class="page" data-testid="consistency">
       <div class="row wrap">
@@ -44,7 +45,7 @@ import { Callout } from '../shared/ui/callout';
         <p class="muted" data-testid="all-clear">{{ 'consistency.none' | transloco }}</p>
       } @else {
         <p class="muted">{{ 'consistency.count' | transloco: { count: visible().length } }}</p>
-        <ul class="plain list" data-testid="problem-list">
+        <ul wyon-list variant="lines" data-testid="problem-list">
           @for (p of visible(); track $index) {
             <li class="problem row wrap" [class.error-row]="p.severity === 'error'" data-testid="problem">
               <span wyon-chip [tone]="p.severity === 'error' ? 'danger' : 'neutral'">{{ 'consistency.kind.' + p.kind | transloco }}</span>

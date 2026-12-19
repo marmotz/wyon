@@ -8,11 +8,12 @@ import { StatusEditor } from './status-editor';
 import { Button } from '../shared/ui/button';
 import { Card } from '../shared/ui/card';
 import { Callout } from '../shared/ui/callout';
+import { List } from '../shared/ui/list';
 
 /** Entry page of a project (D61): overview and quick access. The opening report is shown, never blocking (D55). */
 @Component({
   selector: 'wyon-project-home',
-  imports: [Callout, Card, Button, RouterLink, TranslocoPipe, ProjectSettingsForm, StatusEditor],
+  imports: [List, Callout, Card, Button, RouterLink, TranslocoPipe, ProjectSettingsForm, StatusEditor],
   template: `
     @if (project.project(); as p) {
       <section class="page" data-testid="project-home">
@@ -28,7 +29,7 @@ import { Callout } from '../shared/ui/callout';
           </div>
         }
 
-        <ul class="stats plain" data-testid="stats">
+        <ul wyon-list class="stats" data-testid="stats">
           <li><strong data-testid="stat-sheets">{{ report()?.sheets ?? 0 }}</strong> {{ 'home.sheets' | transloco: { count: report()?.sheets ?? 0 } }}</li>
           <li><strong data-testid="stat-texts">{{ report()?.texts ?? 0 }}</strong> {{ 'home.texts' | transloco: { count: report()?.texts ?? 0 } }}</li>
         </ul>

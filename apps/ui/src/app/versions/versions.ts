@@ -9,6 +9,7 @@ import { buildDiffRows, formatSavedAt, type DiffRow } from './diff-rows';
 import { Button } from '../shared/ui/button';
 import { Checkbox } from '../shared/ui/checkbox';
 import { Callout } from '../shared/ui/callout';
+import { List } from '../shared/ui/list';
 
 export type DiffMode = 'side' | 'inline';
 
@@ -29,7 +30,7 @@ function readMode(): DiffMode {
  */
 @Component({
   selector: 'wyon-versions',
-  imports: [Callout, Button, TranslocoPipe, RouterLink, Select, Checkbox],
+  imports: [List, Callout, Button, TranslocoPipe, RouterLink, Select, Checkbox],
   template: `
     <section class="page versions" data-testid="versions">
       <div class="row wrap">
@@ -52,7 +53,7 @@ function readMode(): DiffMode {
             @if (versions().length === 0) {
               <p class="muted" data-testid="versions-empty">{{ 'versions.empty' | transloco }}</p>
             }
-            <ul class="plain list" data-testid="version-list">
+            <ul wyon-list variant="lines" data-testid="version-list">
               @for (v of versions(); track v.id) {
                 <li [class.selected]="v.id === selected()">
                   <button type="button" wyon-button variant="ghost" left block (click)="select(v.id)" [attr.aria-pressed]="v.id === selected()" data-testid="version">

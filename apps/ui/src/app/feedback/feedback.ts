@@ -13,6 +13,7 @@ import { Checkbox } from '../shared/ui/checkbox';
 import { Chip } from '../shared/ui/chip';
 import { Card } from '../shared/ui/card';
 import { Callout } from '../shared/ui/callout';
+import { List } from '../shared/ui/list';
 
 const KINDS: readonly ('change' | 'comment')[] = ['change', 'comment'];
 const STATUSES: readonly FeedbackStatus[] = ['open', 'accepted', 'refused', 'resolved'];
@@ -27,7 +28,7 @@ export const isChange = (kind: FeedbackKind): boolean => kind !== 'comment';
  */
 @Component({
   selector: 'wyon-feedback',
-  imports: [Callout, Card, Chip, Button, TranslocoPipe, RouterLink, Select, Field, Checkbox],
+  imports: [List, Callout, Card, Chip, Button, TranslocoPipe, RouterLink, Select, Field, Checkbox],
   template: `
     <section class="page feedback" data-testid="feedback">
       <div class="row wrap">
@@ -56,7 +57,7 @@ export const isChange = (kind: FeedbackKind): boolean => kind !== 'comment';
             <button type="button" wyon-button variant="ghost" (click)="store.setFilter({ roundId: store.filter().roundId === round.id ? null : round.id })" [attr.aria-pressed]="store.filter().roundId === round.id" data-testid="round-filter">{{ 'feedback.round-show' | transloco }}</button>
             <button type="button" wyon-button variant="ghost-danger" (click)="store.deleteRound(round.id)" data-testid="round-delete">{{ 'feedback.round-delete' | transloco }}</button>
           </div>
-          <ul class="plain" data-testid="authors">
+          <ul wyon-list data-testid="authors">
             @for (author of round.authors; track author.name) {
               <li class="row wrap" data-testid="author" [attr.data-author]="author.name">
                 <strong>{{ author.name }}</strong>
@@ -106,7 +107,7 @@ export const isChange = (kind: FeedbackKind): boolean => kind !== 'comment';
         </div>
 
         <div class="split">
-          <ul class="plain list" data-testid="item-list">
+          <ul wyon-list variant="lines" data-testid="item-list">
             @for (item of store.items(); track item.id) {
               <li [class.selected]="item.id === store.selectedId()">
                 <button type="button" wyon-button variant="ghost" left block (click)="store.select(item.id)" [attr.aria-current]="item.id === store.selectedId()" data-testid="item" [attr.data-item]="item.id" [attr.data-status]="item.status">
@@ -165,7 +166,7 @@ export const isChange = (kind: FeedbackKind): boolean => kind !== 'comment';
                 }
 
                 @if (item.replies.length > 0) {
-                  <ul class="plain" data-testid="replies">
+                  <ul wyon-list data-testid="replies">
                     @for (r of item.replies; track $index) {
                       <li class="small"><strong>{{ r.author }}</strong> <span class="muted">{{ date(r.date) }}</span><br />{{ r.text }}</li>
                     }
@@ -218,7 +219,7 @@ export const isChange = (kind: FeedbackKind): boolean => kind !== 'comment';
 
       <h2>{{ 'feedback.snapshots' | transloco }}</h2>
       <p class="muted small">{{ 'feedback.snapshots-hint' | transloco }}</p>
-      <ul class="plain list" data-testid="snapshots">
+      <ul wyon-list variant="lines" data-testid="snapshots">
         @for (s of store.snapshots(); track s.exportId) {
           <li class="row wrap" data-testid="snapshot" [attr.data-export]="s.exportId">
             <span class="grow">
