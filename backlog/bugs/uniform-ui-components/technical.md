@@ -129,7 +129,25 @@ Inventaire réalisé sur `apps/ui/src` (fichiers `.ts` hors specs et hors `testi
 
 Hors périmètre de ces composants : `.chip` (déjà unifié), `date`/`range`/`file` natifs (à traiter dans le composant `wyon-field` seulement si un écart visuel est confirmé).
 
-Les tâches de création de ces composants et de migration des écrans seront créées après lecture de cet inventaire (`backlog-tasks` sera relancé).
+### Complément : doublons de fonctionnalité
+
+Le premier inventaire ne couvrait que les boutons, champs, cartes et listes. Comportements écrits plusieurs fois, vérifiés dans le code :
+
+| Fonctionnalité | Implémentations | Écart constaté | Composant |
+|---|---|---|---|
+| Dialogue modal | `.overlay` + `.dialog` dans `shell/capture/quick-capture.ts`, `shell/palette/command-palette.ts`, `writing/writing.ts` (lien, création de fiche) | Fermeture, focus et Échap réécrits dans chaque écran | `wyon-dialog` |
+| Confirmation de suppression | `.delete-popover` positionné à la main (`bible/sheet-editor.ts`) | Seul cas de confirmation ; son bouton poubelle n'utilise pas `wyon-delete-button` | `wyon-confirm` |
+| Recherche avec suggestions au clavier | palette d'actions, dialogue de lien (`writing.ts`), ouverture de fiche (`shell/panel/sheet-panel.ts`) | Trois listes et trois gestions du clavier ; le panneau réutilise la classe `.type-select-list` | `wyon-autocomplete` |
+| Puces | `.chip` (statut, danger, texte) dans 13 fichiers, `.filter-chip` (`sheet-list`), `.tag-chip` (`tags-input`), `.chips` (`field-editor`, `node-details`), `.chip-btn` (carte des liens), cible d'export avec un bouton « x » | Trois styles de puce supprimable et deux de puce à bascule | `wyon-chip`, `wyon-status-chip` |
+| Onglets | `writing/writing.ts` (`.tabs`), `structure/structure.ts` (boutons `role="tab"`) | Aspect et navigation clavier différents | `wyon-tabs` |
+| Ligne arborescente | `.tree-row` dans `structure/plan-tree.component.ts`, `progress/progress.ts`, `exchange/export.ts` | Retrait et survol recalculés dans chaque écran | `wyon-list` (variante arbre) |
+| Menu contextuel | `.context-menu` (`writing/writing.ts`) | Un seul usage ; positionnement à part | variante du socle popover, avec `wyon-dialog` |
+
+Déjà uniques, hors lot : `wyon-sheet-avatar`, `wyon-tags-input`, badge de navigation, frises chronologique et narrative.
+
+Règle pour toutes les tâches : le rendu reste celui de `develop`, comparé écran par écran avant de clore.
+
+Les tâches de création sont listées dans le découpage ci-dessous.
 
 ## Garde-fou (décision utilisateur)
 
@@ -158,3 +176,17 @@ Volet menus déroulants :
 Volet reste du catalogue :
 
 7. [#60](https://github.com/marmotz/wyon/issues/60) : inventaire des boutons, champs, cartes et listes. Les tâches de création de composants suivront cet inventaire.
+
+Suite du volet, d'après l'inventaire complété :
+
+8. [#68](https://github.com/marmotz/wyon/issues/68) : `feat(ui): add wyon-button`.
+9. [#69](https://github.com/marmotz/wyon/issues/69) : `refactor(ui): replace ad hoc buttons with wyon-button` (dépend de #68).
+10. [#70](https://github.com/marmotz/wyon/issues/70) : `feat(ui): add wyon-field and wyon-checkbox` (dépend de #68).
+11. [#71](https://github.com/marmotz/wyon/issues/71) : `feat(ui): add wyon-dialog and wyon-confirm` (dépend de #68).
+12. [#72](https://github.com/marmotz/wyon/issues/72) : `feat(ui): add wyon-autocomplete` (dépend de #71).
+13. [#73](https://github.com/marmotz/wyon/issues/73) : `feat(ui): add wyon-chip and wyon-status-chip` (dépend de #68).
+14. [#74](https://github.com/marmotz/wyon/issues/74) : `feat(ui): add wyon-tabs` (dépend de #68).
+15. [#75](https://github.com/marmotz/wyon/issues/75) : `feat(ui): add wyon-card`.
+16. [#76](https://github.com/marmotz/wyon/issues/76) : `feat(ui): add wyon-callout`.
+17. [#77](https://github.com/marmotz/wyon/issues/77) : `feat(ui): add wyon-list and wyon-table` (dépend de #68).
+18. [#78](https://github.com/marmotz/wyon/issues/78) : `chore(ui): remove dead component styles and complete the catalogue in CLAUDE.md` (dépend de #69, #70, #71, #72, #73, #74, #75, #76, #77).
