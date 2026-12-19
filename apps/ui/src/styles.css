@@ -60,7 +60,8 @@ pre { white-space: pre-wrap; }
 .skip:focus { left: 0.5rem; top: 0.5rem; z-index: 100; background: var(--surface); padding: 0.4rem; }
 
 /* Chips (buttons are styled by wyon-button, in shared/ui/button.ts: the rules below only adapt them to their context) */
-.chip { display: inline-block; padding: 0.1rem 0.65rem; border-radius: 999px; background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); font-size: 0.78rem; }
+/* one pixel more above than below: the capitals of the interface font sit high in their line */
+.chip { display: inline-block; padding: calc(0.1rem + 1px) 0.65rem calc(0.1rem - 1px); border-radius: 999px; background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); font-size: 0.78rem; }
 .chip.danger { color: var(--danger); }
 /* A status chip: neutral (no data-color) for "no status" and an unknown status; the label is always shown. */
 .chip.status[data-color='orange'] { background: var(--status-orange-bg); color: var(--status-orange); border-color: color-mix(in srgb, var(--status-orange) 35%, transparent); }

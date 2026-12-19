@@ -142,3 +142,24 @@ test('does not clip the ring of the colour dot of a drop-down', async () => {
     await session.close();
   }
 });
+
+test('lowers the text of a chip to the middle of its bubble', async () => {
+  const session = await launch();
+  const { page } = session;
+  try {
+    await createProject(session, 'Chip');
+    await page.getByTestId('nav-bible').click();
+    await page.getByTestId('new-sheet').click();
+    await chooseOption(page, 'create-type', 'character');
+    await page.getByTestId('create-title').fill('Marie');
+    await page.getByTestId('create-submit').click();
+    await chooseOption(page, 'status', 'todo');
+
+    const chip = page.getByTestId('row-status').first();
+    await expect(chip).toHaveCSS('padding-top', '2.5px');
+    await expect(chip).toHaveCSS('padding-bottom', '0.5px');
+    noErrors(session);
+  } finally {
+    await session.close();
+  }
+});
