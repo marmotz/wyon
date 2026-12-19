@@ -1,6 +1,6 @@
 import { diffHunks } from '@wyon/core';
 import { describe, expect, it } from 'vitest';
-import { buildDiffRows, formatSavedAt } from './diff-rows';
+import { buildDiffRows } from './diff-rows';
 
 describe('buildDiffRows', () => {
   it('returns one context row for identical texts', () => {
@@ -35,12 +35,5 @@ describe('buildDiffRows', () => {
     expect(contexts.every((r) => r.shortened)).toBe(true);
     expect(contexts[0]!.text.length).toBeLessThan(300);
     expect(contexts[0]!.text.endsWith('word ')).toBe(true);
-  });
-});
-
-describe('formatSavedAt', () => {
-  it('formats an ISO date and returns anything else untouched', () => {
-    expect(formatSavedAt('2026-12-15T10:00:00.000Z', 'en-GB')).toContain('2026');
-    expect(formatSavedAt('not a date')).toBe('not a date');
   });
 });

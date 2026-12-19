@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { datePlaceholder, formatDate, parseDate } from './date-format';
+import { datePlaceholder, formatDate, formatDay, parseDate } from './date-format';
 
 describe('date format', () => {
   it('writes a stored date the way the locale does, partial dates included', () => {
@@ -34,5 +34,12 @@ describe('date format', () => {
   it('gives a placeholder in the locale format', () => {
     expect(datePlaceholder('fr')).toBe('31/12/2026');
     expect(datePlaceholder('en-US')).toBe('12/31/2026');
+  });
+
+  it('writes the day of a timestamp for reading in the locale, and returns anything else untouched', () => {
+    const iso = '2026-12-15T12:00:00.000Z';
+    expect(formatDay(iso, 'fr')).toBe('15 déc. 2026');
+    expect(formatDay(iso, 'en-US')).toBe('Dec 15, 2026');
+    expect(formatDay('not a date', 'fr')).toBe('not a date');
   });
 });

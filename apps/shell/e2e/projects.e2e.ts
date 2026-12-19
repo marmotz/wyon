@@ -64,6 +64,7 @@ test('a cancelled folder dialog changes nothing, an opened project is remembered
 
     const folder = await emptyFolder();
     await chooseFolder(session.app, folder);
+    await page.getByTestId('new-project').click();
     await page.getByTestId('new-title').fill('Autre');
     await page.getByTestId('create-project').click();
     await expect(page.getByTestId('project-home')).toBeVisible();

@@ -64,6 +64,7 @@ export async function createProject(session: Session, title: string, language = 
   const folder = await emptyFolder();
   await chooseFolder(session.app, folder);
   const { page } = session;
+  await page.getByTestId('new-project').click();
   await page.getByTestId('new-title').fill(title);
   await chooseOption(page, 'new-language', language);
   await page.getByTestId('create-project').click();

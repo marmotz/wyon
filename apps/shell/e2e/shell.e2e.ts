@@ -72,12 +72,14 @@ test('the bundled language packs are available and the app loads from file:// wi
   const { page } = session;
   try {
     expect(page.url()).toMatch(/^file:\/\/.*\/dist\/ui\/index\.html#\/welcome$/);
+    await page.getByTestId('new-project').click();
     await page.getByTestId('new-language').click();
     const options = page.locator('[data-testid^="new-language-"]');
     await expect(options.first()).toBeVisible();
     const names = await options.allInnerTexts();
     await page.keyboard.press('Escape');
     expect(names).toEqual(expect.arrayContaining(['Français', 'English (British)', 'English (American)']));
+    await page.getByTestId('create-dialog').click({ position: { x: 5, y: 5 } });
     await createProject(session, 'Roman');
     noErrors(session);
   } finally {

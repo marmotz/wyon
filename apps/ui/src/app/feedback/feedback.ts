@@ -5,7 +5,7 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import type { FeedbackItem, FeedbackKind, FeedbackRoundSummary, FeedbackStatus } from '@wyon/core';
 import { ProjectState } from '../core/project/project-state';
 import { Select, type SelectOption } from '../shared/ui/select';
-import { formatSavedAt } from '../versions/diff-rows';
+import { formatTimestamp } from '../shared/ui/date-format';
 import { FeedbackStore } from './feedback-store';
 import { Button } from '../shared/ui/button';
 import { Field } from '../shared/ui/field';
@@ -286,7 +286,7 @@ export class Feedback {
   }
 
   protected date(iso: string): string {
-    return iso === '' ? '' : formatSavedAt(iso, this.transloco.getActiveLang());
+    return iso === '' ? '' : formatTimestamp(iso, this.transloco);
   }
 
   protected summary(item: FeedbackItem): string {

@@ -5,7 +5,8 @@ import { WyonError, type TextSummary, type TextVersionComparison, type TextVersi
 import { WYON_API } from '../core/api/wyon-api';
 import { Notifier } from '../core/util/notifier';
 import { Select, type SelectOption } from '../shared/ui/select';
-import { buildDiffRows, formatSavedAt, type DiffRow } from './diff-rows';
+import { formatTimestamp } from '../shared/ui/date-format';
+import { buildDiffRows, type DiffRow } from './diff-rows';
 import { Button } from '../shared/ui/button';
 import { Checkbox } from '../shared/ui/checkbox';
 import { Callout } from '../shared/ui/callout';
@@ -176,7 +177,7 @@ export class Versions {
   }
 
   protected date(iso: string): string {
-    return formatSavedAt(iso, this.transloco.getActiveLang());
+    return formatTimestamp(iso, this.transloco);
   }
 
   private async loadTexts(): Promise<void> {
