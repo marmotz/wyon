@@ -9,6 +9,7 @@ import { datePlaceholder, formatDate, parseDate } from './date-format';
 import { Button } from '../shared/ui/button';
 import { Field } from '../shared/ui/field';
 import { Chip } from '../shared/ui/chip';
+import { Card } from '../shared/ui/card';
 
 interface Nickname {
   name: string;
@@ -35,7 +36,7 @@ const clean = <T extends object>(obj: T): T => Object.fromEntries(Object.entries
  */
 @Component({
   selector: 'wyon-field-editor',
-  imports: [Chip, Button, TranslocoPipe, Select, DeleteButton, Field],
+  imports: [Card, Chip, Button, TranslocoPipe, Select, DeleteButton, Field],
   template: `
     <div wyon-field spaced [label]="'sheet.field.' + def().name | transloco" [for]="'f-' + def().name" [error]="problem()" [attr.data-testid]="'field-' + def().name">
       @switch (def().kind) {
@@ -66,7 +67,7 @@ const clean = <T extends object>(obj: T): T => Object.fromEntries(Object.entries
         @case ('identities') {
           <div class="identities">
             @for (identity of identities(); track $index; let i = $index) {
-              <fieldset class="identity" data-testid="identity">
+              <fieldset wyon-card variant="plain" class="identity" data-testid="identity">
                 <div class="row wrap">
                   <input type="text" [attr.aria-label]="'sheet.identity.first-name' | transloco" [placeholder]="'sheet.identity.first-name' | transloco" [value]="identity.firstName ?? ''" (input)="setIdentity(i, 'firstName', $event)" data-testid="identity-first" />
                   <input type="text" [attr.aria-label]="'sheet.identity.last-name' | transloco" [placeholder]="'sheet.identity.last-name' | transloco" [value]="identity.lastName ?? ''" (input)="setIdentity(i, 'lastName', $event)" />

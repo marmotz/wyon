@@ -7,11 +7,12 @@ import { ProjectState } from '../core/project/project-state';
 import { Select, type SelectOption } from '../shared/ui/select';
 import { Button } from '../shared/ui/button';
 import { Field } from '../shared/ui/field';
+import { Card } from '../shared/ui/card';
 
 /** Start screen (D61): open, create, recent projects. Nothing here is mandatory. */
 @Component({
   selector: 'wyon-welcome',
-  imports: [Button, TranslocoPipe, DatePipe, Select, Field],
+  imports: [Card, Button, TranslocoPipe, DatePipe, Select, Field],
   template: `
     <section class="page" data-testid="welcome">
       <h1>{{ 'welcome.title' | transloco }}</h1>
@@ -21,7 +22,7 @@ import { Field } from '../shared/ui/field';
       }
 
       <div class="grid2">
-        <div class="box">
+        <div wyon-card>
           <h2>{{ 'welcome.open' | transloco }}</h2>
           <button type="button" wyon-button variant="primary" [disabled]="project.busy()" (click)="open()" data-testid="open-project">
             {{ 'welcome.open-button' | transloco }}
@@ -46,7 +47,7 @@ import { Field } from '../shared/ui/field';
           }
         </div>
 
-        <form class="box" (submit)="create($event)">
+        <form wyon-card (submit)="create($event)">
           <h2>{{ 'welcome.create' | transloco }}</h2>
           <label wyon-field [label]="'welcome.project-title' | transloco">
             <input type="text" [value]="title()" (input)="title.set(value($event))" data-testid="new-title" />

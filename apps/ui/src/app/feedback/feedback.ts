@@ -11,6 +11,7 @@ import { Button } from '../shared/ui/button';
 import { Field } from '../shared/ui/field';
 import { Checkbox } from '../shared/ui/checkbox';
 import { Chip } from '../shared/ui/chip';
+import { Card } from '../shared/ui/card';
 
 const KINDS: readonly ('change' | 'comment')[] = ['change', 'comment'];
 const STATUSES: readonly FeedbackStatus[] = ['open', 'accepted', 'refused', 'resolved'];
@@ -25,7 +26,7 @@ export const isChange = (kind: FeedbackKind): boolean => kind !== 'comment';
  */
 @Component({
   selector: 'wyon-feedback',
-  imports: [Chip, Button, TranslocoPipe, RouterLink, Select, Field, Checkbox],
+  imports: [Card, Chip, Button, TranslocoPipe, RouterLink, Select, Field, Checkbox],
   template: `
     <section class="page feedback" data-testid="feedback">
       <div class="row wrap">
@@ -40,7 +41,7 @@ export const isChange = (kind: FeedbackKind): boolean => kind !== 'comment';
       }
 
       @for (round of store.rounds(); track round.id) {
-        <div class="box round" data-testid="round" [attr.data-round]="round.id">
+        <div wyon-card class="round" data-testid="round" [attr.data-round]="round.id">
           <div class="row wrap">
             <strong class="grow">{{ round.fileName || round.id }}</strong>
             <span class="muted small">{{ date(round.importedAt) }}</span>
@@ -128,7 +129,7 @@ export const isChange = (kind: FeedbackKind): boolean => kind !== 'comment';
 
           <div>
             @if (store.selected(); as item) {
-              <article class="box" data-testid="detail" [attr.data-item]="item.id">
+              <article wyon-card data-testid="detail" [attr.data-item]="item.id">
                 <div class="row wrap">
                   <h3 class="grow">{{ 'feedback.kind.' + item.kind | transloco }} - {{ item.person ?? item.author }}</h3>
                   <button type="button" wyon-button variant="ghost" (click)="store.move(-1)" data-testid="item-previous">{{ 'feedback.previous' | transloco }}</button>

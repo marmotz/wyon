@@ -13,6 +13,7 @@ import { Button } from '../shared/ui/button';
 import { Field } from '../shared/ui/field';
 import { Checkbox } from '../shared/ui/checkbox';
 import { Chip } from '../shared/ui/chip';
+import { Card } from '../shared/ui/card';
 
 export type ProfileOrigin = 'starter' | 'global' | 'project' | 'new';
 
@@ -29,7 +30,7 @@ interface ListItem {
  */
 @Component({
   selector: 'wyon-typography',
-  imports: [Chip, Button, TranslocoPipe, NgTemplateOutlet, Select, Field, Checkbox],
+  imports: [Card, Chip, Button, TranslocoPipe, NgTemplateOutlet, Select, Field, Checkbox],
   template: `
     <section class="page typography" data-testid="typography">
       <h1>{{ 'nav.typography' | transloco }}</h1>
@@ -53,7 +54,7 @@ interface ListItem {
           @if (project.isOpen()) {
             <h2>{{ 'typo.project' | transloco }}</h2>
             @if (projectProfile(); as pp) {
-              <div class="box" data-testid="project-profile">
+              <div wyon-card data-testid="project-profile">
                 <p>
                   <strong data-testid="project-profile-name">{{ pp.profile.name }}</strong>
                   <span wyon-chip data-testid="project-embedded">{{ (pp.embedded ? 'typo.project-embedded' : 'typo.project-starter') | transloco }}</span>
@@ -75,7 +76,7 @@ interface ListItem {
 
         <div>
           @if (draft(); as d) {
-            <form class="box" (submit)="$event.preventDefault()" (focusout)="autosave()" data-testid="profile-form">
+            <form wyon-card (submit)="$event.preventDefault()" (focusout)="autosave()" data-testid="profile-form">
               <h2>{{ title() }}</h2>
               @if (readOnly()) {
                 <p class="banner" data-testid="readonly-note">{{ 'typo.readonly' | transloco }}</p>

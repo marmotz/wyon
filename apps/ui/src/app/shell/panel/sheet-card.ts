@@ -10,13 +10,16 @@ import { LanguageService } from '../../core/i18n/i18n';
 import { SheetPanelService, type PanelEntry } from './sheet-panel.service';
 import { Button } from '../../shared/ui/button';
 import { Chip } from '../../shared/ui/chip';
+import { Card } from '../../shared/ui/card';
 
 /** One sheet of the panel: identity header with hover actions, then what the sheet says. Links are followable. */
 @Component({
   selector: 'wyon-sheet-card',
-  imports: [Chip, Button, RouterLink, TranslocoPipe, SheetAvatar, SheetIdentity],
+  imports: [Card, Chip, Button, RouterLink, TranslocoPipe, SheetAvatar, SheetIdentity],
   template: `
     <article
+      wyon-card
+      variant="plain"
       class="sheet-card"
       [class.pinned]="entry().pinned"
       [class.dragging]="dragging()"

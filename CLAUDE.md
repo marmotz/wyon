@@ -43,6 +43,12 @@
 |-----------|-----|
 | `wyon-tabs` | Every tab list: `items` (`id`, `label`, `testId`, `closeLabel`), `active`, `label`, `variant` (`document` bar of open texts, `views` buttons), `picked`, `closed`. Arrows, Home and End move and select. |
 
+### Card and callout catalogue
+
+| Component | Use |
+|-----------|-----|
+| `wyon-card` | Attribute for every bordered surface. `variant`: `box` (default, padded block), `plain` (frame only, the context sets the padding), `interactive` (large choice or shortcut on a `<a>` or `<button>`). |
+
 ### Button catalogue
 
 | Component | Use |

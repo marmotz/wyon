@@ -10,6 +10,7 @@ import { WritingCalendar } from './writing-calendar';
 import { Field } from '../shared/ui/field';
 import { Checkbox } from '../shared/ui/checkbox';
 import { StatusChip } from '../shared/ui/status-chip';
+import { Card } from '../shared/ui/card';
 
 interface StatusRow {
   readonly id: string;
@@ -33,7 +34,7 @@ export function parseGoal(raw: string): number | null {
  */
 @Component({
   selector: 'wyon-progress',
-  imports: [StatusChip, TranslocoPipe, WritingCalendar, Field, Checkbox],
+  imports: [Card, StatusChip, TranslocoPipe, WritingCalendar, Field, Checkbox],
   template: `
     <section class="page" data-testid="progress">
       <h1>{{ 'nav.progress' | transloco }}</h1>
@@ -56,13 +57,13 @@ export function parseGoal(raw: string): number | null {
 
         <div class="grid2" data-testid="goal-gauges">
           @if (v.goals.daily; as g) {
-            <div class="box" data-testid="gauge-daily">{{ 'progress.goal-daily' | transloco }} {{ gauge(g) }}</div>
+            <div wyon-card data-testid="gauge-daily">{{ 'progress.goal-daily' | transloco }} {{ gauge(g) }}</div>
           }
           @if (v.goals.session; as g) {
-            <div class="box" data-testid="gauge-session">{{ 'progress.goal-session' | transloco }} {{ gauge(g) }}</div>
+            <div wyon-card data-testid="gauge-session">{{ 'progress.goal-session' | transloco }} {{ gauge(g) }}</div>
           }
           @if (v.goals.project; as g) {
-            <div class="box" data-testid="gauge-project">
+            <div wyon-card data-testid="gauge-project">
               {{ 'progress.goal-project' | transloco }} {{ gauge(g) }}
               @if (g.date) {
                 <small class="muted">{{ 'progress.due' | transloco: { date: g.date } }}</small>

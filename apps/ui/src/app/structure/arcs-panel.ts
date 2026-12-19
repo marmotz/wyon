@@ -4,6 +4,7 @@ import { Notifier } from '../core/util/notifier';
 import { arcColor, arcLetter } from './arc-colors';
 import { StructureStore } from './structure-store';
 import { Button } from '../shared/ui/button';
+import { Card } from '../shared/ui/card';
 
 /**
  * Narrative arcs and parallel plots (structure.md): list, rename, delete, and a new arc for the selected text.
@@ -11,9 +12,9 @@ import { Button } from '../shared/ui/button';
  */
 @Component({
   selector: 'wyon-arcs-panel',
-  imports: [Button, TranslocoPipe],
+  imports: [Card, Button, TranslocoPipe],
   template: `
-    <section class="box arcs" [attr.aria-label]="'structure.arcs' | transloco" data-testid="arcs">
+    <section wyon-card class="arcs" [attr.aria-label]="'structure.arcs' | transloco" data-testid="arcs">
       <h2>{{ 'structure.arcs' | transloco }}</h2>
       <ul class="plain">
         @for (arc of store.arcs(); track arc.name; let i = $index) {

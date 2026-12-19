@@ -7,13 +7,14 @@ import { arcColor, arcLetter } from './arc-colors';
 import { Button } from '../shared/ui/button';
 import { Field } from '../shared/ui/field';
 import { Chip } from '../shared/ui/chip';
+import { Card } from '../shared/ui/card';
 
 /** Details of the selected section or text: name, label, summary, notes (structure.md), status, date and arcs. */
 @Component({
   selector: 'wyon-node-details',
-  imports: [Chip, Button, TranslocoPipe, StatusSelect, Field],
+  imports: [Card, Chip, Button, TranslocoPipe, StatusSelect, Field],
   template: `
-    <section class="box node-details" [attr.aria-label]="'structure.details' | transloco" data-testid="node-details">
+    <section wyon-card class="node-details" [attr.aria-label]="'structure.details' | transloco" data-testid="node-details">
       @if (section(); as s) {
         <h2>{{ 'structure.section' | transloco }}</h2>
         <div wyon-field [label]="'structure.name' | transloco" for="nd-title">

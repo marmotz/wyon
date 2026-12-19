@@ -99,14 +99,12 @@ pre { white-space: pre-wrap; }
 .nav-actions { display: flex; flex-direction: column; gap: 0.4rem; }
 .nav-actions [wyon-button] { justify-content: space-between; }
 .nav-footer { margin-top: auto; }
-.box { border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1rem 1.25rem; background: var(--surface); }
 .banner { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; padding: 0.6rem 0.9rem; border-radius: var(--radius); background: var(--surface-2); margin: 0.5rem 0; }
 .banner.warn { background: var(--warn-bg); }
 .list > li { padding: 0.6rem 0.4rem; border-bottom: 1px solid var(--border); }
 .list > li.selected { background: var(--accent-soft); border-radius: var(--radius); }
 .stats { display: flex; gap: 1.5rem; margin: 1rem 0; }
 .stats strong { font-size: 1.8rem; letter-spacing: -0.02em; }
-.identity { border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 0.4rem; }
 .table { border-collapse: collapse; width: 100%; }
 .table th { text-align: left; font-weight: 400; padding: 0.25rem 0.5rem; }
 .problem.error-row { border-left: 3px solid var(--danger); padding-left: 0.5rem; }
@@ -125,7 +123,6 @@ wyon-delete-button { display: inline-flex; }
 /* Inbox */
 .split { display: grid; grid-template-columns: minmax(14rem, 22rem) 1fr; gap: 1rem; margin-top: 0.75rem; }
 .note-area { min-height: 16rem; }
-.classify { border: 1px solid var(--border); border-radius: var(--radius); margin: 0.75rem 0; }
 .dropzones { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
 .dropzones p { flex-basis: 100%; margin: 0; }
 .dropzone { padding: 0.5rem 0.8rem; border: 2px dashed var(--border); border-radius: var(--radius); }
@@ -138,7 +135,7 @@ wyon-delete-button { display: inline-flex; }
 .sheet-panel .search { position: relative; }
 .sheet-panel .search input { display: block; width: 100%; box-sizing: border-box; }
 .sheet-panel { display: flex; flex-direction: column; gap: 0.6rem; }
-.sheet-card { min-width: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); overflow-wrap: anywhere; }
+.sheet-card { min-width: 0; box-shadow: var(--shadow); overflow-wrap: anywhere; }
 .sheet-card.pinned { border-color: var(--accent); }
 .sheet-card { position: relative; }
 .sheet-card.dragging { opacity: 0.45; }
@@ -423,7 +420,7 @@ wyon-field-editor > [wyon-field] { flex: 1 1 auto; min-width: 0; }
 
 /* identities */
 .identities { display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; }
-.identity { min-width: 0; margin: 0; padding: 0.6rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); display: flex; flex-direction: column; gap: 0.4rem; }
+fieldset[wyon-card].identity { min-width: 0; margin: 0; padding: 0.6rem; background: var(--bg); display: flex; flex-direction: column; gap: 0.4rem; }
 .identity .row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; align-items: center; }
 .identity .row [wyon-button] { justify-self: start; }
 .identity .identity-actions { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
@@ -433,7 +430,7 @@ wyon-field-editor > [wyon-field] { flex: 1 1 auto; min-width: 0; }
 .identity .nick > input:nth-child(2) { grid-column: 1 / -1; }
 .identity .nick > wyon-delete-button { grid-column: 2; grid-row: 1; align-self: center; justify-self: end; }
 /* What a delete button would remove turns red while it is hovered or focused. */
-.deletable, .identity { border-radius: calc(var(--radius) - 2px); transition: background-color 0.12s; }
+.deletable, fieldset[wyon-card].identity { border-radius: calc(var(--radius) - 2px); transition: background-color 0.12s; }
 /* A row (`.deletable`) with a `wyon-delete-button` as direct child; an identity has it in its actions bar. */
 .deletable:has(> wyon-delete-button .danger-icon:is(:hover, :focus-visible)), .identity:has(> .identity-actions > wyon-delete-button .danger-icon:is(:hover, :focus-visible)) { background: color-mix(in srgb, var(--danger) 16%, var(--bg)); }
 .identity .nick { padding-block: 0.3rem; padding-right: 0.3rem; border-radius: calc(var(--radius) - 2px); }

@@ -6,10 +6,11 @@ import { NAV_ICONS } from '../nav-icons';
 import { Dialog } from '../../shared/ui/dialog';
 import { CaptureService } from './capture.service';
 import { Button } from '../../shared/ui/button';
+import { Card } from '../../shared/ui/card';
 
 @Component({
   selector: 'wyon-quick-capture',
-  imports: [Button, Dialog, TranslocoPipe, TypeSelect],
+  imports: [Card, Button, Dialog, TranslocoPipe, TypeSelect],
   template: `
     @if (capture.isOpen()) {
       <wyon-dialog roomy [label]="'capture.title' | transloco" testId="capture-overlay" (closed)="capture.close()">
@@ -26,12 +27,12 @@ import { Button } from '../../shared/ui/button';
           ></textarea>
           <h3 class="kind-heading" data-testid="capture-classify-heading">{{ 'capture.classify-as' | transloco }}</h3>
           <div class="kind-cards" role="group" [attr.aria-label]="'capture.classify-as' | transloco">
-            <button type="button" class="kind-card" [attr.aria-pressed]="capture.kind() === 'text'" (click)="capture.setKind('text')" data-testid="capture-kind-text">
+            <button type="button" wyon-card variant="interactive" class="kind-card" [attr.aria-pressed]="capture.kind() === 'text'" (click)="capture.setKind('text')" data-testid="capture-kind-text">
               <svg class="kind-icon" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="textIcon" /></svg>
               <span class="kind-label"><strong>{{ 'capture.kind.text' | transloco }}</strong></span>
             </button>
             <div class="kind-sheet">
-              <button type="button" class="kind-card" [attr.aria-pressed]="capture.kind() === 'sheet'" (click)="capture.setKind('sheet')" data-testid="capture-kind-sheet">
+              <button type="button" wyon-card variant="interactive" class="kind-card" [attr.aria-pressed]="capture.kind() === 'sheet'" (click)="capture.setKind('sheet')" data-testid="capture-kind-sheet">
                 <svg class="kind-icon" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="sheetIcon" /></svg>
                 <span class="kind-label">
                   <strong>{{ 'capture.kind.sheet' | transloco }}</strong>
@@ -73,7 +74,7 @@ import { Button } from '../../shared/ui/button';
     /* Two big choices, half the width each, sized like the quick-access cards of the project home. */
     .kind-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; margin: 0.75rem 0 1rem; }
     .kind-sheet { position: relative; }
-    .kind-card { display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 6.8rem; box-sizing: border-box; padding: 1rem 3.2rem 1rem 1.25rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+    button.kind-card { width: 100%; padding-right: 3.2rem; font: inherit; font-weight: 600; text-align: left; }
     .kind-cards > .kind-card { padding-right: 1.25rem; }
     .kind-card:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
     /* Selected: an accent border and a barely visible tint; the text keeps its colour, only the icon takes the accent. */

@@ -27,6 +27,7 @@ import { Field } from '../shared/ui/field';
 import { Checkbox } from '../shared/ui/checkbox';
 import { ContextMenu } from '../shared/ui/context-menu';
 import { Dialog } from '../shared/ui/dialog';
+import { Card } from '../shared/ui/card';
 
 const SAVE_DELAY_MS = 800;
 const CARD_GAP = 76;
@@ -38,7 +39,7 @@ const CARD_GAP = 76;
  */
 @Component({
   selector: 'wyon-writing',
-  imports: [Autocomplete, ContextMenu, Dialog, Button, Tabs, TiptapEditorDirective, TranslocoPipe, Select, TypeSelect, Field, Checkbox],
+  imports: [Card, Autocomplete, ContextMenu, Dialog, Button, Tabs, TiptapEditorDirective, TranslocoPipe, Select, TypeSelect, Field, Checkbox],
   host: { '(window:resize)': 'layoutMargin()' },
   template: `
     <section
@@ -88,7 +89,7 @@ const CARD_GAP = 76;
       }
 
       @if (appearanceOpen()) {
-        <div class="box appearance row wrap" role="group" [attr.aria-label]="'writing.appearance.title' | transloco" data-testid="appearance">
+        <div wyon-card class="appearance row wrap" role="group" [attr.aria-label]="'writing.appearance.title' | transloco" data-testid="appearance">
           <div wyon-field inline [label]="'writing.appearance.theme' | transloco">
             <wyon-select [label]="'writing.appearance.theme' | transloco" [options]="themeOptions()" [value]="prefs.prefs().theme" (picked)="prefs.set({ theme: $any($event) })" testId="pref-theme" />
           </div>
@@ -192,7 +193,7 @@ const CARD_GAP = 76;
               <h3>{{ 'writing.assist.tips' | transloco }}</h3>
               <ul class="plain" data-testid="tips">
                 @for (tip of tips(); track tip.id) {
-                  <li class="box tip" data-testid="tip">
+                  <li wyon-card class="tip" data-testid="tip">
                     <strong>{{ 'tip.' + tip.id + '.title' | transloco }}</strong>
                     <p class="small">{{ 'tip.' + tip.id + '.body' | transloco }}</p>
                     <button type="button" wyon-button variant="ghost" class="small" (click)="dismissTip(tip.id)" data-testid="tip-dismiss">{{ 'writing.assist.dismiss' | transloco }}</button>

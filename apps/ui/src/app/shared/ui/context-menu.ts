@@ -1,10 +1,12 @@
 import { Component, input, output } from '@angular/core';
+import { Card } from './card';
 
 /** Floating menu at a pointer position; it keeps the focus where it is. Any click or Escape closes it. */
 @Component({
   selector: 'wyon-context-menu',
+  imports: [Card],
   template: `
-    <div class="context-menu box" role="menu" [style.left.px]="x()" [style.top.px]="y()" [attr.data-testid]="testId() || null">
+    <div wyon-card class="context-menu" role="menu" [style.left.px]="x()" [style.top.px]="y()" [attr.data-testid]="testId() || null">
       <ng-content />
     </div>
   `,
