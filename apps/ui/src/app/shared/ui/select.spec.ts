@@ -162,4 +162,12 @@ describe('Select', () => {
     expect(allByTestId(el, 'pick-a')).toHaveLength(1);
     expect(el.querySelectorAll('[role="option"]')).toHaveLength(3);
   });
+
+  it('rings the trigger on any focus only for the plain variant', async () => {
+    const { fixture, host, el } = await render();
+    expect(byTestId(el, 'pick').classList).toContain('ring');
+    host.variant.set('swatch');
+    await fixture.whenStable();
+    expect(byTestId(el, 'pick').classList).not.toContain('ring');
+  });
 });

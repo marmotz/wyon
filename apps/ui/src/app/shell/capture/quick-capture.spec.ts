@@ -140,6 +140,18 @@ describe('QuickCapture', () => {
     expect(capture.isOpen()).toBe(true);
   });
 
+  it('hangs the type list from the whole sheet card', async () => {
+    await setupHarness({ project: true });
+    const fixture = TestBed.createComponent(QuickCapture);
+    const el = fixture.nativeElement as HTMLElement;
+    TestBed.inject(CaptureService).open();
+    await fixture.whenStable();
+    el.querySelector<HTMLElement>('.kind-sheet')!.getBoundingClientRect = () => new DOMRect(40, 10, 300, 50);
+    byTestId(el, 'create-type').click();
+    await fixture.whenStable();
+    expect(el.querySelector<HTMLElement>('[role="listbox"]')?.style.minWidth).toBe('300px');
+  });
+
   it('picks the sheet type from the list and creates a sheet of that type on close', async () => {
     const { api } = await setupHarness({ project: true });
     const fixture = TestBed.createComponent(QuickCapture);

@@ -27,12 +27,11 @@ export interface SelectOption {
   selector: 'wyon-select',
   imports: [StatusChip, SelectShell, NgTemplateOutlet],
   styles: `
-    .icon { flex: none; width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .icon { flex: none; width: 0.95rem; height: 0.95rem; opacity: 0.85; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
     .grow { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     .text { display: flex; flex-direction: column; min-width: 0; }
     .description { font-size: 0.78rem; font-weight: 400; color: var(--muted); }
     .count { flex: none; font-size: 0.78rem; color: var(--muted); }
-    .placeholder { color: var(--muted); }
   `,
   template: `
     <ng-template #face let-o let-inTrigger="inTrigger">
@@ -55,7 +54,7 @@ export interface SelectOption {
       @if (current(); as c) {
         <ng-container *ngTemplateOutlet="face; context: { $implicit: c, inTrigger: true }" />
       } @else {
-        <span class="grow placeholder">{{ placeholder() }}</span>
+        <span class="grow">{{ placeholder() }}</span>
       }
     </ng-template>
     <ng-template #optionTpl let-item>
@@ -78,6 +77,8 @@ export interface SelectOption {
       [block]="block()"
       [chip]="variant() === 'chip'"
       [bare]="bare()"
+      [anchor]="anchor()"
+      [ring]="variant() === 'plain' && !bare()"
       [color]="current()?.color ?? null"
       (chosen)="pick($event)"
     />
@@ -100,6 +101,8 @@ export class Select {
   readonly block = input(false);
   /** Shows the chevron alone as the trigger (a menu opened from a button-like control). */
   readonly bare = input(false);
+  /** Element the list hangs from and is as wide as, instead of the trigger. */
+  readonly anchor = input<HTMLElement | null>(null);
   /** Interface theme the palette swatches are drawn for. */
   readonly theme = input<string | null>(null);
   /** Emitted at every choice of the user, even on the value already shown. */

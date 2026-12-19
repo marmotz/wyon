@@ -9,7 +9,7 @@ import { Select, type SelectOption } from './select';
 @Component({
   selector: 'wyon-type-select',
   imports: [Select],
-  template: `<wyon-select [options]="options()" [value]="value()" (valueChange)="value.set($any($event))" [label]="label()" [testId]="testId()" [bare]="bare()" [block]="!bare()" />`,
+  template: `<wyon-select [options]="options()" [value]="value()" (valueChange)="value.set($any($event))" [label]="label()" [testId]="testId()" [bare]="bare()" [anchor]="anchor()" [block]="!bare()" />`,
 })
 export class TypeSelect {
   private readonly transloco = inject(TranslocoService);
@@ -21,6 +21,8 @@ export class TypeSelect {
   readonly testId = input('');
   /** Only the chevron as trigger, for a menu attached to another control. */
   readonly bare = input(false);
+  /** Element the list hangs from and is as wide as, instead of the trigger. */
+  readonly anchor = input<HTMLElement | null>(null);
   readonly value = model.required<SheetType>();
 
   protected readonly options = computed<SelectOption[]>(() => {

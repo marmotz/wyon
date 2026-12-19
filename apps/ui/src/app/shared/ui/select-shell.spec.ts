@@ -25,6 +25,19 @@ class Host {
   readonly chosen: string[] = [];
 }
 
+@Component({
+  imports: [SelectShell],
+  template: `
+    <ng-template #face>face</ng-template>
+    <ng-template #opt let-item>{{ item.label }}</ng-template>
+    <div #box></div>
+    <wyon-select-shell testId="a" [items]="items" [anchor]="box" [triggerTemplate]="face" [optionTemplate]="opt" />
+  `,
+})
+class Anchored {
+  readonly items = ITEMS;
+}
+
 async function render() {
   await setupHarness();
   const fixture = TestBed.createComponent(Host);
@@ -140,4 +153,20 @@ describe('SelectShell', () => {
     expect(getComputedStyle(byTestId(el, 'm').querySelector('.content')!).display).toBe('none');
     expect(byTestId(el, 's').classList.contains('bare')).toBe(false);
   });
+
+  it('hangs the list from the anchor when one is given, as wide as it', async () => {
+    await setupHarness();
+    const fixture = TestBed.createComponent(Anchored);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const anchor = el.querySelector('div')!;
+    anchor.getBoundingClientRect = () => new DOMRect(40, 10, 300, 50);
+    byTestId(el, 'a').click();
+    await fixture.whenStable();
+    const list = el.querySelector<HTMLElement>('ul')!;
+    expect(list.style.minWidth).toBe('300px');
+    expect(list.style.left).toBe('40px');
+    expect(list.style.top).toBe('64px');
+  });
 });
+

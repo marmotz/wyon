@@ -31,7 +31,7 @@ import { Card } from '../../shared/ui/card';
               <svg class="kind-icon" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="textIcon" /></svg>
               <span class="kind-label"><strong>{{ 'capture.kind.text' | transloco }}</strong></span>
             </button>
-            <div class="kind-sheet">
+            <div #kindSheet class="kind-sheet">
               <button type="button" wyon-card variant="interactive" class="kind-card" [attr.aria-pressed]="capture.kind() === 'sheet'" (click)="capture.setKind('sheet')" data-testid="capture-kind-sheet">
                 <svg class="kind-icon" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="sheetIcon" /></svg>
                 <span class="kind-label">
@@ -42,6 +42,7 @@ import { Card } from '../../shared/ui/card';
               <wyon-type-select
                 class="kind-chevron"
                 [bare]="true"
+                [anchor]="kindSheet"
                 [types]="types"
                 [label]="'sheet.type-label' | transloco"
                 testId="create-type"

@@ -22,28 +22,34 @@ let nextId = 0;
     :host { position: relative; display: inline-block; max-width: 100%; }
     :host(.block) { display: block; }
     .trigger {
-      display: flex; align-items: center; gap: 0.3rem; width: 100%; box-sizing: border-box; text-align: left; cursor: pointer;
-      padding: 0.5rem 0.5rem 0.5rem 0.7rem; background: var(--surface); color: inherit; border: 1px solid var(--border); border-radius: var(--radius); font-weight: 400;
+      display: flex; align-items: center; gap: 0.5rem; width: 100%; box-sizing: border-box; text-align: left; cursor: pointer;
+      padding: 0.5rem 0.6rem 0.5rem 0.7rem; background: var(--surface); color: inherit; border: 1px solid var(--border); border-radius: var(--radius); font-weight: 400;
     }
     .trigger:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); outline: none; }
-    .trigger:disabled { opacity: 0.55; cursor: not-allowed; }
-    .trigger.invalid { border-color: var(--danger); }
+    /* A former native drop-down keeps its ring however it got the focus (click, autofocus, keyboard). */
+    .trigger.ring[aria-expanded='false']:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); outline: none; }
+    .trigger.invalid, .trigger.invalid:focus { border-color: var(--danger); }
+    .trigger:disabled { cursor: default; }
     .trigger.bare { width: 2.4rem; height: 2.4rem; padding: 0; justify-content: center; background: transparent; border-color: transparent; color: inherit; }
     .trigger.bare:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 14%, transparent); }
     .trigger.bare .content { display: none; }
     .trigger.bare .chevron { width: 1.2rem; height: 1.2rem; color: inherit; }
-    .trigger.chip { border-radius: 999px; font-size: 0.85rem; font-weight: 600; padding: 0.4rem 0.9rem; }
+    .trigger.chip { border-radius: 999px; font-size: 0.85rem; font-weight: 600; padding: 0.4rem 0.6rem 0.4rem 0.9rem; }
     .content { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 0.5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .chevron { flex: none; width: 0.9rem; height: 0.9rem; color: var(--muted); }
+    .chevron { flex: none; width: 0.9rem; height: 0.9rem; color: #8a8578; }
     .menu {
       position: fixed; inset: auto; margin: 0; z-index: 30; box-sizing: border-box; overflow-y: auto; list-style: none;
       padding: 0.25rem; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
       width: max-content; max-width: calc(100vw - 1rem);
     }
-    .option { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.6rem; font-weight: 500; border-radius: calc(var(--radius) - 2px); cursor: pointer; white-space: nowrap; }
+    .option { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.6rem; font-weight: 400; border-radius: calc(var(--radius) - 2px); cursor: pointer; white-space: nowrap; }
     .option + .option { margin-top: 0.1rem; }
+    /* Lists with a drawing before the name (icon, dot, check box) are menus: heavier names. */
+    .menu:has(.icon) .option, .menu:has(.color-dot) .option, .menu:has(.check) .option { font-weight: 500; }
+    /* Dot and chip rows are a little taller and further apart. */
     .menu:has(.chip.status) { padding: 0.4rem; }
-    .menu:has(.chip.status) .option + .option { margin-top: 0.15rem; }
+    .menu:has(.color-dot) .option, .menu:has(.chip.status) .option { border: 1px solid transparent; }
+    .menu:has(.color-dot) .option + .option, .menu:has(.chip.status) .option + .option { margin-top: 0.15rem; }
     .option:hover, .menu.kbd .option.active { background: var(--surface); }
     .option[aria-selected='true'], .option[aria-selected='true']:hover { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
   `,
@@ -52,6 +58,7 @@ let nextId = 0;
       #trigger
       type="button"
       class="trigger"
+      [class.ring]="ring()"
       [class.chip]="chip()"
       [class.bare]="bare()"
       [class.status]="chip()"
@@ -111,6 +118,10 @@ export class SelectShell {
   readonly color = input<string | null>(null);
   /** Draws the trigger as its chevron alone, without box or content. */
   readonly bare = input(false);
+  /** Draws the focus ring on any focus, not only a keyboard one. */
+  readonly ring = input(false);
+  /** Element the list hangs from and is as wide as, instead of the trigger. */
+  readonly anchor = input<HTMLElement | null>(null);
   /** Several items can be chosen: the list stays open after a choice and `selection` marks the chosen ones. */
   readonly multiple = input(false);
   readonly selection = input<ReadonlySet<string>>(new Set());
@@ -282,7 +293,7 @@ export class SelectShell {
 
   /** Puts the list under (or above) the trigger; called again while the page scrolls. */
   private position(list: HTMLElement): void {
-    const rect = this.trigger().nativeElement.getBoundingClientRect();
+    const rect = this.box();
     const below = window.innerHeight - rect.bottom - 8;
     const above = rect.top - 8;
     const up = below < 160 && above > below;
@@ -300,12 +311,16 @@ export class SelectShell {
   }
 
   private align(list: HTMLElement): void {
-    const rect = this.trigger().nativeElement.getBoundingClientRect();
+    const rect = this.box();
     // Multi-choice lists hang from the trigger's right edge (as before), and no list runs off the window.
     const width = list.getBoundingClientRect().width;
     if (width > 0) {
       const left = this.multiple() ? rect.right - width : rect.left;
       list.style.left = `${Math.max(8, Math.min(left, window.innerWidth - width - 8))}px`;
     }
+  }
+
+  private box(): DOMRect {
+    return (this.anchor() ?? this.trigger().nativeElement).getBoundingClientRect();
   }
 }

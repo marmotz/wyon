@@ -15,7 +15,7 @@ export interface MultiSelectOption {
   imports: [SelectShell],
   styles: `
     .icon { flex: none; width: 0.95rem; height: 0.95rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: 0.85; }
-    .grow { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .grow { flex: 1 1 auto; min-width: 0; white-space: normal; }
     .count { flex: none; font-size: 0.78rem; color: var(--muted); }
     .check { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 1rem; height: 1rem; border: 1px solid var(--muted); border-radius: 3px; background: var(--bg); }
     .check.on { border-color: var(--text); background: var(--surface-2); }
