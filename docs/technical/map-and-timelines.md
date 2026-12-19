@@ -23,7 +23,7 @@ Bibliothèque : Foblex Flow (T7, voir [ui-framework.md](ui-framework.md)).
 
 ## Frise chronologique
 
-Affichage vertical : un moment par ligne (les « colonnes » du calcul), les éléments simultanés côte à côte. Sans aucune date ni relation, la frise est remplacée par une explication.
+Affichage vertical : un moment par ligne (les « colonnes » du calcul), les éléments simultanés côte à côte, avec les mêmes traits d'arcs que la frise narrative (et la lettre de l'arc sur les éléments d'un moment partagé). Sans aucune date ni relation, la frise est remplacée par une explication.
 
 L'ordre vient de **deux sources combinables** (T17) :
 

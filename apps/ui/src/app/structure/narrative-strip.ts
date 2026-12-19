@@ -1,18 +1,14 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { arcSpan } from '@wyon/core';
-import { arcColor, arcLetter } from './arc-colors';
+import { ArcLegend } from './arc-legend';
+import { arcLanes } from './arc-lanes';
 import { sectionPaths } from './plan-tree';
 import { StructureStore } from './structure-store';
-import { Button } from '../shared/ui/button';
 import { StatusStore } from '../core/project/status-store';
 import { StatusChip } from '../shared/ui/status-chip';
 import { Empty } from '../shared/ui/empty';
 import { Card } from '../shared/ui/card';
-
-/** One cell of an arc line: the arc is in this text, runs through it, or is not there. */
-export type ArcCell = 'on' | 'through' | 'off';
 
 /**
  * Narrative strip ("frise narrative", T18): the texts in reading order, one block each, reordered by drag and drop
@@ -21,23 +17,11 @@ export type ArcCell = 'on' | 'through' | 'off';
  */
 @Component({
   selector: 'wyon-narrative-strip',
-  imports: [Card, Empty, StatusChip, Button, TranslocoPipe],
+  imports: [Card, Empty, StatusChip, ArcLegend, TranslocoPipe],
   template: `
     <div wyon-card variant="plain" class="plan-card" data-testid="narrative">
       @if (lanes().length) {
-        <div class="lane-legend">
-          @for (arc of lanes(); track arc.name) {
-            <button
-              type="button"
-              wyon-button variant="ghost" size="sm"
-              [attr.aria-pressed]="store.focusedArc() === arc.name"
-              (click)="store.focusedArc.set(store.focusedArc() === arc.name ? null : arc.name)"
-              data-testid="lane-name"
-            >
-              <span class="arc-dot" [style.background]="arc.color">{{ arc.letter }}</span> {{ arc.name }}
-            </button>
-          }
-        </div>
+        <wyon-arc-legend [lanes]="lanes()" />
       }
       <div class="strip" [style.grid-template-columns]="'minmax(0, 1fr)' + ' 2rem'.repeat(lanes().length)">
         @for (block of blocks(); track block.id; let i = $index) {
@@ -102,14 +86,7 @@ export class NarrativeStrip {
     });
   });
 
-  protected readonly lanes = computed(() => {
-    const order = this.store.narrativeIds();
-    return this.store.arcs().map((arc, index) => {
-      const span = arcSpan(order, arc);
-      const cells: ArcCell[] = order.map((id, i) => (arc.textIds.includes(id) ? 'on' : span && i > span.first && i < span.last ? 'through' : 'off'));
-      return { name: arc.name, color: arcColor(index), letter: arcLetter(index), cells };
-    });
-  });
+  protected readonly lanes = computed(() => arcLanes(this.store.narrativeIds().map((id) => [id]), this.store.arcs()));
 
   protected open(id: string): void {
     void this.router.navigate(['/writing', id]);

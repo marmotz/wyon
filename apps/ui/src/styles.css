@@ -308,10 +308,12 @@ f-flow .map-card .map-card-body.f-connector { position: static; width: auto; hei
 .lane-cell.on::before { content: ''; position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; transform: translate(-50%, -50%); border-radius: 50%; background: var(--arc); border: 2px solid var(--surface); z-index: 1; }
 .lane-cell.through::after { width: 2px; opacity: 0.55; }
 .lane-cell.dim { opacity: 0.2; }
-.chrono { display: flex; flex-direction: column; }
-.chrono .gap { flex: none; height: 0.6rem; border-radius: var(--radius); }
+.chrono { display: grid; align-items: stretch; }
+.chrono .gap { grid-column: 1; height: 0.6rem; border-radius: var(--radius); }
+.lane-cell.lane-gap { min-height: 0; }
+.lane-cell.lane-gap.through:not(.thin)::after { width: 4px; opacity: 1; }
 .chrono .gap:hover { background: var(--accent-soft); }
-.chrono-column { display: grid; grid-template-columns: 2rem minmax(0, 1fr); align-items: center; gap: 0.5rem; padding: 0.4rem; border-radius: var(--radius); background: var(--surface-2); }
+.chrono-column { grid-column: 1; display: grid; grid-template-columns: 2rem minmax(0, 1fr); align-items: center; gap: 0.5rem; padding: 0.4rem; border-radius: var(--radius); background: var(--surface-2); }
 .chrono-column .moment { justify-self: center; font-weight: 700; color: var(--accent); }
 .chrono-items { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .chrono-item { flex: 1 1 14rem; min-width: 0; border: 1px solid var(--border); border-radius: var(--radius); padding: 0.5rem 0.75rem; background: var(--surface); cursor: grab; display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.6rem; overflow-wrap: anywhere; }

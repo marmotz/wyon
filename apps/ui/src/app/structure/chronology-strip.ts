@@ -1,6 +1,8 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { ArcLegend } from './arc-legend';
+import { arcLanes } from './arc-lanes';
 import { chronologyGaps, columnOf } from './chronology';
 import { StructureStore } from './structure-store';
 import { LanguageService } from '../core/i18n/i18n';
@@ -20,7 +22,7 @@ import { Icon } from '../shared/ui/icon';
  */
 @Component({
   selector: 'wyon-chronology-strip',
-  imports: [Card, Icon, Empty, List, Callout, Chip, TranslocoPipe],
+  imports: [ArcLegend, Card, Icon, Empty, List, Callout, Chip, TranslocoPipe],
   template: `
     @if (!columns().length && undated().length) {
       <div wyon-card variant="plain" class="plan-card chrono-undated" data-testid="chrono-undated">
@@ -30,7 +32,10 @@ import { Icon } from '../shared/ui/icon';
       </div>
     } @else if (columns().length) {
       <div wyon-card variant="plain" class="plan-card" data-testid="chronology">
-        <div class="chrono">
+        @if (lanes().length) {
+          <wyon-arc-legend [lanes]="lanes()" />
+        }
+        <div class="chrono" [style.grid-template-columns]="'minmax(0, 1fr)' + ' 2rem'.repeat(lanes().length)">
           @for (gap of gaps(); track $index; let i = $index) {
             <div
               class="gap"
@@ -39,6 +44,9 @@ import { Icon } from '../shared/ui/icon';
               [attr.aria-label]="'structure.chrono.gap' | transloco"
               data-testid="chrono-gap"
             ></div>
+            @for (arc of lanes(); track arc.name) {
+              <div class="lane-cell lane-gap" [class.through]="arc.links[i]" [class.thin]="arc.cells[i - 1] === 'through' || arc.cells[i] === 'through'" [class.dim]="faded(arc.name)" [style.--arc]="arc.color"></div>
+            }
             @if (columns()[i]; as column) {
               <div class="chrono-column" role="group" [attr.aria-label]="'structure.chrono.column' | transloco: { n: i + 1 }" data-testid="chrono-column">
                 <small class="moment">{{ i + 1 }}</small>
@@ -60,6 +68,14 @@ import { Icon } from '../shared/ui/icon';
                     (dragend)="store.dragId.set(null)"
                     data-testid="chrono-item"
                   >
+                    <!-- a shared moment: the line alone would not say which entry the arc goes through -->
+                    @if (column.length > 1) {
+                      @for (arc of lanes(); track arc.name) {
+                        @if (arc.textIds.includes(item.id)) {
+                          <span class="arc-dot" [style.background]="arc.color" [attr.title]="arc.name" data-testid="item-arc">{{ arc.letter }}</span>
+                        }
+                      }
+                    }
                     <strong>{{ item.title || ('structure.untitled' | transloco) }}</strong>
                     @if (item.kind === 'sheet') {
                       <span wyon-chip>{{ 'structure.chrono.event' | transloco }}</span>
@@ -71,6 +87,18 @@ import { Icon } from '../shared/ui/icon';
                 }
                 </div>
               </div>
+              @for (arc of lanes(); track arc.name) {
+                <div
+                  class="lane-cell"
+                  [class.on]="arc.cells[i] === 'on'"
+                  [class.through]="arc.cells[i] === 'through'"
+                  [class.dim]="faded(arc.name)"
+                  [style.--arc]="arc.color"
+                  [attr.data-cell]="arc.cells[i]"
+                  [attr.title]="arc.name"
+                  data-testid="lane-cell"
+                ></div>
+              }
             }
           }
         </div>
@@ -142,6 +170,12 @@ export class ChronologyStrip {
   /** What neither a date nor a relation places in time: listed apart, under the strip. */
   protected readonly undated = computed(() => this.store.timeline()?.undated ?? []);
   protected readonly overUndated = signal(false);
+  protected readonly lanes = computed(() => arcLanes(this.columns().map((c) => c.map((i) => i.id)), this.store.arcs()));
+
+  protected faded(arc: string): boolean {
+    return this.store.focusedArc() !== null && this.store.focusedArc() !== arc;
+  }
+
   protected readonly gaps = computed(() => chronologyGaps(this.columns().map((c) => c.map((i) => i.id))));
   protected readonly issues = computed(() => {
     const titles = new Map(this.columns().flatMap((c) => c.map((i) => [i.id, i.title || i.id] as const)));

@@ -371,6 +371,49 @@ describe('Structure: arcs and strips', () => {
     expect(allByTestId(el, 'undated-row').length).toBe(loose - 1);
   });
 
+  it('draws the arc lines on the chronology too, and marks the entries of a shared moment', async () => {
+    const { el, api, store, alpha, beta, gamma, settle } = await render();
+    await api.updateText(alpha.id, { date: '2026-01-01' });
+    await api.updateText(beta.id, { date: '2026-02-01' });
+    await api.updateText(gamma.id, { date: '2026-03-01' });
+    for (const text of [alpha, gamma]) {
+      store.select(text.id);
+      await settle();
+      fill(byTestId(el, 'arc-name'), 'Revenge');
+      byTestId(el, 'arc-join').click();
+      await settle();
+    }
+    await store.load();
+    byTestId(el, 'view-chronology').click();
+    await settle();
+    expect(allByTestId(el, 'lane-cell').map((c) => c.dataset['cell'])).toEqual(['on', 'through', 'on']);
+    expect(el.querySelectorAll('.lane-gap.through')).toHaveLength(2);
+    expect(allByTestId(el, 'item-arc')).toHaveLength(0);
+
+    await api.updateText(beta.id, { date: '2026-01-01' });
+    await store.load();
+    await settle();
+    expect(allByTestId(el, 'item-arc')).toHaveLength(1);
+  });
+
+  it('keeps the arcs of texts outside the plan, drawn only where the text is shown', async () => {
+    const { el, api, store, alpha, settle } = await render();
+    await api.detachText(alpha.id);
+    await api.updateText(alpha.id, { date: '2026-01-01' });
+    await store.load();
+    store.select(alpha.id);
+    await settle();
+    await store.addToArc(alpha.id, 'Revenge');
+    await settle();
+    expect(store.arcs().map((a) => a.name)).toEqual(['Revenge']);
+    byTestId(el, 'view-chronology').click();
+    await settle();
+    expect(allByTestId(el, 'lane-name')).toHaveLength(1);
+    byTestId(el, 'view-narrative').click();
+    await settle();
+    expect(allByTestId(el, 'lane-name')).toHaveLength(0);
+  });
+
   it('walks both strips with Up and Down, and writes dates the usual way', async () => {
     const { el, api, store, alpha, beta, settle } = await render();
     byTestId(el, 'view-narrative').click();

@@ -55,10 +55,11 @@ export class StructureStore {
     const id = this.selectedId();
     return id === null ? null : (locateNode(this.items(), id)?.node ?? null);
   });
-  /** Arcs found in the tags of the texts, in narrative order inside each arc. */
-  readonly arcs = computed(() =>
-    collectArcs(this.narrativeIds().map((id) => ({ id, tags: this.details()[id]?.tags ?? [] }))),
-  );
+  /** Arcs found in the tags of the texts: those of the plan in narrative order, then those still outside it. */
+  readonly arcs = computed(() => {
+    const ids = [...this.narrativeIds(), ...(this.plan()?.unplaced ?? []).map((t) => t.id)];
+    return collectArcs(ids.map((id) => ({ id, tags: this.details()[id]?.tags ?? [] })));
+  });
   /** Ids of every section of the plan. */
   readonly sectionIds = computed(() => flattenTree(this.items()).filter((l) => l.node.kind === 'section').map((l) => l.node.id));
   readonly anyExpanded = computed(() => this.sectionIds().some((id) => !this.collapsed().has(id)));
