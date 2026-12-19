@@ -9,11 +9,12 @@ import { Button } from '../shared/ui/button';
 import { Card } from '../shared/ui/card';
 import { Callout } from '../shared/ui/callout';
 import { List } from '../shared/ui/list';
+import { Icon } from '../shared/ui/icon';
 
 /** Entry page of a project (D61): overview and quick access. The opening report is shown, never blocking (D55). */
 @Component({
   selector: 'wyon-project-home',
-  imports: [List, Callout, Card, Button, RouterLink, TranslocoPipe, ProjectSettingsForm, StatusEditor],
+  imports: [Icon, List, Callout, Card, Button, RouterLink, TranslocoPipe, ProjectSettingsForm, StatusEditor],
   template: `
     @if (project.project(); as p) {
       <section class="page" data-testid="project-home">
@@ -38,7 +39,7 @@ import { List } from '../shared/ui/list';
         <div class="shortcut-cards" data-testid="shortcuts">
           @for (s of shortcuts; track s.link) {
             <a wyon-card variant="interactive" class="shortcut-card" [routerLink]="s.link" [attr.data-testid]="'shortcut-' + s.icon">
-              <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons[s.icon]" /></svg>
+              <svg wyon-icon class="nav-icon" [d]="icons[s.icon]"></svg>
               <span>{{ s.label | transloco }}</span>
             </a>
           }
@@ -47,7 +48,7 @@ import { List } from '../shared/ui/list';
         <details class="home-settings" data-testid="home-settings">
           <summary data-testid="home-settings-toggle">
             <span>{{ 'home.settings' | transloco }}</span>
-            <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" data-testid="home-settings-icon"><path [attr.d]="icons['settings']" /></svg>
+            <svg wyon-icon class="nav-icon" [d]="icons['settings']" data-testid="home-settings-icon"></svg>
           </summary>
           <wyon-project-settings-form />
           <wyon-status-editor />

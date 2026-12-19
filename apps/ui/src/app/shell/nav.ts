@@ -11,6 +11,7 @@ import { CaptureService } from './capture/capture.service';
 import { PaletteService } from './palette/palette.service';
 import { Button } from '../shared/ui/button';
 import { List } from '../shared/ui/list';
+import { Icon } from '../shared/ui/icon';
 
 interface NavItem {
   readonly space: SpaceDefinition;
@@ -20,7 +21,7 @@ interface NavItem {
 /** Left bar of the spaces (screens.md): a space, then always-visible capture and palette buttons. */
 @Component({
   selector: 'wyon-nav',
-  imports: [List, Button, RouterLink, RouterLinkActive, TranslocoPipe, NgTemplateOutlet],
+  imports: [Icon, List, Button, RouterLink, RouterLinkActive, TranslocoPipe, NgTemplateOutlet],
   template: `
     <nav class="nav" [class.collapsed]="prefs.prefs().navCollapsed" [attr.aria-label]="'nav.label' | transloco" data-testid="nav">
       <div class="nav-head">
@@ -61,7 +62,7 @@ interface NavItem {
     <ng-template #link let-item>
       <li>
         <a [routerLink]="'/' + item.space.path" routerLinkActive="active" [attr.data-testid]="'nav-' + item.space.id">
-          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icon(item.space.id)" /></svg>
+          <svg wyon-icon class="nav-icon" [d]="icon(item.space.id)"></svg>
           <span class="grow">{{ item.space.labelKey | transloco }}</span>
           @if (item.badge && item.badge() > 0) {
             <span class="badge" [class.warn]="item.space.id === 'consistency'" [attr.data-testid]="'badge-' + item.space.id">{{ item.badge() }}</span>

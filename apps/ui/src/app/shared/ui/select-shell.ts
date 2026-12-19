@@ -1,6 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, ElementRef, Injector, afterNextRender, computed, effect, inject, input, model, output, signal, viewChild, type TemplateRef } from '@angular/core';
 import { fold } from './match-segments';
+import { Icon } from './icon';
 
 /** What the shell needs to know about an option: enough for the keyboard and the type-ahead, nothing about its look. */
 export interface ShellItem {
@@ -17,7 +18,7 @@ let nextId = 0;
  */
 @Component({
   selector: 'wyon-select-shell',
-  imports: [NgTemplateOutlet],
+  imports: [Icon, NgTemplateOutlet],
   host: { '[class.block]': 'block()' },
   styles: `
     :host { position: relative; display: inline-block; max-width: 100%; }
@@ -82,7 +83,7 @@ let nextId = 0;
       (keydown)="onKeydown($event)"
     >
       <span class="content"><ng-container *ngTemplateOutlet="triggerTemplate()" /></span>
-      <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+      <svg wyon-icon class="chevron" name="chevron-down" stroke="2.5"></svg>
     </button>
     @if (open()) {
       <ul #list popover="auto" class="menu" [class.kbd]="kbd()" role="listbox" [attr.id]="uid + '-list'" [attr.aria-multiselectable]="multiple() ? 'true' : null" [attr.aria-label]="label() || null" (toggle)="onToggle($event)">

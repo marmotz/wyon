@@ -9,6 +9,12 @@
 - Never wrap a `wyon-select` (or any select of the catalogue) in a `<label>`: a click on an option bubbles to the label, which forwards it to the trigger and re-opens the list. Use a `<div wyon-field [label]="...">` and pass `[label]` to the select for accessibility.
 - Keep this catalogue up to date when a component is added or removed. There is no automated check.
 
+### Icon catalogue
+
+| Component | Use |
+|-----------|-----|
+| `wyon-icon` | Attribute on a native `<svg>`, never a hand-written path: `name` (shape of `ICONS` in `icon.ts`) or `d` (navigation and sheet type icons), `stroke`. Size and colour come from the context. Add a new shape to `ICONS`. |
+
 ### Search catalogue
 
 | Component | Use |

@@ -7,6 +7,7 @@ import { fold, matchSegments } from '../../shared/ui/match-segments';
 import { SheetPanelService } from './sheet-panel.service';
 import { Autocomplete } from '../../shared/ui/autocomplete';
 import { Button } from '../../shared/ui/button';
+import { Icon } from '../../shared/ui/icon';
 
 /**
  * Sheet panel (sheet-panel.md), embeddable anywhere: `<wyon-sheet-panel />`. All state lives in
@@ -15,7 +16,7 @@ import { Button } from '../../shared/ui/button';
  */
 @Component({
   selector: 'wyon-sheet-panel',
-  imports: [Autocomplete, Button, RouterLink, SheetCard, TranslocoPipe],
+  imports: [Icon, Autocomplete, Button, RouterLink, SheetCard, TranslocoPipe],
   template: `
     <section
       class="sheet-panel"
@@ -25,12 +26,7 @@ import { Button } from '../../shared/ui/button';
       data-testid="sheet-panel"
     >
       <a wyon-button class="panel-map" routerLink="/bible/map" data-testid="panel-map">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="5" cy="6" r="2" />
-          <circle cx="19" cy="6" r="2" />
-          <circle cx="12" cy="18" r="2" />
-          <path d="M7 6h10M6.5 7.7l4.5 8.6M17.5 7.7l-4.5 8.6" />
-        </svg>
+        <svg wyon-icon name="map" width="16" height="16" stroke="2"></svg>
         {{ 'bible.map' | transloco }}
       </a>
       <div class="row">
@@ -38,9 +34,9 @@ import { Button } from '../../shared/ui/button';
         @if (panel.entries().length > 0) {
           <button type="button" wyon-button variant="ghost" size="sm" class="toggle-all" (click)="panel.toggleAll()" data-testid="panel-toggle-all">
             @if (panel.anyExpanded()) {
-              <svg viewBox="0 0 24 24" aria-hidden="true" data-testid="icon-collapse-all"><path d="M7 4l5 5 5-5M7 20l5-5 5 5" /></svg>
+              <svg wyon-icon name="collapse-all" data-testid="icon-collapse-all"></svg>
             } @else {
-              <svg viewBox="0 0 24 24" aria-hidden="true" data-testid="icon-expand-all"><path d="M7 9l5-5 5 5M7 15l5 5 5-5" /></svg>
+              <svg wyon-icon name="expand-all" data-testid="icon-expand-all"></svg>
             }
             {{ (panel.anyExpanded() ? 'bible.collapse-all' : 'bible.expand-all') | transloco }}
           </button>

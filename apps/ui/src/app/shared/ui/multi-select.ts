@@ -1,6 +1,7 @@
 import { Component, computed, input, model } from '@angular/core';
 import { matchSegments } from './match-segments';
 import { SelectShell, type ShellItem } from './select-shell';
+import { Icon } from './icon';
 
 export interface MultiSelectOption {
   id: string;
@@ -13,7 +14,7 @@ export interface MultiSelectOption {
 /** Drop-down to tick several options, each with a check box and an optional icon and count. Stays open while picking. */
 @Component({
   selector: 'wyon-multi-select',
-  imports: [SelectShell],
+  imports: [Icon, SelectShell],
   styles: `
     .icon { flex: none; width: 0.95rem; height: 0.95rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: 0.85; }
     .grow { flex: 1 1 auto; min-width: 0; white-space: normal; }
@@ -29,11 +30,11 @@ export interface MultiSelectOption {
       @let option = optionOf(item.id);
       <span class="check" [class.on]="value().has(item.id)" aria-hidden="true">
         @if (value().has(item.id)) {
-          <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+          <svg wyon-icon name="check"></svg>
         }
       </span>
       @if (option?.icon) {
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="option!.icon" /></svg>
+        <svg wyon-icon class="icon" [d]="option!.icon!"></svg>
       }
       <span class="grow">@for (seg of segments(item.label, query); track $index) {@if (seg.match) {<strong data-testid="suggestion-match">{{ seg.text }}</strong>} @else {<span>{{ seg.text }}</span>}}</span>
       <span class="count">{{ option?.count ?? 0 }}</span>

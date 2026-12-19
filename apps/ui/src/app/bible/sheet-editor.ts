@@ -38,6 +38,7 @@ import { Checkbox } from '../shared/ui/checkbox';
 import { Confirm } from '../shared/ui/confirm';
 import { Callout } from '../shared/ui/callout';
 import { List } from '../shared/ui/list';
+import { Icon } from '../shared/ui/icon';
 
 /**
  * Form of one sheet: common fields, the fields suggested by its type (all optional, D10), appearances and
@@ -50,7 +51,7 @@ const AVATAR_DEFAULT = 'default';
 
 @Component({
   selector: 'wyon-sheet-editor',
-  imports: [List, Callout, Confirm, Button, RouterLink, TranslocoPipe, FieldEditor, LinksEditor, SheetAvatar, TagsInput, StatusSelect, ColorSelect, Select, DeleteButton, Field, Checkbox],
+  imports: [Icon, List, Callout, Confirm, Button, RouterLink, TranslocoPipe, FieldEditor, LinksEditor, SheetAvatar, TagsInput, StatusSelect, ColorSelect, Select, DeleteButton, Field, Checkbox],
   template: `
     <section class="sheet-detail" data-testid="sheet-editor" (focusout)="flush()">
       @if (original(); as sheet) {
@@ -58,11 +59,11 @@ const AVATAR_DEFAULT = 'default';
         <div class="title-row">
           <div class="title-field" (click)="focusTitle($event, titleInput)">
             <input #titleInput type="text" class="title-input" [attr.aria-label]="'sheet.title' | transloco" [placeholder]="'sheet.untitled' | transloco" [value]="title()" (input)="title.set(value($event))" data-testid="title" />
-            <svg class="nav-icon title-edit-icon" viewBox="0 0 24 24" aria-hidden="true" data-testid="title-edit-icon"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" /></svg>
+            <svg wyon-icon class="nav-icon title-edit-icon" name="pencil" data-testid="title-edit-icon"></svg>
           </div>
           @if (!panel.visible()) {
             <a wyon-button icon routerLink="/bible/map" [title]="'bible.map' | transloco" [attr.aria-label]="'bible.map' | transloco" data-testid="to-map">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="7" r="2.5" /><circle cx="18" cy="6" r="2.5" /><circle cx="12" cy="18" r="2.5" /><path d="M8 8l3 8M16.5 8l-3.5 8M8.5 7h7" /></svg>
+              <svg wyon-icon name="graph"></svg>
             </a>
           }
           <wyon-delete-button

@@ -1,0 +1,48 @@
+import { Component, computed, input } from '@angular/core';
+
+/** Shapes drawn in more than one place or belonging to no domain list, as path data on a 24x24 grid. */
+export const ICONS = {
+  calendar: 'M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M9 3v4M15 3v4',
+  check: 'M5 12.5l4.5 4.5L19 7.5',
+  'chevron-down': 'M6 9l6 6 6-6',
+  close: 'M18 6 6 18m0-12 12 12',
+  'collapse-all': 'M7 4l5 5 5-5M7 20l5-5 5 5',
+  'expand-all': 'M7 9l5-5 5 5M7 15l5 5 5-5',
+  external: 'M13 5h6v6M19 5l-8 8M17 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h4',
+  graph: 'M3.5 7a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M15.5 6a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M9.5 18a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M8 8l3 8M16.5 8l-3.5 8M8.5 7h7',
+  map: 'M3 6a2 2 0 1 0 4 0a2 2 0 1 0-4 0M17 6a2 2 0 1 0 4 0a2 2 0 1 0-4 0M10 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0M7 6h10M6.5 7.7l4.5 8.6M17.5 7.7l-4.5 8.6',
+  pencil: 'M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4',
+  pin: 'M12 17v5M9 3h6l-1 7 3 3v2H7v-2l3-3z',
+  edit: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
+  trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3',
+} as const;
+
+export type IconName = keyof typeof ICONS;
+
+/**
+ * Every stroke icon, on a native `<svg>` so that the classes and CSS of the context apply to it. The defaults
+ * are presentation attributes: any style rule wins over them. `name` picks a shape of `ICONS`, `d` draws the
+ * path of a domain list (navigation, sheet types).
+ */
+@Component({
+  selector: 'svg[wyon-icon]',
+  template: '<svg:path [attr.d]="path()" />',
+  host: {
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    'stroke-linecap': 'round',
+    'stroke-linejoin': 'round',
+    'aria-hidden': 'true',
+    '[attr.stroke-width]': 'stroke()',
+  },
+})
+export class Icon {
+  readonly name = input<IconName | null>(null);
+  readonly d = input('');
+  readonly stroke = input<number | string>(1.7);
+  protected readonly path = computed(() => {
+    const name = this.name();
+    return name === null ? this.d() : ICONS[name];
+  });
+}

@@ -1,5 +1,6 @@
 import { Component, input, output } from '@angular/core';
 import { Button } from './button';
+import { Icon } from './icon';
 
 /**
  * Icon-only delete button (red trash can, background on hover). `label` is both the tooltip and the accessible name,
@@ -8,10 +9,10 @@ import { Button } from './button';
  */
 @Component({
   selector: 'wyon-delete-button',
-  imports: [Button],
+  imports: [Icon, Button],
   template: `
     <button wyon-button icon variant="ghost-danger" type="button" class="danger-icon" [title]="label()" [attr.aria-label]="label()" [disabled]="disabled()" [attr.aria-haspopup]="popup() || null" [attr.aria-expanded]="popup() ? expanded() : null" [attr.data-testid]="testId() || null" (click)="pressed.emit($any($event.currentTarget))">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>
+      <svg wyon-icon name="trash"></svg>
     </button>
   `,
 })

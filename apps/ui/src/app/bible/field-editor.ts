@@ -11,6 +11,7 @@ import { Field } from '../shared/ui/field';
 import { Chip } from '../shared/ui/chip';
 import { Card } from '../shared/ui/card';
 import { List } from '../shared/ui/list';
+import { Icon } from '../shared/ui/icon';
 
 interface Nickname {
   name: string;
@@ -37,7 +38,7 @@ const clean = <T extends object>(obj: T): T => Object.fromEntries(Object.entries
  */
 @Component({
   selector: 'wyon-field-editor',
-  imports: [List, Card, Chip, Button, TranslocoPipe, Select, DeleteButton, Field],
+  imports: [Icon, List, Card, Chip, Button, TranslocoPipe, Select, DeleteButton, Field],
   template: `
     <div wyon-field spaced [label]="'sheet.field.' + def().name | transloco" [for]="'f-' + def().name" [error]="problem()" [attr.data-testid]="'field-' + def().name">
       @switch (def().kind) {
@@ -48,7 +49,7 @@ const clean = <T extends object>(obj: T): T => Object.fromEntries(Object.entries
           <div class="date-field">
             <input [id]="'f-' + def().name" type="text" [placeholder]="placeholder()" [value]="shownDate()" (input)="emitDate($event)" />
             <button type="button" wyon-button icon class="date-pick" [attr.aria-label]="'sheet.pick-date' | transloco" (click)="openPicker(picker)" data-testid="date-pick">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></svg>
+              <svg wyon-icon name="calendar"></svg>
             </button>
             <input #picker class="date-native" type="date" tabindex="-1" aria-hidden="true" [value]="fullDate()" (change)="pickDate($event)" data-testid="date-native" />
           </div>

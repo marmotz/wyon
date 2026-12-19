@@ -16,6 +16,7 @@ import { fold } from '../shared/ui/match-segments';
 import { Button } from '../shared/ui/button';
 import { Chip } from '../shared/ui/chip';
 import { List } from '../shared/ui/list';
+import { Icon } from '../shared/ui/icon';
 
 interface ActiveFilter {
   kind: 'type' | 'status' | 'tag' | 'text';
@@ -32,7 +33,7 @@ const TEXT_ICON = 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4';
 /** Bible: every sheet, filtered by type, text, status and tag. Opening a row goes to its editor. */
 @Component({
   selector: 'wyon-sheet-list',
-  imports: [List, Chip, Button, RouterLink, RouterLinkActive, TranslocoPipe, MultiSelect, SheetIdentity, TypeSelect],
+  imports: [Icon, List, Chip, Button, RouterLink, RouterLinkActive, TranslocoPipe, MultiSelect, SheetIdentity, TypeSelect],
   template: `
     <section class="sheet-list" data-testid="sheet-list">
       <div class="list-head">
@@ -66,7 +67,7 @@ const TEXT_ICON = 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4';
         <div class="filter-chips" data-testid="filter-chips">
           @for (f of activeFilters(); track f.kind + f.value) {
             <button type="button" wyon-chip removable [kind]="f.kind" [attr.aria-label]="'bible.remove-filter' | transloco: { label: f.label }" (click)="removeFilter(f)" [attr.data-testid]="'filter-chip-' + f.kind">
-              <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="f.icon" /></svg>
+              <svg wyon-icon class="nav-icon" [d]="f.icon"></svg>
               <span>{{ f.label }}</span>
             </button>
           }
@@ -84,9 +85,9 @@ const TEXT_ICON = 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4';
           @if (groups().length > 0) {
             <button type="button" wyon-button variant="ghost" size="sm" class="toggle-all" (click)="toggleAll()" data-testid="toggle-all-groups">
               @if (anyExpanded()) {
-                <svg viewBox="0 0 24 24" aria-hidden="true" data-testid="icon-collapse-all"><path d="M7 4l5 5 5-5M7 20l5-5 5 5" /></svg>
+                <svg wyon-icon name="collapse-all" data-testid="icon-collapse-all"></svg>
               } @else {
-                <svg viewBox="0 0 24 24" aria-hidden="true" data-testid="icon-expand-all"><path d="M7 9l5-5 5 5M7 15l5 5 5-5" /></svg>
+                <svg wyon-icon name="expand-all" data-testid="icon-expand-all"></svg>
               }
               {{ (anyExpanded() ? 'bible.collapse-all' : 'bible.expand-all') | transloco }}
             </button>
@@ -98,7 +99,7 @@ const TEXT_ICON = 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4';
         @for (group of groups(); track group.type) {
           <h2 class="group-title">
             <button type="button" wyon-button variant="ghost" class="group-toggle" [attr.aria-expanded]="!isCollapsed(group.type)" [attr.aria-controls]="'group-' + group.type" (click)="collapsedTypes.toggle(group.type)" [attr.data-testid]="'group-toggle-' + group.type">
-              <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+              <svg wyon-icon class="chevron" name="chevron-down"></svg>
               <span>{{ 'sheet.type.' + group.type | transloco }}</span>
               <span>{{ group.sheets.length }}</span>
             </button>

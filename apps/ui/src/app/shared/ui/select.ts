@@ -2,6 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, input, model, output } from '@angular/core';
 import { SelectShell, type ShellItem } from './select-shell';
 import { StatusChip } from './status-chip';
+import { Icon } from './icon';
 
 /** One choice of a {@link Select}. `color` is a status colour id, `palette` an interface palette id, `icon` the path of a 24px SVG. */
 export interface SelectOption {
@@ -25,7 +26,7 @@ export interface SelectOption {
  */
 @Component({
   selector: 'wyon-select',
-  imports: [StatusChip, SelectShell, NgTemplateOutlet],
+  imports: [Icon, StatusChip, SelectShell, NgTemplateOutlet],
   styles: `
     .icon { flex: none; width: 0.95rem; height: 0.95rem; opacity: 0.85; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
     .grow { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -38,7 +39,7 @@ export interface SelectOption {
       @if (variant() === 'swatch') {
         <span class="color-dot" aria-hidden="true" [attr.data-status-color]="o.color" [attr.data-palette]="o.palette" [attr.data-theme]="theme()" [style.--sw]="o.swatch"></span>
       } @else if (o.icon) {
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="o.icon" /></svg>
+        <svg wyon-icon class="icon" [d]="o.icon"></svg>
       }
       <span class="grow text">
         <span>{{ o.label }}</span>

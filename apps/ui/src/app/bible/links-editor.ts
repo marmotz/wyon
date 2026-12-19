@@ -7,11 +7,12 @@ import { SheetPanelService } from '../shell/panel/sheet-panel.service';
 import { BibleStore } from './bible-store';
 import { Button } from '../shared/ui/button';
 import { List } from '../shared/ui/list';
+import { Icon } from '../shared/ui/icon';
 
 /** Links of one sheet: create (written on both sides, T16), name, remove, follow. */
 @Component({
   selector: 'wyon-links-editor',
-  imports: [List, Button, RouterLink, TranslocoPipe, Select, DeleteButton],
+  imports: [Icon, List, Button, RouterLink, TranslocoPipe, Select, DeleteButton],
   template: `
     <section class="links-editor" [attr.aria-label]="'sheet.links' | transloco" data-testid="links-editor">
       <h2>{{ 'sheet.links' | transloco }}</h2>
@@ -26,7 +27,7 @@ import { List } from '../shared/ui/list';
               (click)="panel.open(link.to)"
               data-testid="link-panel"
             >
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5h6v6M19 5l-8 8M17 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h4" /></svg>
+              <svg wyon-icon name="external"></svg>
             </button>
             <a [routerLink]="['/bible/sheets', link.to]" class="grow">{{ titleOf(link.to) }}</a>
             <input

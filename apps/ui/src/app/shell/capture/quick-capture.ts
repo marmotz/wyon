@@ -7,10 +7,11 @@ import { Dialog } from '../../shared/ui/dialog';
 import { CaptureService } from './capture.service';
 import { Button } from '../../shared/ui/button';
 import { Card } from '../../shared/ui/card';
+import { Icon } from '../../shared/ui/icon';
 
 @Component({
   selector: 'wyon-quick-capture',
-  imports: [Card, Button, Dialog, TranslocoPipe, TypeSelect],
+  imports: [Icon, Card, Button, Dialog, TranslocoPipe, TypeSelect],
   template: `
     @if (capture.isOpen()) {
       <wyon-dialog roomy [label]="'capture.title' | transloco" testId="capture-overlay" (closed)="capture.close()">
@@ -28,12 +29,12 @@ import { Card } from '../../shared/ui/card';
           <h3 class="kind-heading" data-testid="capture-classify-heading">{{ 'capture.classify-as' | transloco }}</h3>
           <div class="kind-cards" role="group" [attr.aria-label]="'capture.classify-as' | transloco">
             <button type="button" wyon-card variant="interactive" class="kind-card" [attr.aria-pressed]="capture.kind() === 'text'" (click)="capture.setKind('text')" data-testid="capture-kind-text">
-              <svg class="kind-icon" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="textIcon" /></svg>
+              <svg wyon-icon class="kind-icon" [d]="textIcon"></svg>
               <span class="kind-label"><strong>{{ 'capture.kind.text' | transloco }}</strong></span>
             </button>
             <div #kindSheet class="kind-sheet">
               <button type="button" wyon-card variant="interactive" class="kind-card" [attr.aria-pressed]="capture.kind() === 'sheet'" (click)="capture.setKind('sheet')" data-testid="capture-kind-sheet">
-                <svg class="kind-icon" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="sheetIcon" /></svg>
+                <svg wyon-icon class="kind-icon" [d]="sheetIcon"></svg>
                 <span class="kind-label">
                   <strong>{{ 'capture.kind.sheet' | transloco }}</strong>
                   <span class="kind-type" data-testid="capture-sheet-type">{{ 'sheet.type.' + capture.sheetType() | transloco }}</span>
