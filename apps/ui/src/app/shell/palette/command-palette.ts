@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { CommandRegistry } from '../../core/commands/command-registry';
+import { Autocomplete } from '../../shared/ui/autocomplete';
 import { Dialog } from '../../shared/ui/dialog';
 import { PALETTE_SOURCES, PaletteService, type PaletteItem } from './palette.service';
 
@@ -18,47 +19,32 @@ export const fold = (text: string): string =>
 /** Keyboard-first entry point (D59): a few letters to reach a space, a sheet, or an action. */
 @Component({
   selector: 'wyon-command-palette',
-  imports: [Dialog, TranslocoPipe],
+  imports: [Autocomplete, Dialog, TranslocoPipe],
   template: `
     @if (palette.isOpen()) {
       <wyon-dialog [label]="'palette.title' | transloco" testId="palette-overlay" (closed)="palette.close()">
-          <input
-            data-autofocus
-            type="text"
-            class="palette-input"
-            role="combobox"
-            aria-expanded="true"
-            aria-controls="palette-results"
-            [attr.aria-activedescendant]="rows().length ? 'palette-row-' + active() : null"
-            [attr.aria-label]="'palette.placeholder' | transloco"
-            [placeholder]="'palette.placeholder' | transloco"
-            [value]="query()"
-            (input)="onInput($event)"
-            (keydown)="onKey($event)"
-            data-testid="palette-input"
-          />
-          <ul id="palette-results" role="listbox" class="palette-results">
-            @for (row of rows(); track row.id; let i = $index) {
-              <li
-                role="option"
-                [id]="'palette-row-' + i"
-                [class.active]="i === active()"
-                [attr.aria-selected]="i === active()"
-                (click)="choose(row)"
-                data-testid="palette-row"
-              >
-                <span class="grow">{{ row.label }}</span>
-                @if (row.group) {
-                  <span class="muted small">{{ row.group }}</span>
-                }
-                @if (row.shortcut) {
-                  <kbd>{{ row.shortcut }}</kbd>
-                }
-              </li>
-            } @empty {
-              <li class="muted" data-testid="palette-empty">{{ 'palette.empty' | transloco }}</li>
+        <wyon-autocomplete
+          large
+          [items]="rows()"
+          [label]="'palette.placeholder' | transloco"
+          [query]="query()"
+          (queryChange)="onQuery($event)"
+          (chosen)="choose($event)"
+          [emptyText]="'palette.empty' | transloco"
+          testId="palette-input"
+          optionTestId="palette-row"
+          emptyTestId="palette-empty"
+        >
+          <ng-template let-row>
+            <span class="grow">{{ row.label }}</span>
+            @if (row.group) {
+              <span class="muted small">{{ row.group }}</span>
             }
-          </ul>
+            @if (row.shortcut) {
+              <kbd>{{ row.shortcut }}</kbd>
+            }
+          </ng-template>
+        </wyon-autocomplete>
       </wyon-dialog>
     }
   `,
@@ -70,7 +56,6 @@ export class CommandPalette {
   private readonly sources = inject(PALETTE_SOURCES, { optional: true }) ?? [];
 
   protected readonly query = signal('');
-  protected readonly active = signal(0);
   private readonly extra = signal<readonly PaletteItem[]>([]);
   private searchToken = 0;
 
@@ -99,7 +84,6 @@ export class CommandPalette {
     effect(() => {
       if (this.palette.isOpen()) {
         this.query.set('');
-        this.active.set(0);
         void this.search('');
       }
     });
@@ -113,28 +97,9 @@ export class CommandPalette {
     }
   }
 
-  protected onInput(event: Event): void {
-    const value = (event.target as HTMLInputElement).value;
+  protected onQuery(value: string): void {
     this.query.set(value);
-    this.active.set(0);
     void this.search(value);
-  }
-
-  protected onKey(event: KeyboardEvent): void {
-    const count = this.rows().length;
-    if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      this.active.update((i) => (count === 0 ? 0 : (i + 1) % count));
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      this.active.update((i) => (count === 0 ? 0 : (i - 1 + count) % count));
-    } else if (event.key === 'Enter') {
-      event.preventDefault();
-      const row = this.rows()[this.active()];
-      if (row) {
-        this.choose(row);
-      }
-    }
   }
 
   protected choose(row: Row): void {

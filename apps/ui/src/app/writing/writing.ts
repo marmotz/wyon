@@ -13,6 +13,7 @@ import { debounced } from '../core/util/debounce';
 import { Notifier } from '../core/util/notifier';
 import { Select, type SelectOption } from '../shared/ui/select';
 import { TypeSelect } from '../shared/ui/type-select';
+import { Autocomplete } from '../shared/ui/autocomplete';
 import { fold } from '../shell/palette/command-palette';
 import { SheetPanelService } from '../shell/panel/sheet-panel.service';
 import { EditorController, type MarginItem } from './editor-controller';
@@ -36,7 +37,7 @@ const CARD_GAP = 76;
  */
 @Component({
   selector: 'wyon-writing',
-  imports: [ContextMenu, Dialog, Button, TiptapEditorDirective, TranslocoPipe, Select, TypeSelect, Field, Checkbox],
+  imports: [Autocomplete, ContextMenu, Dialog, Button, TiptapEditorDirective, TranslocoPipe, Select, TypeSelect, Field, Checkbox],
   host: { '(window:resize)': 'layoutMargin()' },
   template: `
     <section
@@ -242,28 +243,21 @@ const CARD_GAP = 76;
       @if (writing.dialog() === 'link') {
         <wyon-dialog [label]="'writing.link.title' | transloco" testId="link-overlay" (closed)="closeDialog()">
             <h2>{{ 'writing.link.title' | transloco }}</h2>
-            <input
-              data-autofocus
-              type="text"
-              role="combobox"
-              aria-expanded="true"
-              [attr.aria-label]="'writing.link.search' | transloco"
-              [placeholder]="'writing.link.search' | transloco"
-              [value]="linkQuery()"
-              (input)="linkQuery.set(text($event)); linkActive.set(0)"
-              (keydown)="onLinkKey($event)"
-              data-testid="link-search"
-            />
-            <ul class="palette-results" role="listbox">
-              @for (sheet of linkResults(); track sheet.id; let i = $index) {
-                <li role="option" [class.active]="i === linkActive()" [attr.aria-selected]="i === linkActive()" (click)="chooseSheet(sheet.id)" data-testid="link-result">
-                  <span class="grow">{{ sheet.title || ('sheet.untitled' | transloco) }}</span>
-                  <span class="muted small">{{ 'sheet.type.' + sheet.type | transloco }}</span>
-                </li>
-              } @empty {
-                <li class="muted" data-testid="link-empty">{{ 'writing.link.none' | transloco }}</li>
-              }
-            </ul>
+            <wyon-autocomplete
+              [items]="linkResults()"
+              [label]="'writing.link.search' | transloco"
+              [(query)]="linkQuery"
+              (chosen)="chooseSheet($event.id)"
+              [emptyText]="'writing.link.none' | transloco"
+              testId="link-search"
+              optionTestId="link-result"
+              emptyTestId="link-empty"
+            >
+              <ng-template let-sheet>
+                <span class="grow">{{ sheet.title || ('sheet.untitled' | transloco) }}</span>
+                <span class="muted small">{{ 'sheet.type.' + sheet.type | transloco }}</span>
+              </ng-template>
+            </wyon-autocomplete>
             <div class="row">
               <button type="button" wyon-button (click)="openCreate()" data-testid="link-create">{{ 'writing.sheet.create-title' | transloco }}</button>
               <span class="grow"></span>
@@ -336,7 +330,6 @@ export class Writing implements OnDestroy {
   protected readonly tops = signal<ReadonlyMap<string, number>>(new Map());
   protected readonly dismissedTips = signal<ReadonlySet<string>>(new Set());
   protected readonly linkQuery = signal('');
-  protected readonly linkActive = signal(0);
   protected readonly newType = signal<SheetType>('character');
   protected readonly newTitle = signal('');
 
@@ -664,21 +657,6 @@ export class Writing implements OnDestroy {
       .slice(0, 12);
   }
 
-  protected onLinkKey(event: KeyboardEvent): void {
-    const count = this.linkResults().length;
-    if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      this.linkActive.update((i) => (count === 0 ? 0 : (i + 1) % count));
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      this.linkActive.update((i) => (count === 0 ? 0 : (i - 1 + count) % count));
-    } else if (event.key === 'Enter') {
-      event.preventDefault();
-      const hit = this.linkResults()[this.linkActive()];
-      if (hit) this.chooseSheet(hit.id);
-    }
-  }
-
   protected chooseSheet(sheetId: string): void {
     const label = this.bible.byId().get(sheetId)?.title;
     this.controller.linkSheet(sheetId, label);
@@ -705,7 +683,6 @@ export class Writing implements OnDestroy {
   protected closeDialog(): void {
     this.writing.dialog.set(null);
     this.linkQuery.set('');
-    this.linkActive.set(0);
     this.controller.focus();
   }
 

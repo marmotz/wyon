@@ -127,6 +127,7 @@ describe('SheetPanel', () => {
 
   it('opens a sheet found by its title', async () => {
     const { fixture, panel, sheets, el } = await render();
+    await fixture.whenStable();
     fill(byTestId(el, 'panel-search'), 'brind');
     await fixture.whenStable();
     const suggestion = byTestId(el, 'panel-suggestion');

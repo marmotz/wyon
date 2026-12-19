@@ -6,6 +6,7 @@ import { fold } from '../palette/command-palette';
 import { SheetCard } from './sheet-card';
 import { matchSegments } from './match-segments';
 import { SheetPanelService } from './sheet-panel.service';
+import { Autocomplete } from '../../shared/ui/autocomplete';
 import { Button } from '../../shared/ui/button';
 
 /**
@@ -15,7 +16,7 @@ import { Button } from '../../shared/ui/button';
  */
 @Component({
   selector: 'wyon-sheet-panel',
-  imports: [Button, RouterLink, SheetCard, TranslocoPipe],
+  imports: [Autocomplete, Button, RouterLink, SheetCard, TranslocoPipe],
   template: `
     <section
       class="sheet-panel"
@@ -47,30 +48,26 @@ import { Button } from '../../shared/ui/button';
         }
       </div>
       <div class="search">
-        <input
-          type="search"
-          [attr.aria-label]="'panel.search' | transloco"
-          [placeholder]="'panel.search' | transloco"
-          [value]="query()"
-          (input)="onQuery($event)"
-          data-testid="panel-search"
-        />
-        @if (suggestions().length) {
-          <ul class="plain type-select-list suggestions" role="listbox" [attr.aria-label]="'panel.search' | transloco" data-testid="panel-suggestions">
-            @for (s of suggestions(); track s.id) {
-              <li role="option">
-                <button type="button" wyon-button variant="ghost" class="suggestion" (click)="pick(s.id)" data-testid="panel-suggestion">
-                  <span class="grow suggestion-title">
-                    @for (seg of segments(s.title); track $index) {
-                      @if (seg.match) {<strong data-testid="suggestion-match">{{ seg.text }}</strong>} @else {<span>{{ seg.text }}</span>}
-                    }
-                  </span>
-                  <span class="muted small">{{ 'sheet.type.' + s.type | transloco }}</span>
-                </button>
-              </li>
-            }
-          </ul>
-        }
+        <wyon-autocomplete
+          popup
+          [items]="suggestions()"
+          [label]="'panel.search' | transloco"
+          [query]="query()"
+          (queryChange)="onQuery($event)"
+          (chosen)="pick($event.id)"
+          testId="panel-search"
+          listTestId="panel-suggestions"
+          optionTestId="panel-suggestion"
+        >
+          <ng-template let-s>
+            <span class="grow suggestion-title">
+              @for (seg of segments(s.title); track $index) {
+                @if (seg.match) {<strong data-testid="suggestion-match">{{ seg.text }}</strong>} @else {<span>{{ seg.text }}</span>}
+              }
+            </span>
+            <span class="muted small">{{ 'sheet.type.' + s.type | transloco }}</span>
+          </ng-template>
+        </wyon-autocomplete>
       </div>
       @for (entry of panel.entries(); track entry.id) {
         <wyon-sheet-card
@@ -111,8 +108,8 @@ export class SheetPanel {
     return matchSegments(title, this.query());
   }
 
-  protected onQuery(event: Event): void {
-    this.query.set((event.target as HTMLInputElement).value);
+  protected onQuery(value: string): void {
+    this.query.set(value);
     if (!this.bible.loaded()) {
       void this.bible.load();
     }

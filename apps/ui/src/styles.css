@@ -117,11 +117,6 @@ wyon-delete-button { display: inline-flex; }
 .excerpt { color: var(--muted); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; margin: 0; }
 
 /* Overlays */
-.palette-input { width: 100%; box-sizing: border-box; font-size: 1.1rem; }
-.palette-results { list-style: none; margin: 0.5rem 0 0; padding: 0; max-height: 50vh; overflow: auto; }
-.palette-results li { display: flex; gap: 0.5rem; align-items: center; padding: 0.4rem 0.6rem; border-radius: var(--radius); cursor: pointer; }
-.palette-results li.active { background: var(--accent-soft); color: var(--accent); }
-.palette-results li.active .muted, .palette-results li.active kbd { color: inherit; }
 .capture-area { min-height: 40vh; font-size: 1.05rem; }
 .notices { position: fixed; right: 1rem; bottom: 1rem; display: flex; flex-direction: column; gap: 0.4rem; z-index: 60; }
 .notice { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow); }
@@ -141,10 +136,6 @@ wyon-delete-button { display: inline-flex; }
 .sheet-panel h2 { margin: 0; }
 .sheet-panel .panel-map { display: flex; min-height: 2.8rem; align-items: center; justify-content: center; gap: 0.5rem; width: 100%; box-sizing: border-box; }
 .sheet-panel .search { position: relative; }
-.sheet-panel .search .suggestions { padding: 0.25rem; overflow-wrap: anywhere; }
-.sheet-panel .search .suggestions li { padding: 0; }
-.sheet-panel .suggestion { justify-content: space-between; }
-.sheet-panel .suggestion strong { font-weight: 700; }
 .sheet-panel .search input { display: block; width: 100%; box-sizing: border-box; }
 .sheet-panel { display: flex; flex-direction: column; gap: 0.6rem; }
 .sheet-card { min-width: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); overflow-wrap: anywhere; }
@@ -181,8 +172,6 @@ wyon-delete-button { display: inline-flex; }
 .sheet-card .card-links li > [wyon-button][data-variant='link'] { grid-column: 2; justify-self: start; min-width: 0; padding: 0; text-align: left; overflow-wrap: anywhere; }
 .sheet-card .card-links li > .muted { grid-column: 2; }
 .sheet-card wyon-sheet-avatar.mini { --avatar-size: 1.3rem; --avatar-font: 0.7rem; }
-.suggestions { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
-.suggestions li { padding: 0.25rem 0.5rem; }
 
 /* Link map */
 .map-page { display: flex; flex-direction: column; height: 100%; }
@@ -345,12 +334,6 @@ wyon-color-select, wyon-status-select, wyon-type-select { display: block; }
 .nav-project { color: var(--muted); font-size: 0.8rem; padding: 0 0.3rem 0 2.45rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: -0.15rem; }
 .nav-section { display: flex; flex-direction: column; gap: 0.2rem; }
 .nav-label { font-size: 0.73rem; font-weight: 400; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding: 0.5rem 0.7rem 0.25rem; }
-.type-select-list { position: absolute; z-index: 20; left: 0; right: 0; margin-top: 0.2rem; padding: 0.25rem; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12); }
-.type-select-list [wyon-button] { width: 100%; display: flex; align-items: center; gap: 0.5rem; text-align: left; }
-.type-select-list [wyon-button] { padding: 0.4rem 0.6rem; border-radius: calc(var(--radius) - 2px); }
-/* Same states as the options of a native select: hover = surface, selected = soft accent. */
-.type-select-list [wyon-button]:hover:not(:disabled), .type-select-list [wyon-button]:focus-visible { background: var(--surface); outline: none; }
-.type-select-list [aria-selected='true'] [wyon-button] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .nav-icon { width: 0.95rem; height: 0.95rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: 0.85; }
 .nav a.active .nav-icon { opacity: 1; }
 .nav-footer { margin-top: auto; }
@@ -435,7 +418,6 @@ wyon-color-select, wyon-status-select, wyon-type-select { display: block; }
 .detail-body { flex: 1 1 auto; min-height: 0; overflow: auto; scrollbar-gutter: stable; padding: 1.25rem max(2.5rem, calc((100% - 52rem) / 2)) 4rem; }
 .side { overflow-x: hidden; }
 .sheet-panel { min-width: 0; }
-.suggestions { overflow-wrap: anywhere; }
 
 /* ---------- Fields of a sheet ---------- */
 wyon-field-editor { display: flex; }
