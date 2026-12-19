@@ -106,3 +106,22 @@ test('searches the tags of the bible filter', async () => {
     await session.close();
   }
 });
+
+test('keeps the drop-downs of the bible filter inside their block', async () => {
+  const session = await launch();
+  const { page } = session;
+  try {
+    await createProject(session, 'Filter width');
+    await page.getByTestId('nav-bible').click();
+    await page.getByTestId('filter-panel').locator('summary').click();
+
+    const panel = (await page.getByTestId('filter-panel').boundingBox())!;
+    for (const id of ['filter-types', 'filter-status', 'filter-tags']) {
+      const trigger = (await page.getByTestId(id).boundingBox())!;
+      expect(trigger.x + trigger.width, id).toBeLessThanOrEqual(panel.x + panel.width);
+    }
+    noErrors(session);
+  } finally {
+    await session.close();
+  }
+});

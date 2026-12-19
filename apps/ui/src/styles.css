@@ -334,7 +334,7 @@ wyon-color-select, wyon-status-select, wyon-type-select { display: block; }
 .list-search { background: var(--surface-2); border-color: var(--border); width: 100%; box-sizing: border-box; }
 .create-form { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.6rem; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); }
 .list-filters summary { cursor: pointer; color: var(--muted); font-size: 0.8rem; padding: 0 0.3rem; }
-.list-filters .filter-grid { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0.4rem 0.6rem; padding-top: 0.5rem; }
+.list-filters .filter-grid { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.4rem 0.6rem; padding-top: 0.5rem; }
 .filter-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
 .filter-chips:empty { display: none; }
 .list-count { margin: 0; padding: 0 0.3rem; }
