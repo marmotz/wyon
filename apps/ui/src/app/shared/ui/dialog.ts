@@ -1,4 +1,4 @@
-import { Component, ElementRef, afterNextRender, booleanAttribute, input, output, viewChild, type OnDestroy } from '@angular/core';
+import { Component, ElementRef, afterNextRender, input, output, viewChild, type OnDestroy } from '@angular/core';
 
 const FOCUSABLE = 'button:not(:disabled), input:not(:disabled), textarea:not(:disabled), select, a[href], [tabindex]:not([tabindex="-1"])';
 
@@ -12,7 +12,7 @@ const FOCUSABLE = 'button:not(:disabled), input:not(:disabled), textarea:not(:di
   selector: 'wyon-dialog',
   template: `
     <div class="overlay" (click)="closed.emit()" [attr.data-testid]="testId() || null">
-      <div #box class="dialog" [class.roomy]="roomy()" role="dialog" aria-modal="true" [attr.aria-label]="label()" (click)="$event.stopPropagation()">
+      <div #box class="dialog" role="dialog" aria-modal="true" [attr.aria-label]="label()" (click)="$event.stopPropagation()">
         <ng-content />
       </div>
     </div>
@@ -20,15 +20,18 @@ const FOCUSABLE = 'button:not(:disabled), input:not(:disabled), textarea:not(:di
   styles: `
     :host { display: contents; }
     .overlay { position: fixed; inset: 0; background: rgba(10, 12, 20, 0.45); display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh; z-index: 50; }
-    .dialog { background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--shadow); width: min(42rem, 92vw); padding: 1rem; }
-    .dialog.roomy { padding: 1.5rem 1.75rem; }
+    .dialog { background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--shadow); width: min(42rem, 92vw); padding: 1.5rem 1.75rem; }
+    /* the title of a window sits on its padding, without the top margin of a page section */
+    .dialog ::ng-deep h2:first-child { margin-top: 0; }
+    /* a row of answers, projected with the class \`dialog-actions\`: the buttons share the whole width */
+    .dialog ::ng-deep .dialog-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .dialog ::ng-deep .dialog-actions [wyon-button] { flex: 1 1 auto; justify-content: center; }
   `,
   host: { '(document:keydown.escape)': 'onEscape($event)' },
 })
 export class Dialog implements OnDestroy {
   readonly label = input.required<string>();
   readonly testId = input('');
-  readonly roomy = input(false, { transform: booleanAttribute });
   readonly closed = output<void>();
 
   private readonly box = viewChild.required<ElementRef<HTMLElement>>('box');

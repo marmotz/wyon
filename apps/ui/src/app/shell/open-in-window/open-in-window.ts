@@ -20,10 +20,7 @@ import { Dialog } from '../../shared/ui/dialog';
       <wyon-dialog [label]="'open-in-window.title' | transloco" testId="open-in-window" (closed)="choose('cancel')">
         <h2>{{ 'open-in-window.title' | transloco }}</h2>
         <p data-testid="open-in-window-project">{{ 'open-in-window.question' | transloco: { title: title } }}</p>
-        <wyon-checkbox row [checked]="remember()" (checkedChange)="remember.set($event)" testId="open-in-window-remember">
-          {{ 'open-in-window.remember' | transloco }}
-        </wyon-checkbox>
-        <div class="row wrap">
+        <div class="dialog-actions">
           <button type="button" wyon-button variant="primary" data-autofocus (click)="choose('new-window')" data-testid="open-in-window-new">
             {{ 'open-in-window.new-window' | transloco }}
           </button>
@@ -34,8 +31,16 @@ import { Dialog } from '../../shared/ui/dialog';
             {{ 'common.cancel' | transloco }}
           </button>
         </div>
+        <div class="remember">
+          <wyon-checkbox [checked]="remember()" (checkedChange)="remember.set($event)" testId="open-in-window-remember">
+            {{ 'open-in-window.remember' | transloco }}
+          </wyon-checkbox>
+        </div>
       </wyon-dialog>
     }
+  `,
+  styles: `
+    .remember { display: flex; justify-content: flex-end; margin-top: 1rem; }
   `,
 })
 export class OpenInWindow {

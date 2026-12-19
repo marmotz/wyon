@@ -58,9 +58,3 @@ export function buildDiffRows(current: string, hunks: readonly Hunk[]): DiffRow[
   }
   return rows;
 }
-
-/** Version ids are file stamps; shown as the date they were saved. */
-export function formatSavedAt(iso: string, locale?: string): string {
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? iso : date.toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
-}

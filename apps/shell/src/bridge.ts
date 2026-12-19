@@ -13,6 +13,7 @@ export function createApi(invoke: (channel: string, ...args: unknown[]) => Promi
     ...application,
     openProject: () => invoke(CHANNELS.openProject),
     createProject: (input: CreateProjectInput) => invoke(CHANNELS.createProject, input),
+    openExistingProject: () => invoke(CHANNELS.openExistingProject),
     openRecentProject: (folder: string) => invoke(CHANNELS.openRecentProject, folder),
     resolvePendingOpen: (target: OpenTarget | 'cancel') => invoke(CHANNELS.resolvePendingOpen, target),
     getOpenedProject: () => invoke(CHANNELS.getOpenedProject),

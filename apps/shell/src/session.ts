@@ -1,6 +1,7 @@
 import {
   APP_OPERATION_NAMES,
   PROJECT_OPERATION_NAMES,
+  META_FILE,
   ProjectService,
   WyonError,
   EXPORT_FORMATS,
@@ -20,7 +21,7 @@ import {
   type ProjectStore,
   legacyStatuses,
 } from '@wyon/core';
-import { basename, resolve } from 'node:path';
+import { basename, dirname, resolve } from 'node:path';
 import { CHANNELS, appChannel, operationChannel } from './channels';
 import { createFsStore } from './fs-store';
 import { diskFiles, type FileAccess } from './files';
@@ -124,6 +125,8 @@ export function registerProjectIpc({ ipc, dialogs, app, exchange, pdf, storeFor 
   const sessions = new Map<number, Loaded>();
   /** The project each window waits to place (this window or a new one), by window id. */
   const pending = new Map<number, Loaded>();
+  /** The existing project that stopped a creation in each window, by window id. */
+  const found = new Map<number, string>();
 
   const deps = (): ProjectDeps => ({
     exchange,
@@ -174,6 +177,19 @@ export function registerProjectIpc({ ipc, dialogs, app, exchange, pdf, storeFor 
     return { kind: 'elsewhere' };
   };
 
+  /** The folder, or the closest one above it, that already holds a project. */
+  const projectAround = async (folder: string): Promise<string | undefined> => {
+    for (let dir = resolve(folder); ; dir = dirname(dir)) {
+      // a folder above that cannot be read does not forbid creating here
+      if (await storeFor(dir).exists(META_FILE).catch(() => false)) {
+        return dir;
+      }
+      if (dirname(dir) === dir) {
+        return undefined;
+      }
+    }
+  };
+
   /** Where a folder the author just chose goes: raise its window, open it here, or ask. */
   const dispatchOpen = async (event: unknown, folder: string): Promise<OpenOutcome> => {
     const id = senderId(event);
@@ -205,12 +221,29 @@ export function registerProjectIpc({ ipc, dialogs, app, exchange, pdf, storeFor 
   });
 
   ipc.handle(CHANNELS.createProject, async (event, input) => {
-    senderId(event);
+    const id = senderId(event);
+    found.delete(id);
     const folder = await dialogs.chooseFolder('create');
     if (folder === null) {
       return null;
     }
+    // a project never holds another one
+    const existing = await projectAround(folder);
+    if (existing !== undefined) {
+      found.set(id, existing);
+      return { kind: 'exists', folder: existing, nested: existing !== resolve(folder) };
+    }
     await ProjectService.create(storeFor(folder), input as CreateProjectInput, deps());
+    return dispatchOpen(event, folder);
+  });
+
+  ipc.handle(CHANNELS.openExistingProject, async (event) => {
+    const id = senderId(event);
+    const folder = found.get(id);
+    if (folder === undefined) {
+      throw new WyonError('invalid', 'no existing project to open');
+    }
+    found.delete(id);
     return dispatchOpen(event, folder);
   });
 
@@ -265,6 +298,7 @@ export function registerProjectIpc({ ipc, dialogs, app, exchange, pdf, storeFor 
     const id = senderId(event);
     sessions.delete(id);
     pending.delete(id);
+    found.delete(id);
     window?.projectChanged(id, null);
   });
 
@@ -319,6 +353,7 @@ export function registerProjectIpc({ ipc, dialogs, app, exchange, pdf, storeFor 
     release(windowId) {
       sessions.delete(windowId);
       pending.delete(windowId);
+      found.delete(windowId);
     },
   };
 }

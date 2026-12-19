@@ -34,7 +34,7 @@
 
 | Component | Use |
 |-----------|-----|
-| `wyon-dialog` | Every modal window: `label`, `testId` (backdrop), `roomy`, `closed`. Rendered by the parent while open; mark the field to focus with `data-autofocus`. It handles Escape, the backdrop click and the focus. |
+| `wyon-dialog` | Every modal window: `label`, `testId` (backdrop), `closed`. It gives every window the same width, padding and title spacing (project a `<h2>` first). A row of answer buttons takes the class `dialog-actions`. Rendered by the parent while open; mark the field to focus with `data-autofocus`. It handles Escape, the backdrop click and the focus. |
 | `wyon-confirm` | Confirmation of a destructive action, a popover under its trigger: `message`, `confirmLabel`, `testId`, `confirmed`, `open(anchor)`. |
 | `wyon-context-menu` | Floating menu at `x`, `y`; projected `wyon-button` entries, `closed` on any click or Escape. |
 
@@ -43,6 +43,7 @@
 | Component | Use |
 |-----------|-----|
 | `wyon-field` | Attribute on a native `<label>` (around an input or textarea) or a `<div>` (around a select): `label`, `for` (caption as a `<label>` of that id), `hint`, `error`; flags `spaced` (sheet fields), `inline` (tool bars). |
+| `wyonDate` pipe | Every timestamp shown in a template, in the interface language. In TypeScript use `formatTimestamp(iso, transloco)` of `date-format.ts`. Never Angular's `DatePipe` or `toLocale*String`. |
 | `wyon-date-field` | Every date: `value` in the stored form, `inputId`, `testId`, `valueChange` (while typing), `committed` (leaving the field or picking). Never a bare `<input type="date">`; format and parsing are in `date-format.ts`. |
 | `wyon-checkbox` | Every checkbox: projected text, `checked`, `indeterminate`, `disabled`, `ariaLabel`, `testId`, `checkedChange`; flags `row`, `small`, `chip`, `stacked`. Never a bare `<input type="checkbox">`. |
 

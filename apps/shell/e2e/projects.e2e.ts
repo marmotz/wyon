@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import { mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
 import { chooseFolder, chooseOption, createProject, emptyFolder, launch, noErrors, read, tree } from './support';
 
 test('creates a project, captures a note that becomes a sheet, then links two sheets', async () => {
@@ -64,6 +66,7 @@ test('a cancelled folder dialog changes nothing, an opened project is remembered
 
     const folder = await emptyFolder();
     await chooseFolder(session.app, folder);
+    await page.getByTestId('new-project').click();
     await page.getByTestId('new-title').fill('Autre');
     await page.getByTestId('create-project').click();
     await expect(page.getByTestId('project-home')).toBeVisible();
@@ -89,6 +92,28 @@ test('adds a coloured status on the project home and saves it in the project', a
     await page.getByTestId('status-color-purple').click();
     await expect.poll(async () => read(folder, 'wyon.yaml')).toMatch(/id: relecture[\s\S]*color: purple/);
     await expect(page.getByTestId('status-id').nth(2)).toHaveJSProperty('readOnly', true);
+    noErrors(session);
+  } finally {
+    await session.close();
+  }
+});
+
+test('creating inside an existing project offers to open it instead', async () => {
+  const session = await launch();
+  const { page } = session;
+  try {
+    const folder = await createProject(session, 'Mon roman');
+    const inside = join(folder, 'brouillons', 'ancien');
+    await mkdir(inside, { recursive: true });
+    await page.getByTestId('nav-welcome').click();
+    await chooseFolder(session.app, inside);
+    await page.getByTestId('new-project').click();
+    await page.getByTestId('new-title').fill('Autre');
+    await page.getByTestId('create-project').click();
+    await expect(page.getByTestId('existing-message')).toContainText(folder);
+    expect(await tree(inside)).toEqual([]);
+    await page.getByTestId('existing-open').click();
+    await expect(page.getByTestId('project-home')).toBeVisible();
     noErrors(session);
   } finally {
     await session.close();

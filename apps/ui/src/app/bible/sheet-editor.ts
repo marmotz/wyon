@@ -1,6 +1,6 @@
 import { Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { formatTimestamp } from '../shared/ui/date-format';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { LanguageService } from '../core/i18n/i18n';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
@@ -183,7 +183,6 @@ export class SheetEditor {
   private readonly registry = inject(CommandRegistry);
   private readonly transloco = inject(TranslocoService);
   private readonly router = inject(Router);
-  private readonly language = inject(LanguageService);
   private readonly notifier = inject(Notifier);
 
   private readonly lang = toSignal(this.transloco.langChanges$);
@@ -267,8 +266,8 @@ export class SheetEditor {
     const iso = this.original()?.updatedAt;
     const date = iso === undefined ? null : new Date(iso);
     if (iso === undefined || date === null || Number.isNaN(date.getTime())) return null;
-    const pad = (n: number): string => String(n).padStart(2, '0');
-    const params = { date: date.toLocaleDateString(this.language.active(), { dateStyle: 'medium' }), hour: pad(date.getHours()), minute: pad(date.getMinutes()) };
+    this.lang(); // recomputed when the language changes
+    const params = { date: formatTimestamp(iso, this.transloco) };
     return { iso, params };
   });
 

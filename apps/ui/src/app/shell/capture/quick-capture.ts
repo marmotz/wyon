@@ -14,7 +14,7 @@ import { Icon } from '../../shared/ui/icon';
   imports: [Icon, Card, Button, Dialog, TranslocoPipe, TypeSelect],
   template: `
     @if (capture.isOpen()) {
-      <wyon-dialog roomy [label]="'capture.title' | transloco" testId="capture-overlay" (closed)="capture.close()">
+      <wyon-dialog [label]="'capture.title' | transloco" testId="capture-overlay" (closed)="capture.close()">
           <h2 class="capture-title" data-testid="capture-title">{{ 'capture.title' | transloco }}</h2>
           <p class="capture-intro muted" data-testid="capture-intro">{{ 'capture.intro' | transloco }}</p>
           <textarea

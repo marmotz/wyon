@@ -1,3 +1,5 @@
+import type { TranslocoService } from '@jsverse/transloco';
+
 const PARTIAL = /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/;
 
 type Order = readonly ('day' | 'month' | 'year')[];
@@ -58,3 +60,25 @@ export function parseDate(text: string, locale: string): string {
 
 /** Hint for an empty date field, e.g. `31/12/2026`. */
 export const datePlaceholder = (locale: string): string => formatDate('2026-12-31', locale);
+
+const instant = (iso: string, locale: string, options: Intl.DateTimeFormatOptions): string => {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? iso : new Intl.DateTimeFormat(locale, options).format(date);
+};
+
+/** The day of a timestamp, for reading (`19 déc. 2026`). Anything unreadable is returned as it is. */
+export const formatDay = (iso: string, locale: string): string => instant(iso, locale, { dateStyle: 'medium' });
+
+const pad = (n: number): string => String(n).padStart(2, '0');
+
+/**
+ * The day and time of a timestamp, for reading (`19 déc. 2026 à 20h46`), in the interface language. Anything
+ * unreadable is returned as it is.
+ */
+export function formatTimestamp(iso: string, transloco: TranslocoService): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return iso;
+  }
+  return transloco.translate('date.timestamp', { date: formatDay(iso, transloco.getActiveLang()), hour: pad(date.getHours()), minute: pad(date.getMinutes()) });
+}
