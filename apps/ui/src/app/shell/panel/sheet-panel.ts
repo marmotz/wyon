@@ -8,6 +8,8 @@ import { SheetPanelService } from './sheet-panel.service';
 import { Autocomplete } from '../../shared/ui/autocomplete';
 import { Button } from '../../shared/ui/button';
 import { Icon } from '../../shared/ui/icon';
+import { ToggleAll } from '../../shared/ui/toggle-all';
+import { Empty } from '../../shared/ui/empty';
 
 /**
  * Sheet panel (sheet-panel.md), embeddable anywhere: `<wyon-sheet-panel />`. All state lives in
@@ -16,7 +18,7 @@ import { Icon } from '../../shared/ui/icon';
  */
 @Component({
   selector: 'wyon-sheet-panel',
-  imports: [Icon, Autocomplete, Button, RouterLink, SheetCard, TranslocoPipe],
+  imports: [Empty, ToggleAll, Icon, Autocomplete, Button, RouterLink, SheetCard, TranslocoPipe],
   template: `
     <section
       class="sheet-panel"
@@ -32,14 +34,7 @@ import { Icon } from '../../shared/ui/icon';
       <div class="row">
         <h2 class="grow">{{ 'panel.title' | transloco }}</h2>
         @if (panel.entries().length > 0) {
-          <button type="button" wyon-button variant="ghost" size="sm" class="toggle-all" (click)="panel.toggleAll()" data-testid="panel-toggle-all">
-            @if (panel.anyExpanded()) {
-              <svg wyon-icon name="collapse-all" data-testid="icon-collapse-all"></svg>
-            } @else {
-              <svg wyon-icon name="expand-all" data-testid="icon-expand-all"></svg>
-            }
-            {{ (panel.anyExpanded() ? 'bible.collapse-all' : 'bible.expand-all') | transloco }}
-          </button>
+          <wyon-toggle-all [expanded]="panel.anyExpanded()" (toggled)="panel.toggleAll()" testId="panel-toggle-all" />
         }
       </div>
       <div class="search">
@@ -75,7 +70,7 @@ import { Icon } from '../../shared/ui/icon';
           (dragEnded)="onDragEnd()"
         />
       } @empty {
-        <p class="muted" data-testid="panel-empty">{{ 'panel.empty' | transloco }}</p>
+        <p wyon-empty data-testid="panel-empty">{{ 'panel.empty' | transloco }}</p>
       }
     </section>
   `,

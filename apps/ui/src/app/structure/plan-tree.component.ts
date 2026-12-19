@@ -10,6 +10,7 @@ import { Button } from '../shared/ui/button';
 import { Chip } from '../shared/ui/chip';
 import { StatusChip } from '../shared/ui/status-chip';
 import { List } from '../shared/ui/list';
+import { Empty } from '../shared/ui/empty';
 
 /** Edge of a row a pointer is over: the top quarter is before, the bottom quarter after, the middle inside a section. */
 export function edgeAt(ratio: number, isSection: boolean): DropEdge {
@@ -24,7 +25,7 @@ export function edgeAt(ratio: number, isSection: boolean): DropEdge {
  */
 @Component({
   selector: 'wyon-plan-tree',
-  imports: [List, StatusChip, Chip, Button, TranslocoPipe],
+  imports: [Empty, List, StatusChip, Chip, Button, TranslocoPipe],
   template: `
     <ul wyon-list variant="tree" role="tree" #tree [attr.aria-label]="'structure.tree' | transloco" (keydown)="onKey($event)" data-testid="tree">
       @for (row of store.rows(); track row.node.id) {
@@ -75,7 +76,7 @@ export function edgeAt(ratio: number, isSection: boolean): DropEdge {
           }
         </li>
       } @empty {
-        <li class="muted" data-testid="tree-empty">{{ 'structure.empty' | transloco }}</li>
+        <li wyon-empty data-testid="tree-empty">{{ 'structure.empty' | transloco }}</li>
       }
     </ul>
 

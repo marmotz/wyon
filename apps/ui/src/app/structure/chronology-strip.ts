@@ -6,6 +6,7 @@ import { StructureStore } from './structure-store';
 import { Chip } from '../shared/ui/chip';
 import { Callout } from '../shared/ui/callout';
 import { List } from '../shared/ui/list';
+import { Empty } from '../shared/ui/empty';
 
 /**
  * Chronological strip ("frise chronologique", T17): the columns computed by the core from relations and dates.
@@ -14,7 +15,7 @@ import { List } from '../shared/ui/list';
  */
 @Component({
   selector: 'wyon-chronology-strip',
-  imports: [List, Callout, Chip, TranslocoPipe],
+  imports: [Empty, List, Callout, Chip, TranslocoPipe],
   template: `
     <div class="strip-scroll" data-testid="chronology">
       <div class="chrono">
@@ -61,7 +62,7 @@ import { List } from '../shared/ui/list';
       </div>
     </div>
     @if (!columns().length) {
-      <p class="muted" data-testid="chrono-empty">{{ 'structure.chrono.empty' | transloco }}</p>
+      <p wyon-empty data-testid="chrono-empty">{{ 'structure.chrono.empty' | transloco }}</p>
     }
     @if (issues().length) {
       <h2>{{ 'structure.chrono.issues' | transloco }}</h2>

@@ -9,6 +9,14 @@
 - Never wrap a `wyon-select` (or any select of the catalogue) in a `<label>`: a click on an option bubbles to the label, which forwards it to the trigger and re-opens the list. Use a `<div wyon-field [label]="...">` and pass `[label]` to the select for accessibility.
 - Keep this catalogue up to date when a component is added or removed. There is no automated check.
 
+### Page catalogue
+
+| Component | Use |
+|-----------|-----|
+| `wyon-page-header` | Every `<h1>`: `heading`, `hint`, projected actions with the `actions` flag (`compact` for the head of a side list). |
+| `wyon-empty` | Attribute on the `<p>` or `<li>` of every "nothing to show" or "pick something" message. |
+| `wyon-toggle-all` | The "collapse all / expand all" button: `expanded`, `testId`, `toggled`. |
+
 ### Icon catalogue
 
 | Component | Use |

@@ -1,6 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, TemplateRef, booleanAttribute, contentChild, input, linkedSignal, model, output } from '@angular/core';
 import { Button } from './button';
+import { Empty } from './empty';
 
 let nextId = 0;
 
@@ -14,7 +15,7 @@ let nextId = 0;
  */
 @Component({
   selector: 'wyon-autocomplete',
-  imports: [Button, NgTemplateOutlet],
+  imports: [Empty, Button, NgTemplateOutlet],
   template: `
     <input
       [type]="popup() ? 'search' : 'text'"
@@ -53,7 +54,7 @@ let nextId = 0;
             </li>
           }
         } @empty {
-          <li class="muted" [attr.data-testid]="emptyTestId() || null">{{ emptyText() }}</li>
+          <li wyon-empty [attr.data-testid]="emptyTestId() || null">{{ emptyText() }}</li>
         }
       </ul>
     }

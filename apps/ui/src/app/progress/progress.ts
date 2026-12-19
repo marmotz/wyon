@@ -13,6 +13,7 @@ import { StatusChip } from '../shared/ui/status-chip';
 import { Card } from '../shared/ui/card';
 import { List } from '../shared/ui/list';
 import { DateField } from '../shared/ui/date-field';
+import { PageHeader } from '../shared/ui/page-header';
 
 interface StatusRow {
   readonly id: string;
@@ -36,10 +37,10 @@ export function parseGoal(raw: string): number | null {
  */
 @Component({
   selector: 'wyon-progress',
-  imports: [List, Card, StatusChip, TranslocoPipe, WritingCalendar, Field, Checkbox, DateField],
+  imports: [PageHeader, List, Card, StatusChip, TranslocoPipe, WritingCalendar, Field, Checkbox, DateField],
   template: `
     <section class="page" data-testid="progress">
-      <h1>{{ 'nav.progress' | transloco }}</h1>
+      <wyon-page-header [heading]="'nav.progress' | transloco" />
 
       @if (view(); as v) {
         <ul wyon-list class="stats" data-testid="counters">

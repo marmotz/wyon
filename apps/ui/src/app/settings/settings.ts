@@ -12,14 +12,15 @@ import { PALETTES, UiPrefs, type Palette, type Theme } from '../core/settings/ui
 import { Button } from '../shared/ui/button';
 import { Field } from '../shared/ui/field';
 import { Table } from '../shared/ui/table';
+import { PageHeader } from '../shared/ui/page-header';
 
 /** Application-wide settings (all projects); the project settings live on the project home. Sensible defaults everywhere (D9). */
 @Component({
   selector: 'wyon-settings',
-  imports: [Table, Button, TranslocoPipe, ColorSelect, Select, Field],
+  imports: [PageHeader, Table, Button, TranslocoPipe, ColorSelect, Select, Field],
   template: `
     <section class="page" data-testid="settings">
-      <h1>{{ 'nav.settings' | transloco }}</h1>
+      <wyon-page-header [heading]="'nav.settings' | transloco" />
 
       <div class="grid2">
         <div wyon-field [label]="'settings.language' | transloco">

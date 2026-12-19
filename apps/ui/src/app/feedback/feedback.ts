@@ -15,6 +15,8 @@ import { Card } from '../shared/ui/card';
 import { Callout } from '../shared/ui/callout';
 import { List } from '../shared/ui/list';
 import { Suggest } from '../shared/ui/suggest';
+import { PageHeader } from '../shared/ui/page-header';
+import { Empty } from '../shared/ui/empty';
 
 const KINDS: readonly ('change' | 'comment')[] = ['change', 'comment'];
 const STATUSES: readonly FeedbackStatus[] = ['open', 'accepted', 'refused', 'resolved'];
@@ -29,18 +31,16 @@ export const isChange = (kind: FeedbackKind): boolean => kind !== 'comment';
  */
 @Component({
   selector: 'wyon-feedback',
-  imports: [List, Callout, Card, Chip, Button, TranslocoPipe, RouterLink, Select, Field, Checkbox, Suggest],
+  imports: [Empty, PageHeader, List, Callout, Card, Chip, Button, TranslocoPipe, RouterLink, Select, Field, Checkbox, Suggest],
   template: `
     <section class="page feedback" data-testid="feedback">
-      <div class="row wrap">
-        <h1 class="grow">{{ 'nav.feedback' | transloco }}</h1>
+      <wyon-page-header [heading]="'nav.feedback' | transloco" [hint]="'feedback.hint' | transloco" actions>
         <button type="button" wyon-button variant="primary" [disabled]="store.busy()" (click)="store.importWord()" data-testid="import-word">{{ 'feedback.import' | transloco }}</button>
         <a wyon-button routerLink="/export" data-testid="to-export">{{ 'nav.export' | transloco }}</a>
-      </div>
-      <p class="muted small">{{ 'feedback.hint' | transloco }}</p>
+      </wyon-page-header>
 
       @if (store.rounds().length === 0) {
-        <p class="muted" data-testid="feedback-empty">{{ 'feedback.empty' | transloco }}</p>
+        <p wyon-empty data-testid="feedback-empty">{{ 'feedback.empty' | transloco }}</p>
       }
 
       @for (round of store.rounds(); track round.id) {
@@ -122,7 +122,7 @@ export const isChange = (kind: FeedbackKind): boolean => kind !== 'comment';
                 </button>
               </li>
             } @empty {
-              <li class="muted" data-testid="items-empty">{{ 'feedback.no-items' | transloco }}</li>
+              <li wyon-empty data-testid="items-empty">{{ 'feedback.no-items' | transloco }}</li>
             }
           </ul>
 
@@ -208,7 +208,7 @@ export const isChange = (kind: FeedbackKind): boolean => kind !== 'comment';
                 <button type="button" wyon-button [disabled]="replyText().trim() === ''" (click)="sendReply(item)" data-testid="reply-send">{{ 'feedback.reply-send' | transloco }}</button>
               </article>
             } @else {
-              <p class="muted">{{ 'feedback.select' | transloco }}</p>
+              <p wyon-empty>{{ 'feedback.select' | transloco }}</p>
             }
           </div>
         </div>
@@ -229,7 +229,7 @@ export const isChange = (kind: FeedbackKind): boolean => kind !== 'comment';
             <button type="button" wyon-button variant="ghost-danger" (click)="store.deleteSnapshot(s.exportId)" data-testid="snapshot-delete">{{ 'feedback.snapshot-delete' | transloco }}</button>
           </li>
         } @empty {
-          <li class="muted" data-testid="snapshots-empty">{{ 'feedback.snapshots-empty' | transloco }}</li>
+          <li wyon-empty data-testid="snapshots-empty">{{ 'feedback.snapshots-empty' | transloco }}</li>
         }
       </ul>
     </section>

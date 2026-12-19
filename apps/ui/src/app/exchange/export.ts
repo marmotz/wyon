@@ -12,6 +12,8 @@ import { Checkbox } from '../shared/ui/checkbox';
 import { Chip } from '../shared/ui/chip';
 import { Callout } from '../shared/ui/callout';
 import { List } from '../shared/ui/list';
+import { PageHeader } from '../shared/ui/page-header';
+import { Empty } from '../shared/ui/empty';
 
 interface Row {
   readonly node: PlanViewNode;
@@ -26,11 +28,10 @@ interface Row {
  */
 @Component({
   selector: 'wyon-export',
-  imports: [List, Callout, Chip, Button, TranslocoPipe, RouterLink, Select, Field, Checkbox],
+  imports: [Empty, PageHeader, List, Callout, Chip, Button, TranslocoPipe, RouterLink, Select, Field, Checkbox],
   template: `
     <section class="page export" data-testid="export">
-      <h1>{{ 'nav.export' | transloco }}</h1>
-      <p class="muted small">{{ 'export.hint' | transloco }}</p>
+      <wyon-page-header [heading]="'nav.export' | transloco" [hint]="'export.hint' | transloco" />
 
       <h2>{{ 'export.format' | transloco }}</h2>
       <div class="row wrap" role="radiogroup" [attr.aria-label]="'export.format' | transloco">
@@ -53,7 +54,7 @@ interface Row {
             <wyon-checkbox row [checked]="row.state === 'all'" [indeterminate]="row.state === 'some'" (checkedChange)="store.toggleNode(row.node, row.state !== 'all')" testId="selection-check"><span [class.section]="row.node.kind === 'section'">{{ row.node.title || row.node.id }}</span></wyon-checkbox>
           </li>
         } @empty {
-          <li class="muted" data-testid="selection-empty">{{ 'export.no-texts' | transloco }}</li>
+          <li wyon-empty data-testid="selection-empty">{{ 'export.no-texts' | transloco }}</li>
         }
       </ul>
 

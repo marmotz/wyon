@@ -11,6 +11,8 @@ import { Checkbox } from '../shared/ui/checkbox';
 import { Callout } from '../shared/ui/callout';
 import { List } from '../shared/ui/list';
 import { Card } from '../shared/ui/card';
+import { PageHeader } from '../shared/ui/page-header';
+import { Empty } from '../shared/ui/empty';
 
 export type DiffMode = 'side' | 'inline';
 
@@ -31,11 +33,10 @@ function readMode(): DiffMode {
  */
 @Component({
   selector: 'wyon-versions',
-  imports: [List, Callout, Card, Button, TranslocoPipe, RouterLink, Select, Checkbox],
+  imports: [Empty, PageHeader, List, Callout, Card, Button, TranslocoPipe, RouterLink, Select, Checkbox],
   template: `
     <section class="page versions" data-testid="versions">
-      <div class="row wrap">
-        <h1 class="grow">{{ 'versions.title' | transloco }}</h1>
+      <wyon-page-header [heading]="'versions.title' | transloco" actions>
         <div class="row">
           <span>{{ 'versions.text' | transloco }}</span>
           <wyon-select [label]="'versions.text' | transloco" [options]="textOptions()" emptyLabel="-" [value]="textId() ?? ''" (picked)="chooseText($event)" testId="version-text" />
@@ -43,16 +44,16 @@ function readMode(): DiffMode {
         @if (textId(); as id) {
           <a wyon-button [routerLink]="['/writing', id]" data-testid="edit-current">{{ 'versions.edit-current' | transloco }}</a>
         }
-      </div>
+      </wyon-page-header>
 
       @if (!textId()) {
-        <p class="muted" data-testid="versions-pick">{{ 'versions.pick' | transloco }}</p>
+        <p wyon-empty data-testid="versions-pick">{{ 'versions.pick' | transloco }}</p>
       } @else {
         <div class="split">
           <div>
             <h2>{{ 'versions.list' | transloco }}</h2>
             @if (versions().length === 0) {
-              <p class="muted" data-testid="versions-empty">{{ 'versions.empty' | transloco }}</p>
+              <p wyon-empty data-testid="versions-empty">{{ 'versions.empty' | transloco }}</p>
             }
             <ul wyon-list variant="lines" data-testid="version-list">
               @for (v of versions(); track v.id) {
@@ -82,7 +83,7 @@ function readMode(): DiffMode {
               </div>
 
               @if (c.hunks.length === 0) {
-                <p class="muted" data-testid="versions-identical">{{ 'versions.identical' | transloco }}</p>
+                <p wyon-empty data-testid="versions-identical">{{ 'versions.identical' | transloco }}</p>
               } @else {
                 <p class="muted small">{{ 'versions.hint' | transloco }}</p>
                 @if (mode() === 'side') {
@@ -125,7 +126,7 @@ function readMode(): DiffMode {
                 }
               }
             } @else {
-              <p class="muted" data-testid="versions-select">{{ 'versions.select' | transloco }}</p>
+              <p wyon-empty data-testid="versions-select">{{ 'versions.select' | transloco }}</p>
             }
           </div>
         </div>

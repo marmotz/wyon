@@ -8,6 +8,8 @@ import { Button } from '../shared/ui/button';
 import { Chip } from '../shared/ui/chip';
 import { Callout } from '../shared/ui/callout';
 import { List } from '../shared/ui/list';
+import { PageHeader } from '../shared/ui/page-header';
+import { Empty } from '../shared/ui/empty';
 
 /**
  * Consistency check (consistency-check.md): problems are reported, tools are offered, the author decides.
@@ -15,16 +17,15 @@ import { List } from '../shared/ui/list';
  */
 @Component({
   selector: 'wyon-consistency',
-  imports: [List, Callout, Chip, Button, RouterLink, TranslocoPipe],
+  imports: [Empty, PageHeader, List, Callout, Chip, Button, RouterLink, TranslocoPipe],
   template: `
     <section class="page" data-testid="consistency">
-      <div class="row wrap">
-        <h1 class="grow">{{ 'nav.consistency' | transloco }}</h1>
+      <wyon-page-header [heading]="'nav.consistency' | transloco" actions>
         <button type="button" wyon-button (click)="recheck()" data-testid="recheck">{{ 'consistency.recheck' | transloco }}</button>
         <button type="button" wyon-button variant="primary" [disabled]="repairable() === 0" (click)="repair()" data-testid="repair">
           {{ 'consistency.repair' | transloco: { count: repairable() } }}
         </button>
-      </div>
+      </wyon-page-header>
 
       @if (done() !== null) {
         <p wyon-callout role="status" data-testid="repaired">{{ 'consistency.repaired' | transloco: { count: done() } }}</p>
@@ -42,7 +43,7 @@ import { List } from '../shared/ui/list';
       }
 
       @if (visible().length === 0) {
-        <p class="muted" data-testid="all-clear">{{ 'consistency.none' | transloco }}</p>
+        <p wyon-empty data-testid="all-clear">{{ 'consistency.none' | transloco }}</p>
       } @else {
         <p class="muted">{{ 'consistency.count' | transloco: { count: visible().length } }}</p>
         <ul wyon-list variant="lines" data-testid="problem-list">

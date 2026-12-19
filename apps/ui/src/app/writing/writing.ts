@@ -29,6 +29,8 @@ import { ContextMenu } from '../shared/ui/context-menu';
 import { Dialog } from '../shared/ui/dialog';
 import { Card } from '../shared/ui/card';
 import { List } from '../shared/ui/list';
+import { PageHeader } from '../shared/ui/page-header';
+import { Empty } from '../shared/ui/empty';
 
 const SAVE_DELAY_MS = 800;
 const CARD_GAP = 76;
@@ -40,7 +42,7 @@ const CARD_GAP = 76;
  */
 @Component({
   selector: 'wyon-writing',
-  imports: [List, Card, Autocomplete, ContextMenu, Dialog, Button, Tabs, TiptapEditorDirective, TranslocoPipe, Select, TypeSelect, Field, Checkbox],
+  imports: [Empty, PageHeader, List, Card, Autocomplete, ContextMenu, Dialog, Button, Tabs, TiptapEditorDirective, TranslocoPipe, Select, TypeSelect, Field, Checkbox],
   host: { '(window:resize)': 'layoutMargin()' },
   template: `
     <section
@@ -182,7 +184,7 @@ const CARD_GAP = 76;
                     </button>
                   </li>
                 } @empty {
-                  <li class="muted small" data-testid="repetitions-empty">{{ 'writing.assist.none' | transloco }}</li>
+                  <li wyon-empty class="small" data-testid="repetitions-empty">{{ 'writing.assist.none' | transloco }}</li>
                 }
               </ul>
             }
@@ -200,7 +202,7 @@ const CARD_GAP = 76;
                     <button type="button" wyon-button variant="ghost" class="small" (click)="dismissTip(tip.id)" data-testid="tip-dismiss">{{ 'writing.assist.dismiss' | transloco }}</button>
                   </li>
                 } @empty {
-                  <li class="muted small" data-testid="tips-empty">{{ 'writing.assist.no-tip' | transloco }}</li>
+                  <li wyon-empty class="small" data-testid="tips-empty">{{ 'writing.assist.no-tip' | transloco }}</li>
                 }
               </ul>
             }
@@ -210,8 +212,8 @@ const CARD_GAP = 76;
 
       @if (!writing.activeId()) {
         <div class="page" data-testid="writing-empty">
-          <h1>{{ 'nav.writing' | transloco }}</h1>
-          <p class="muted">{{ 'writing.empty' | transloco }}</p>
+          <wyon-page-header [heading]="'nav.writing' | transloco" />
+          <p wyon-empty>{{ 'writing.empty' | transloco }}</p>
           <button type="button" wyon-button variant="primary" (click)="writing.newText()" data-testid="empty-new">{{ 'writing.new-text' | transloco }}</button>
           <h2>{{ 'writing.choose' | transloco }}</h2>
           <ul wyon-list variant="lines" data-testid="text-choices">

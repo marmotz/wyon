@@ -6,6 +6,7 @@ import { StructureStore } from './structure-store';
 import { Button } from '../shared/ui/button';
 import { Card } from '../shared/ui/card';
 import { List } from '../shared/ui/list';
+import { Empty } from '../shared/ui/empty';
 
 /**
  * Narrative arcs and parallel plots (structure.md): list, rename, delete, and a new arc for the selected text.
@@ -13,7 +14,7 @@ import { List } from '../shared/ui/list';
  */
 @Component({
   selector: 'wyon-arcs-panel',
-  imports: [List, Card, Button, TranslocoPipe],
+  imports: [Empty, List, Card, Button, TranslocoPipe],
   template: `
     <section wyon-card class="arcs" [attr.aria-label]="'structure.arcs' | transloco" data-testid="arcs">
       <h2>{{ 'structure.arcs' | transloco }}</h2>
@@ -47,7 +48,7 @@ import { List } from '../shared/ui/list';
             <button type="button" wyon-button variant="ghost" class="small" (click)="store.deleteArc(arc.name)" data-testid="arc-delete">{{ 'structure.arc.delete' | transloco }}</button>
           </li>
         } @empty {
-          <li class="muted small" data-testid="arcs-empty">{{ 'structure.arc.none' | transloco }}</li>
+          <li wyon-empty class="small" data-testid="arcs-empty">{{ 'structure.arc.none' | transloco }}</li>
         }
       </ul>
       <form class="row" (submit)="create($event)">

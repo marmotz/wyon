@@ -248,7 +248,7 @@ describe('SheetList', () => {
 
   it('collapses and expands only the visible types with the global button', async () => {
     const { fixture, el } = await render();
-    expect(byTestId(el, 'sheet-count').parentElement).toBe(byTestId(el, 'toggle-all-groups').parentElement);
+    expect(byTestId(el, 'sheet-count').parentElement).toBe(byTestId(el, 'toggle-all-groups').closest('wyon-toggle-all')!.parentElement);
     const all = byTestId(el, 'toggle-all-groups');
     expect(all.textContent).toContain('Collapse all');
     expect(all.querySelector('[data-testid="icon-collapse-all"]')).toBeTruthy();

@@ -10,6 +10,7 @@ import { PlanTree } from './plan-tree.component';
 import { StructureStore, type StructureView } from './structure-store';
 import { Button } from '../shared/ui/button';
 import { Tabs, type TabItem } from '../shared/ui/tabs';
+import { PageHeader } from '../shared/ui/page-header';
 
 /**
  * Structure space (structure.md): the plan as a tree, the narrative strip and the chronological strip, the two
@@ -17,14 +18,13 @@ import { Tabs, type TabItem } from '../shared/ui/tabs';
  */
 @Component({
   selector: 'wyon-structure',
-  imports: [Button, Tabs, TranslocoPipe, PlanTree, NarrativeStrip, ChronologyStrip, NodeDetails, ArcsPanel],
+  imports: [PageHeader, Button, Tabs, TranslocoPipe, PlanTree, NarrativeStrip, ChronologyStrip, NodeDetails, ArcsPanel],
   template: `
     <section class="page structure" data-testid="structure">
-      <div class="row wrap">
-        <h1 class="grow">{{ 'nav.structure' | transloco }}</h1>
+      <wyon-page-header [heading]="'nav.structure' | transloco" actions>
         <button type="button" wyon-button (click)="store.createSection()" data-testid="new-section">{{ 'structure.new-section' | transloco }}</button>
         <button type="button" wyon-button variant="primary" (click)="store.createText()" data-testid="new-text">{{ 'structure.new-text' | transloco }}</button>
-      </div>
+      </wyon-page-header>
 
       <wyon-tabs [label]="'structure.views' | transloco" [items]="viewTabs()" [active]="store.view()" (picked)="pickView($event)" />
 

@@ -16,6 +16,8 @@ import { Chip } from '../shared/ui/chip';
 import { Card } from '../shared/ui/card';
 import { Callout } from '../shared/ui/callout';
 import { List } from '../shared/ui/list';
+import { PageHeader } from '../shared/ui/page-header';
+import { Empty } from '../shared/ui/empty';
 
 export type ProfileOrigin = 'starter' | 'global' | 'project' | 'new';
 
@@ -32,11 +34,10 @@ interface ListItem {
  */
 @Component({
   selector: 'wyon-typography',
-  imports: [List, Callout, Card, Chip, Button, TranslocoPipe, NgTemplateOutlet, Select, Field, Checkbox],
+  imports: [Empty, PageHeader, List, Callout, Card, Chip, Button, TranslocoPipe, NgTemplateOutlet, Select, Field, Checkbox],
   template: `
     <section class="page typography" data-testid="typography">
-      <h1>{{ 'nav.typography' | transloco }}</h1>
-      <p class="muted small">{{ 'typo.hint' | transloco }}</p>
+      <wyon-page-header [heading]="'nav.typography' | transloco" [hint]="'typo.hint' | transloco" />
 
       <div class="split">
         <div>
@@ -127,7 +128,7 @@ interface ListItem {
               </div>
             </form>
           } @else {
-            <p class="muted" data-testid="typography-select">{{ 'typo.select' | transloco }}</p>
+            <p wyon-empty data-testid="typography-select">{{ 'typo.select' | transloco }}</p>
           }
         </div>
       </div>

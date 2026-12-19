@@ -7,6 +7,7 @@ import { sectionPaths } from './plan-tree';
 import { StructureStore } from './structure-store';
 import { Button } from '../shared/ui/button';
 import { Chip } from '../shared/ui/chip';
+import { Empty } from '../shared/ui/empty';
 
 /** One cell of an arc line: the arc is in this text, runs through it, or is not there. */
 export type ArcCell = 'on' | 'through' | 'off';
@@ -17,7 +18,7 @@ export type ArcCell = 'on' | 'through' | 'off';
  */
 @Component({
   selector: 'wyon-narrative-strip',
-  imports: [Chip, Button, TranslocoPipe],
+  imports: [Empty, Chip, Button, TranslocoPipe],
   template: `
     <div class="strip-scroll" data-testid="narrative">
       <div class="strip" [style.grid-template-columns]="'9rem repeat(' + blocks().length + ', 9rem)'">
@@ -75,7 +76,7 @@ export type ArcCell = 'on' | 'through' | 'off';
       </div>
     </div>
     @if (!blocks().length) {
-      <p class="muted" data-testid="narrative-empty">{{ 'structure.empty' | transloco }}</p>
+      <p wyon-empty data-testid="narrative-empty">{{ 'structure.empty' | transloco }}</p>
     }
   `,
 })

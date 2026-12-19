@@ -39,6 +39,7 @@ import { Confirm } from '../shared/ui/confirm';
 import { Callout } from '../shared/ui/callout';
 import { List } from '../shared/ui/list';
 import { Icon } from '../shared/ui/icon';
+import { Empty } from '../shared/ui/empty';
 
 /**
  * Form of one sheet: common fields, the fields suggested by its type (all optional, D10), appearances and
@@ -51,7 +52,7 @@ const AVATAR_DEFAULT = 'default';
 
 @Component({
   selector: 'wyon-sheet-editor',
-  imports: [Icon, List, Callout, Confirm, Button, RouterLink, TranslocoPipe, FieldEditor, LinksEditor, SheetAvatar, TagsInput, StatusSelect, ColorSelect, Select, DeleteButton, Field, Checkbox],
+  imports: [Empty, Icon, List, Callout, Confirm, Button, RouterLink, TranslocoPipe, FieldEditor, LinksEditor, SheetAvatar, TagsInput, StatusSelect, ColorSelect, Select, DeleteButton, Field, Checkbox],
   template: `
     <section class="sheet-detail" data-testid="sheet-editor" (focusout)="flush()">
       @if (original(); as sheet) {
@@ -165,7 +166,7 @@ const AVATAR_DEFAULT = 'default';
 
         </div>
       } @else if (missing()) {
-        <p class="muted" data-testid="sheet-missing">{{ 'sheet.missing' | transloco }}</p>
+        <p wyon-empty data-testid="sheet-missing">{{ 'sheet.missing' | transloco }}</p>
         <a routerLink="/bible">{{ 'nav.bible' | transloco }}</a>
       }
     </section>

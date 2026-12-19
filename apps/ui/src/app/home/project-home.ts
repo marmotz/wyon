@@ -10,15 +10,16 @@ import { Card } from '../shared/ui/card';
 import { Callout } from '../shared/ui/callout';
 import { List } from '../shared/ui/list';
 import { Icon } from '../shared/ui/icon';
+import { PageHeader } from '../shared/ui/page-header';
 
 /** Entry page of a project (D61): overview and quick access. The opening report is shown, never blocking (D55). */
 @Component({
   selector: 'wyon-project-home',
-  imports: [Icon, List, Callout, Card, Button, RouterLink, TranslocoPipe, ProjectSettingsForm, StatusEditor],
+  imports: [PageHeader, Icon, List, Callout, Card, Button, RouterLink, TranslocoPipe, ProjectSettingsForm, StatusEditor],
   template: `
     @if (project.project(); as p) {
       <section class="page" data-testid="project-home">
-        <h1>{{ p.meta.title }}</h1>
+        <wyon-page-header [heading]="p.meta.title" />
 
         @if (showReport()) {
           <div wyon-callout variant="warn" role="alert" data-testid="report-banner">
@@ -59,7 +60,7 @@ import { Icon } from '../shared/ui/icon';
   styles: `
     /* Pin the settings block to the bottom of the page, even when the content is short. */
     .page { display: flex; flex-direction: column; min-height: 100%; box-sizing: border-box; }
-    h1, .shortcuts-title { text-align: center; }
+    :host ::ng-deep h1, .shortcuts-title { text-align: center; }
     .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
     .stats li { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 1rem; }
     .shortcut-cards { display: flex; flex-direction: column; gap: 0.75rem; width: 50%; margin-inline: auto; }

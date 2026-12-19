@@ -9,14 +9,16 @@ import { Button } from '../shared/ui/button';
 import { Field } from '../shared/ui/field';
 import { Card } from '../shared/ui/card';
 import { List } from '../shared/ui/list';
+import { PageHeader } from '../shared/ui/page-header';
+import { Empty } from '../shared/ui/empty';
 
 /** Start screen (D61): open, create, recent projects. Nothing here is mandatory. */
 @Component({
   selector: 'wyon-welcome',
-  imports: [List, Card, Button, TranslocoPipe, DatePipe, Select, Field],
+  imports: [Empty, PageHeader, List, Card, Button, TranslocoPipe, DatePipe, Select, Field],
   template: `
     <section class="page" data-testid="welcome">
-      <h1>{{ 'welcome.title' | transloco }}</h1>
+      <wyon-page-header [heading]="'welcome.title' | transloco" />
 
       @if (project.project(); as p) {
         <p class="muted" data-testid="welcome-current">{{ 'welcome.current' | transloco: { title: p.meta.title } }}</p>
@@ -44,7 +46,7 @@ import { List } from '../shared/ui/list';
               }
             </ul>
           } @else {
-            <p class="muted" data-testid="recent-empty">{{ 'welcome.no-recent' | transloco }}</p>
+            <p wyon-empty data-testid="recent-empty">{{ 'welcome.no-recent' | transloco }}</p>
           }
         </div>
 

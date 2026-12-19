@@ -17,6 +17,9 @@ import { Button } from '../shared/ui/button';
 import { Chip } from '../shared/ui/chip';
 import { List } from '../shared/ui/list';
 import { Icon } from '../shared/ui/icon';
+import { PageHeader } from '../shared/ui/page-header';
+import { ToggleAll } from '../shared/ui/toggle-all';
+import { Empty } from '../shared/ui/empty';
 
 interface ActiveFilter {
   kind: 'type' | 'status' | 'tag' | 'text';
@@ -33,13 +36,12 @@ const TEXT_ICON = 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4';
 /** Bible: every sheet, filtered by type, text, status and tag. Opening a row goes to its editor. */
 @Component({
   selector: 'wyon-sheet-list',
-  imports: [Icon, List, Chip, Button, RouterLink, RouterLinkActive, TranslocoPipe, MultiSelect, SheetIdentity, TypeSelect],
+  imports: [Empty, ToggleAll, PageHeader, Icon, List, Chip, Button, RouterLink, RouterLinkActive, TranslocoPipe, MultiSelect, SheetIdentity, TypeSelect],
   template: `
     <section class="sheet-list" data-testid="sheet-list">
-      <div class="list-head">
-        <h1 class="grow">{{ 'nav.bible' | transloco }}</h1>
+      <wyon-page-header [heading]="'nav.bible' | transloco" compact>
         <button type="button" wyon-button variant="primary" size="sm" (click)="creating.set(!creating())" data-testid="new-sheet">+ {{ 'cmd.sheet.new' | transloco }}</button>
-      </div>
+      </wyon-page-header>
 
       @if (creating()) {
         <form class="create-form" (submit)="create($event)" data-testid="create-form">
@@ -83,14 +85,7 @@ const TEXT_ICON = 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4';
             <p class="muted small list-count" data-testid="sheet-count">{{ 'bible.count' | transloco: { count: filtered().length } }}</p>
           }
           @if (groups().length > 0) {
-            <button type="button" wyon-button variant="ghost" size="sm" class="toggle-all" (click)="toggleAll()" data-testid="toggle-all-groups">
-              @if (anyExpanded()) {
-                <svg wyon-icon name="collapse-all" data-testid="icon-collapse-all"></svg>
-              } @else {
-                <svg wyon-icon name="expand-all" data-testid="icon-expand-all"></svg>
-              }
-              {{ (anyExpanded() ? 'bible.collapse-all' : 'bible.expand-all') | transloco }}
-            </button>
+            <wyon-toggle-all [expanded]="anyExpanded()" (toggled)="toggleAll()" testId="toggle-all-groups" />
           }
         </div>
       }
@@ -114,7 +109,7 @@ const TEXT_ICON = 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4';
           </ul>
           }
         } @empty {
-          <p class="muted" data-testid="sheet-empty">{{ 'bible.empty' | transloco }}</p>
+          <p wyon-empty data-testid="sheet-empty">{{ 'bible.empty' | transloco }}</p>
         }
       </div>
     </section>

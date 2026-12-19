@@ -10,11 +10,12 @@ import { Chip } from '../shared/ui/chip';
 import { Card } from '../shared/ui/card';
 import { Suggest } from '../shared/ui/suggest';
 import { DateField } from '../shared/ui/date-field';
+import { Empty } from '../shared/ui/empty';
 
 /** Details of the selected section or text: name, label, summary, notes (structure.md), status, date and arcs. */
 @Component({
   selector: 'wyon-node-details',
-  imports: [Card, Chip, Button, TranslocoPipe, StatusSelect, Field, Suggest, DateField],
+  imports: [Empty, Card, Chip, Button, TranslocoPipe, StatusSelect, Field, Suggest, DateField],
   template: `
     <section wyon-card class="node-details" [attr.aria-label]="'structure.details' | transloco" data-testid="node-details">
       @if (section(); as s) {
@@ -74,7 +75,7 @@ import { DateField } from '../shared/ui/date-field';
           }
         </div>
       } @else {
-        <p class="muted" data-testid="details-empty">{{ 'structure.select-hint' | transloco }}</p>
+        <p wyon-empty data-testid="details-empty">{{ 'structure.select-hint' | transloco }}</p>
       }
     </section>
   `,
