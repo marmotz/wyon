@@ -28,7 +28,7 @@ import { Empty } from '../../shared/ui/empty';
       data-testid="sheet-panel"
     >
       <a wyon-button class="panel-map" routerLink="/bible/map" data-testid="panel-map">
-        <svg wyon-icon name="map" width="16" height="16" stroke="2"></svg>
+        <svg wyon-icon name="map" width="16" height="16" thickness="2"></svg>
         {{ 'bible.map' | transloco }}
       </a>
       <div class="row">

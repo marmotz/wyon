@@ -59,13 +59,13 @@ import { Icon } from '../../shared/ui/icon';
             (click)="panel.togglePin(entry().id)"
             data-testid="card-pin"
           >
-            <svg wyon-icon name="pin" width="16" height="16" stroke="2"></svg>
+            <svg wyon-icon name="pin" width="16" height="16" thickness="2"></svg>
           </button>
           <a wyon-button icon variant="ghost" [routerLink]="['/bible/sheets', entry().id]" [attr.aria-label]="'panel.edit' | transloco" data-testid="card-edit">
-            <svg wyon-icon name="edit" width="16" height="16" stroke="2"></svg>
+            <svg wyon-icon name="edit" width="16" height="16" thickness="2"></svg>
           </a>
           <button type="button" wyon-button icon variant="ghost" [attr.aria-label]="'panel.close' | transloco" (click)="panel.close(entry().id)" data-testid="card-close">
-            <svg wyon-icon name="close" width="16" height="16" stroke="2"></svg>
+            <svg wyon-icon name="close" width="16" height="16" thickness="2"></svg>
           </button>
         </div>
       </header>

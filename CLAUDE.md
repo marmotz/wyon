@@ -21,7 +21,7 @@
 
 | Component | Use |
 |-----------|-----|
-| `wyon-icon` | Attribute on a native `<svg>`, never a hand-written path: `name` (shape of `ICONS` in `icon.ts`) or `d` (navigation and sheet type icons), `stroke`. Size and colour come from the context. Add a new shape to `ICONS`. |
+| `wyon-icon` | Attribute on a native `<svg>`, never a hand-written path: `name` (shape of `ICONS` in `icon.ts`) or `d` (navigation and sheet type icons), `thickness`, `shade`. Size and colour come from the context. Add a new shape to `ICONS`. |
 
 ### Search catalogue
 

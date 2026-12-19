@@ -83,7 +83,7 @@ let nextId = 0;
       (keydown)="onKeydown($event)"
     >
       <span class="content"><ng-container *ngTemplateOutlet="triggerTemplate()" /></span>
-      <svg wyon-icon class="chevron" name="chevron-down" stroke="2.5"></svg>
+      <svg wyon-icon class="chevron" name="chevron-down" thickness="2.5"></svg>
     </button>
     @if (open()) {
       <ul #list popover="auto" class="menu" [class.kbd]="kbd()" role="listbox" [attr.id]="uid + '-list'" [attr.aria-multiselectable]="multiple() ? 'true' : null" [attr.aria-label]="label() || null" (toggle)="onToggle($event)">

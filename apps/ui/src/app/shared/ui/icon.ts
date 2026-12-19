@@ -35,13 +35,14 @@ export type IconName = keyof typeof ICONS;
     'stroke-linecap': 'round',
     'stroke-linejoin': 'round',
     'aria-hidden': 'true',
-    '[attr.stroke-width]': 'stroke()',
+    '[attr.stroke-width]': 'thickness()',
   },
 })
 export class Icon {
   readonly name = input<IconName | null>(null);
   readonly d = input('');
-  readonly stroke = input<number | string>(1.7);
+  /** Stroke width. Not named `stroke`: a static attribute of the template would replace the stroke colour. */
+  readonly thickness = input<number | string>(1.7);
   /** Part of the shape filled lightly, to show a state (`svg .fill` of the button). */
   readonly shade = input('');
   protected readonly path = computed(() => {

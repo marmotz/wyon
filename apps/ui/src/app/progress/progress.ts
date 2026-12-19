@@ -94,9 +94,9 @@ export function parseGoal(raw: string): number | null {
           <label wyon-field [label]="'progress.goal-project' | transloco">
             <input type="number" min="1" [value]="draft().project" (input)="edit('project', $event)" data-testid="goal-project" />
           </label>
-          <div wyon-field [label]="'progress.goal-project-date' | transloco" for="goal-date">
-            <wyon-date-field inputId="goal-date" testId="goal-date" [value]="draft().date" (valueChange)="setDate($event)" (committed)="saveGoals()" />
-          </div>
+          <label wyon-field [label]="'progress.goal-project-date' | transloco">
+            <wyon-date-field testId="goal-date" [value]="draft().date" (valueChange)="setDate($event)" (committed)="saveGoals()" />
+          </label>
           <div wyon-field>
             <wyon-checkbox row [checked]="draft().counter" (checkedChange)="toggle('counter', $event)" testId="show-counter">{{ 'progress.show-counter' | transloco }}</wyon-checkbox>
             <wyon-checkbox row [checked]="draft().streak" (checkedChange)="toggle('streak', $event)" testId="show-streak">{{ 'progress.show-streak' | transloco }}</wyon-checkbox>

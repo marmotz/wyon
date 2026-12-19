@@ -7,7 +7,7 @@ import { ICONS, Icon } from './icon';
   imports: [Icon],
   template: `
     <svg wyon-icon name="pin" class="extra" data-testid="named"></svg>
-    <svg wyon-icon d="M1 1h2" stroke="2.5" width="16" data-testid="custom"></svg>
+    <svg wyon-icon d="M1 1h2" thickness="2.5" width="16" data-testid="custom"></svg>
   `,
 })
 class Host {}
@@ -33,6 +33,7 @@ describe('Icon', () => {
     const svg = (await render())('custom');
     expect(svg.querySelector('path')!.getAttribute('d')).toBe('M1 1h2');
     expect(svg.getAttribute('stroke-width')).toBe('2.5');
+    expect(svg.getAttribute('stroke')).toBe('currentColor');
     expect(svg.getAttribute('width')).toBe('16');
   });
 });
