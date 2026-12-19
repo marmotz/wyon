@@ -83,6 +83,26 @@ describe('Writing: texts and tabs', () => {
     expect(service.activeId()).not.toBe(b.id);
   });
 
+  it('flags the editor as loaded only once it has taken the focus', async () => {
+    const { el, a: first, b, service, settle, fixture } = await render();
+    document.body.append(el);
+    const editorHasFocus: boolean[] = [];
+    const flag = byTestId(el, 'editor');
+    const observer = new MutationObserver(() => {
+      if (flag.getAttribute('data-loaded') === 'true') editorHasFocus.push(flag.contains(document.activeElement));
+    });
+    observer.observe(flag, { attributes: true, attributeFilter: ['data-loaded'] });
+    fixture.autoDetectChanges();
+    await service.open(b.id);
+    await settle(80);
+    await service.open(first.id);
+    await settle(80);
+    observer.disconnect();
+    el.remove();
+    expect(editorHasFocus.length).toBeGreaterThan(0);
+    expect(editorHasFocus).not.toContain(false);
+  });
+
   it('flags the editor as loaded once the body of the open text is in it', async () => {
     const { el } = await render();
     expect(byTestId(el, 'editor').getAttribute('data-loaded')).toBe('true');

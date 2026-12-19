@@ -551,13 +551,16 @@ export class Writing implements OnDestroy {
     if (token !== this.loadToken) return;
     this.controller.setProfile(profile);
     this.controller.load(text.body);
-    this.loaded.set(true);
     this.dirty = false;
     this.title.set(text.title);
     this.writing.rename(id, text.title);
     this.writing.saveState.set('idle');
     void this.writing.showContext(id, this.controller.linkedSheetIds());
     this.controller.focus();
+    // The editor takes the focus on the next frame: it is ready only then, or it would steal what is typed elsewhere.
+    requestAnimationFrame(() => {
+      if (token === this.loadToken) this.loaded.set(true);
+    });
   }
 
   private async leaveCurrent(id: string): Promise<void> {
