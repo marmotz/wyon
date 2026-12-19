@@ -18,7 +18,7 @@ import { Button } from '../../shared/ui/button';
       <div class="filters row wrap" role="group" [attr.aria-label]="'bible.filters' | transloco">
         <a routerLink="/bible">&larr; {{ 'nav.bible' | transloco }}</a>
         @for (type of types; track type) {
-          <button type="button" wyon-button class="chip-btn" [attr.aria-pressed]="store.filters().types.has(type)" (click)="store.toggleType(type)" [attr.data-testid]="'map-filter-' + type">
+          <button type="button" wyon-button [attr.aria-pressed]="store.filters().types.has(type)" (click)="store.toggleType(type)" [attr.data-testid]="'map-filter-' + type">
             {{ 'sheet.type.' + type | transloco }}
           </button>
         }

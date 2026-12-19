@@ -7,6 +7,8 @@ import type { DropEdge, Located, MoveStep } from './plan-tree';
 import { StatusStore } from '../core/project/status-store';
 import { StructureStore } from './structure-store';
 import { Button } from '../shared/ui/button';
+import { Chip } from '../shared/ui/chip';
+import { StatusChip } from '../shared/ui/status-chip';
 
 /** Edge of a row a pointer is over: the top quarter is before, the bottom quarter after, the middle inside a section. */
 export function edgeAt(ratio: number, isSection: boolean): DropEdge {
@@ -21,7 +23,7 @@ export function edgeAt(ratio: number, isSection: boolean): DropEdge {
  */
 @Component({
   selector: 'wyon-plan-tree',
-  imports: [Button, TranslocoPipe],
+  imports: [StatusChip, Chip, Button, TranslocoPipe],
   template: `
     <ul class="tree plain" role="tree" #tree [attr.aria-label]="'structure.tree' | transloco" (keydown)="onKey($event)" data-testid="tree">
       @for (row of store.rows(); track row.node.id) {
@@ -59,13 +61,13 @@ export function edgeAt(ratio: number, isSection: boolean): DropEdge {
           }
           <span class="grow title" [class.missing]="isMissing(row.node)">{{ row.node.title || ('structure.untitled' | transloco) }}</span>
           @if (row.node.label) {
-            <span class="chip">{{ row.node.label }}</span>
+            <span wyon-chip>{{ row.node.label }}</span>
           }
           @if (row.node.kind === 'text' && row.node.status) {
-            <span class="chip status" [attr.data-color]="statusStore.color(row.node.status)">{{ statusStore.label(row.node.status) }}</span>
+            <span wyon-status-chip [color]="statusStore.color(row.node.status)">{{ statusStore.label(row.node.status) }}</span>
           }
           @if (isMissing(row.node)) {
-            <span class="chip danger">{{ 'structure.missing' | transloco }}</span>
+            <span wyon-chip tone="danger">{{ 'structure.missing' | transloco }}</span>
           }
           @for (arc of arcsOf(row.node); track arc.name) {
             <span class="arc-dot" [style.background]="arc.color" [attr.title]="arc.name" [attr.aria-label]="arc.name" data-testid="arc-dot">{{ arc.letter }}</span>

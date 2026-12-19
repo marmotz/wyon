@@ -3,11 +3,12 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import type { SheetSummary } from '@wyon/core';
 import { StatusStore } from '../core/project/status-store';
 import { SheetAvatar } from './sheet-avatar';
+import { StatusChip } from '../shared/ui/status-chip';
 
 /** Display-only identity of a sheet: avatar, name, and a second line (status, else tags, else type). No link, no button. */
 @Component({
   selector: 'wyon-sheet-identity',
-  imports: [SheetAvatar, TranslocoPipe],
+  imports: [StatusChip, SheetAvatar, TranslocoPipe],
   styles: `
     :host { display: flex; align-items: center; gap: 0.7rem; min-width: 0; }
     .row-text { display: flex; flex-direction: column; min-width: 0; }
@@ -18,7 +19,7 @@ import { SheetAvatar } from './sheet-avatar';
     <span class="row-text">
       <span class="name" data-testid="identity-name">{{ sheet().title || ('sheet.untitled' | transloco) }}</span>
       @if (sheet().status) {
-        <span class="chip status small" [attr.data-color]="statusStore.color(sheet().status!)" data-testid="row-status">{{ subtitle() }}</span>
+        <span wyon-status-chip class="small" [color]="statusStore.color(sheet().status!)" data-testid="row-status">{{ subtitle() }}</span>
       } @else {
         <span class="muted small" data-testid="identity-subtitle">{{ subtitle() }}</span>
       }

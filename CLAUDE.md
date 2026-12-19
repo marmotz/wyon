@@ -30,6 +30,13 @@
 | `wyon-field` | Attribute on a native `<label>` (around an input or textarea) or a `<div>` (around a select): `label`, `for` (caption as a `<label>` of that id), `hint`, `error`; flags `spaced` (sheet fields), `inline` (tool bars). |
 | `wyon-checkbox` | Every checkbox: projected text, `checked`, `indeterminate`, `disabled`, `ariaLabel`, `testId`, `checkedChange`; flags `row`, `small`, `chip`, `stacked`. Never a bare `<input type="checkbox">`. |
 
+### Chip catalogue
+
+| Component | Use |
+|-----------|-----|
+| `wyon-chip` | Attribute on a `<span>` or `<li>`: every pill label. `tone` (`neutral`, `danger`, `accent` for tags), `hash`; `removable` with `removeLabel`, `removeTestId`, `removeLook` (`link`, `ghost`), `glyph`, `removed`. On a `<button>` with `removable` and `kind` it is an active filter chip. |
+| `wyon-status-chip` | Attribute for a progress status chip: `color` is the status colour id. |
+
 ### Button catalogue
 
 | Component | Use |

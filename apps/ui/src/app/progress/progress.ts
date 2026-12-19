@@ -9,6 +9,7 @@ import { Notifier } from '../core/util/notifier';
 import { WritingCalendar } from './writing-calendar';
 import { Field } from '../shared/ui/field';
 import { Checkbox } from '../shared/ui/checkbox';
+import { StatusChip } from '../shared/ui/status-chip';
 
 interface StatusRow {
   readonly id: string;
@@ -32,7 +33,7 @@ export function parseGoal(raw: string): number | null {
  */
 @Component({
   selector: 'wyon-progress',
-  imports: [TranslocoPipe, WritingCalendar, Field, Checkbox],
+  imports: [StatusChip, TranslocoPipe, WritingCalendar, Field, Checkbox],
   template: `
     <section class="page" data-testid="progress">
       <h1>{{ 'nav.progress' | transloco }}</h1>
@@ -73,7 +74,7 @@ export function parseGoal(raw: string): number | null {
         <h2>{{ 'progress.statuses' | transloco }}</h2>
         <ul class="plain row wrap" data-testid="status-breakdown">
           @for (row of statusRows(); track row.id) {
-            <li class="chip status" [attr.data-status]="row.id" [attr.data-color]="statusColor(row.id)">{{ row.label }}: <strong>{{ row.count }}</strong> / {{ v.textCount }}</li>
+            <li wyon-status-chip [attr.data-status]="row.id" [color]="statusColor(row.id)">{{ row.label }}: <strong>{{ row.count }}</strong> / {{ v.textCount }}</li>
           }
         </ul>
 
@@ -111,7 +112,7 @@ export function parseGoal(raw: string): number | null {
             <li class="tree-row" [style.padding-inline-start.rem]="0.5 + row.depth * 1.25" [attr.data-kind]="row.node.kind" [attr.data-id]="row.node.id" data-testid="progress-row">
               <span class="grow" [class.section]="row.node.kind === 'section'">{{ row.node.title }}</span>
               @if (row.node.kind === 'text' && row.node.status; as s) {
-                <span class="chip status" [attr.data-color]="statusColor(s)">{{ statusLabel(s) }}</span>
+                <span wyon-status-chip [color]="statusColor(s)">{{ statusLabel(s) }}</span>
               }
               @if (row.node.kind === 'section') {
                 <span class="muted small" data-testid="section-count">{{ 'progress.section-count' | transloco: { texts: row.node.textCount } }}</span>

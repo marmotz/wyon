@@ -12,6 +12,7 @@ import { LAYOUT_FIELDS, SPACE_KINDS, TEXT_FIELDS, blankProfile, duplicateProfile
 import { Button } from '../shared/ui/button';
 import { Field } from '../shared/ui/field';
 import { Checkbox } from '../shared/ui/checkbox';
+import { Chip } from '../shared/ui/chip';
 
 export type ProfileOrigin = 'starter' | 'global' | 'project' | 'new';
 
@@ -28,7 +29,7 @@ interface ListItem {
  */
 @Component({
   selector: 'wyon-typography',
-  imports: [Button, TranslocoPipe, NgTemplateOutlet, Select, Field, Checkbox],
+  imports: [Chip, Button, TranslocoPipe, NgTemplateOutlet, Select, Field, Checkbox],
   template: `
     <section class="page typography" data-testid="typography">
       <h1>{{ 'nav.typography' | transloco }}</h1>
@@ -55,7 +56,7 @@ interface ListItem {
               <div class="box" data-testid="project-profile">
                 <p>
                   <strong data-testid="project-profile-name">{{ pp.profile.name }}</strong>
-                  <span class="chip" data-testid="project-embedded">{{ (pp.embedded ? 'typo.project-embedded' : 'typo.project-starter') | transloco }}</span>
+                  <span wyon-chip data-testid="project-embedded">{{ (pp.embedded ? 'typo.project-embedded' : 'typo.project-starter') | transloco }}</span>
                 </p>
                 @for (w of pp.warnings; track w) {
                   <p class="error small" data-testid="project-warning">{{ w }}</p>

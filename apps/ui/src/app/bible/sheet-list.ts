@@ -14,6 +14,7 @@ import { TypeSelect } from '../shared/ui/type-select';
 import { SHEET_TYPE_ICONS } from './sheet-type-icons';
 import { fold } from '../shell/palette/command-palette';
 import { Button } from '../shared/ui/button';
+import { Chip } from '../shared/ui/chip';
 
 interface ActiveFilter {
   kind: 'type' | 'status' | 'tag' | 'text';
@@ -30,7 +31,7 @@ const TEXT_ICON = 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4';
 /** Bible: every sheet, filtered by type, text, status and tag. Opening a row goes to its editor. */
 @Component({
   selector: 'wyon-sheet-list',
-  imports: [Button, RouterLink, RouterLinkActive, TranslocoPipe, MultiSelect, SheetIdentity, TypeSelect],
+  imports: [Chip, Button, RouterLink, RouterLinkActive, TranslocoPipe, MultiSelect, SheetIdentity, TypeSelect],
   template: `
     <section class="sheet-list" data-testid="sheet-list">
       <div class="list-head">
@@ -63,10 +64,9 @@ const TEXT_ICON = 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4';
 
         <div class="filter-chips" data-testid="filter-chips">
           @for (f of activeFilters(); track f.kind + f.value) {
-            <button type="button" class="filter-chip" [attr.data-kind]="f.kind" [attr.aria-label]="'bible.remove-filter' | transloco: { label: f.label }" (click)="removeFilter(f)" [attr.data-testid]="'filter-chip-' + f.kind">
+            <button type="button" wyon-chip removable [kind]="f.kind" [attr.aria-label]="'bible.remove-filter' | transloco: { label: f.label }" (click)="removeFilter(f)" [attr.data-testid]="'filter-chip-' + f.kind">
               <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="f.icon" /></svg>
               <span>{{ f.label }}</span>
-              <span aria-hidden="true">&times;</span>
             </button>
           }
           @if (activeFilters().length > 0) {

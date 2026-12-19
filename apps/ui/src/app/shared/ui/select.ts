@@ -1,6 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, input, model, output } from '@angular/core';
 import { SelectShell, type ShellItem } from './select-shell';
+import { StatusChip } from './status-chip';
 
 /** One choice of a {@link Select}. `color` is a status colour id, `palette` an interface palette id, `icon` the path of a 24px SVG. */
 export interface SelectOption {
@@ -24,7 +25,7 @@ export interface SelectOption {
  */
 @Component({
   selector: 'wyon-select',
-  imports: [SelectShell, NgTemplateOutlet],
+  imports: [StatusChip, SelectShell, NgTemplateOutlet],
   styles: `
     .icon { flex: none; width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
     .grow { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -59,7 +60,7 @@ export interface SelectOption {
     </ng-template>
     <ng-template #optionTpl let-item>
       @if (variant() === 'chip') {
-        <span class="chip status" [attr.data-color]="optionOf(item.id)?.color">{{ item.label }}</span>
+        <span wyon-status-chip [color]="optionOf(item.id)?.color">{{ item.label }}</span>
       } @else {
         <ng-container *ngTemplateOutlet="face; context: { $implicit: optionOf(item.id) ?? item, inTrigger: false }" />
       }

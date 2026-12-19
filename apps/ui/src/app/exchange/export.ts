@@ -9,6 +9,7 @@ import { EXPORT_FORMATS, ExportStore, PAGE_MARGINS, PAGE_SIZES } from './export-
 import { Button } from '../shared/ui/button';
 import { Field } from '../shared/ui/field';
 import { Checkbox } from '../shared/ui/checkbox';
+import { Chip } from '../shared/ui/chip';
 
 interface Row {
   readonly node: PlanViewNode;
@@ -23,7 +24,7 @@ interface Row {
  */
 @Component({
   selector: 'wyon-export',
-  imports: [Button, TranslocoPipe, RouterLink, Select, Field, Checkbox],
+  imports: [Chip, Button, TranslocoPipe, RouterLink, Select, Field, Checkbox],
   template: `
     <section class="page export" data-testid="export">
       <h1>{{ 'nav.export' | transloco }}</h1>
@@ -75,7 +76,7 @@ interface Row {
         </div>
         <ul class="plain row wrap" data-testid="recipients-chosen">
           @for (name of extraTargets(); track name) {
-            <li class="chip">{{ name }} <button type="button" wyon-button variant="link" (click)="store.toggleTarget(name)" [attr.aria-label]="'sheet.link-remove' | transloco">x</button></li>
+            <li wyon-chip removable glyph="x" [removeLabel]="'sheet.link-remove' | transloco" (removed)="store.toggleTarget(name)">{{ name }}</li>
           }
         </ul>
       }

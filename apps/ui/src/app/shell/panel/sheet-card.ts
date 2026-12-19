@@ -9,11 +9,12 @@ import { filledFields } from '../../bible/field-format';
 import { LanguageService } from '../../core/i18n/i18n';
 import { SheetPanelService, type PanelEntry } from './sheet-panel.service';
 import { Button } from '../../shared/ui/button';
+import { Chip } from '../../shared/ui/chip';
 
 /** One sheet of the panel: identity header with hover actions, then what the sheet says. Links are followable. */
 @Component({
   selector: 'wyon-sheet-card',
-  imports: [Button, RouterLink, TranslocoPipe, SheetAvatar, SheetIdentity],
+  imports: [Chip, Button, RouterLink, TranslocoPipe, SheetAvatar, SheetIdentity],
   template: `
     <article
       class="sheet-card"
@@ -78,7 +79,7 @@ import { Button } from '../../shared/ui/button';
             <p class="card-meta small">
               <span class="muted">{{ 'sheet.type.' + s.type | transloco }}</span>
               @for (t of s.tags; track t) {
-                <span class="chip tag">{{ t }}</span>
+                <span wyon-chip hash>{{ t }}</span>
               }
             </p>
             @if (fields().length) {

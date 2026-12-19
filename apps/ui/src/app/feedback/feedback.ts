@@ -10,6 +10,7 @@ import { FeedbackStore } from './feedback-store';
 import { Button } from '../shared/ui/button';
 import { Field } from '../shared/ui/field';
 import { Checkbox } from '../shared/ui/checkbox';
+import { Chip } from '../shared/ui/chip';
 
 const KINDS: readonly ('change' | 'comment')[] = ['change', 'comment'];
 const STATUSES: readonly FeedbackStatus[] = ['open', 'accepted', 'refused', 'resolved'];
@@ -24,7 +25,7 @@ export const isChange = (kind: FeedbackKind): boolean => kind !== 'comment';
  */
 @Component({
   selector: 'wyon-feedback',
-  imports: [Button, TranslocoPipe, RouterLink, Select, Field, Checkbox],
+  imports: [Chip, Button, TranslocoPipe, RouterLink, Select, Field, Checkbox],
   template: `
     <section class="page feedback" data-testid="feedback">
       <div class="row wrap">
@@ -43,12 +44,12 @@ export const isChange = (kind: FeedbackKind): boolean => kind !== 'comment';
           <div class="row wrap">
             <strong class="grow">{{ round.fileName || round.id }}</strong>
             <span class="muted small">{{ date(round.importedAt) }}</span>
-            <span class="chip" data-testid="round-open">{{ 'feedback.round-open' | transloco: { open: round.open, total: round.items } }}</span>
+            <span wyon-chip data-testid="round-open">{{ 'feedback.round-open' | transloco: { open: round.open, total: round.items } }}</span>
             @if (round.unattached > 0) {
-              <span class="chip danger" data-testid="round-unattached">{{ 'feedback.round-unattached' | transloco: { count: round.unattached } }}</span>
+              <span wyon-chip tone="danger" data-testid="round-unattached">{{ 'feedback.round-unattached' | transloco: { count: round.unattached } }}</span>
             }
             @if (round.exportId && !round.snapshotUsed) {
-              <span class="chip" data-testid="round-nosnapshot" [attr.title]="'feedback.no-snapshot-hint' | transloco">{{ 'feedback.no-snapshot' | transloco }}</span>
+              <span wyon-chip data-testid="round-nosnapshot" [attr.title]="'feedback.no-snapshot-hint' | transloco">{{ 'feedback.no-snapshot' | transloco }}</span>
             }
             <button type="button" wyon-button variant="ghost" (click)="store.setFilter({ roundId: store.filter().roundId === round.id ? null : round.id })" [attr.aria-pressed]="store.filter().roundId === round.id" data-testid="round-filter">{{ 'feedback.round-show' | transloco }}</button>
             <button type="button" wyon-button variant="ghost-danger" (click)="store.deleteRound(round.id)" data-testid="round-delete">{{ 'feedback.round-delete' | transloco }}</button>
@@ -108,13 +109,13 @@ export const isChange = (kind: FeedbackKind): boolean => kind !== 'comment';
               <li [class.selected]="item.id === store.selectedId()">
                 <button type="button" wyon-button variant="ghost" left block (click)="store.select(item.id)" [attr.aria-current]="item.id === store.selectedId()" data-testid="item" [attr.data-item]="item.id" [attr.data-status]="item.status">
                   <span class="row wrap">
-                    <span class="chip">{{ 'feedback.kind.' + item.kind | transloco }}</span>
-                    <span class="chip" data-testid="item-status">{{ 'feedback.status.' + item.status | transloco }}</span>
+                    <span wyon-chip>{{ 'feedback.kind.' + item.kind | transloco }}</span>
+                    <span wyon-chip data-testid="item-status">{{ 'feedback.status.' + item.status | transloco }}</span>
                     <span class="small">{{ item.person ?? item.author }}</span>
                   </span>
                   <span class="excerpt">{{ summary(item) }}</span>
                   @if (item.textId === null) {
-                    <span class="chip danger small">{{ 'feedback.unattached' | transloco }}</span>
+                    <span wyon-chip tone="danger" class="small">{{ 'feedback.unattached' | transloco }}</span>
                   } @else {
                     <span class="muted small">{{ store.titleOf(item.textId) }}</span>
                   }
@@ -222,7 +223,7 @@ export const isChange = (kind: FeedbackKind): boolean => kind !== 'comment';
               {{ date(s.createdAt) }}
               <span class="muted small">{{ 'feedback.snapshot-texts' | transloco: { count: s.texts.length } }}</span>
               @if (s.targets.length > 0) {
-                <span class="chip">{{ s.targets.join(', ') }}</span>
+                <span wyon-chip>{{ s.targets.join(', ') }}</span>
               }
             </span>
             <button type="button" wyon-button variant="ghost-danger" (click)="store.deleteSnapshot(s.exportId)" data-testid="snapshot-delete">{{ 'feedback.snapshot-delete' | transloco }}</button>

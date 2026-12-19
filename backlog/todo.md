@@ -18,7 +18,7 @@
 
 ### Composants d'interface non uniformes, menus déroulants en particulier  ·  [overview](bugs/uniform-ui-components/overview.md)
 
-_tâches créées — voir [technical.md](bugs/uniform-ui-components/technical.md)_ — 12/18 tasks done
+_tâches créées — voir [technical.md](bugs/uniform-ui-components/technical.md)_ — 13/18 tasks done
 
 | Done | Issue | Title | Blocked by |
 |------|-------|-------|------------|
@@ -27,7 +27,7 @@ _tâches créées — voir [technical.md](bugs/uniform-ui-components/technical.m
 | [x] | [#70](https://github.com/marmotz/wyon/issues/70) | feat(ui): add wyon-field and wyon-checkbox | #68 |
 | [x] | [#71](https://github.com/marmotz/wyon/issues/71) | feat(ui): add wyon-dialog and wyon-confirm | #68 |
 | [x] | [#72](https://github.com/marmotz/wyon/issues/72) | feat(ui): add wyon-autocomplete | #71 |
-| [ ] | [#73](https://github.com/marmotz/wyon/issues/73) | feat(ui): add wyon-chip and wyon-status-chip | #68 |
+| [x] | [#73](https://github.com/marmotz/wyon/issues/73) | feat(ui): add wyon-chip and wyon-status-chip | #68 |
 | [ ] | [#74](https://github.com/marmotz/wyon/issues/74) | feat(ui): add wyon-tabs | #68 |
 | [ ] | [#75](https://github.com/marmotz/wyon/issues/75) | feat(ui): add wyon-card | — |
 | [ ] | [#76](https://github.com/marmotz/wyon/issues/76) | feat(ui): add wyon-callout | — |

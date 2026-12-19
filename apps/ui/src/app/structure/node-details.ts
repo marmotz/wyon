@@ -6,11 +6,12 @@ import { StructureStore } from './structure-store';
 import { arcColor, arcLetter } from './arc-colors';
 import { Button } from '../shared/ui/button';
 import { Field } from '../shared/ui/field';
+import { Chip } from '../shared/ui/chip';
 
 /** Details of the selected section or text: name, label, summary, notes (structure.md), status, date and arcs. */
 @Component({
   selector: 'wyon-node-details',
-  imports: [Button, TranslocoPipe, StatusSelect, Field],
+  imports: [Chip, Button, TranslocoPipe, StatusSelect, Field],
   template: `
     <section class="box node-details" [attr.aria-label]="'structure.details' | transloco" data-testid="node-details">
       @if (section(); as s) {
@@ -50,10 +51,7 @@ import { Field } from '../shared/ui/field';
         <h3>{{ 'structure.arcs' | transloco }}</h3>
         <div class="chips" data-testid="detail-arcs">
           @for (name of textArcs(); track name) {
-            <span class="chip" [style.border-left]="'0.4rem solid ' + colorOf(name)">
-              {{ name }}
-              <button type="button" wyon-button variant="link" (click)="store.removeFromArc(t.id, name)" [attr.aria-label]="'structure.arc.leave' | transloco: { name }" data-testid="arc-leave">&times;</button>
-            </span>
+            <span wyon-chip removable [style.border-left]="'0.4rem solid ' + colorOf(name)" [removeLabel]="'structure.arc.leave' | transloco: { name }" removeTestId="arc-leave" (removed)="store.removeFromArc(t.id, name)">{{ name }}</span>
           } @empty {
             <span class="muted small">{{ 'structure.arc.none-for-text' | transloco }}</span>
           }

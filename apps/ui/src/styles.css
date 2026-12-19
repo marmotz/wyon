@@ -368,13 +368,6 @@ wyon-color-select, wyon-status-select, wyon-type-select { display: block; }
 .list-filters .filter-grid { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0.4rem 0.6rem; padding-top: 0.5rem; }
 .filter-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
 .filter-chips:empty { display: none; }
-.filter-chip { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.15rem 0.6rem; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; font-size: 0.78rem; cursor: pointer; }
-.filter-chip { --kind: var(--muted); border-color: color-mix(in srgb, var(--kind) 55%, var(--border)); background: color-mix(in srgb, var(--kind) 14%, var(--surface-2)); }
-.filter-chip[data-kind='type'] { --kind: #b0702a; }
-.filter-chip[data-kind='status'] { --kind: #3f8a5a; }
-.filter-chip[data-kind='tag'] { --kind: #3f6fb0; }
-.filter-chip .nav-icon { width: 0.8rem; height: 0.8rem; color: var(--kind); opacity: 1; }
-.filter-chip:hover { border-color: var(--muted); }
 .list-count { margin: 0; padding: 0 0.3rem; }
 .list-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; margin: 0 -0.3rem; padding: 0 0.3rem 1rem; }
 .group-title { margin: 1rem 0.4rem 0.3rem; font-size: 0.7rem; font-weight: 400; }
@@ -462,14 +455,9 @@ wyon-field-editor > [wyon-field] { flex: 1 1 auto; min-width: 0; }
 .date-field button.date-pick svg { width: 1.05rem; height: 1.05rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .date-native { position: absolute; right: 0; bottom: 0; width: 1.8rem; height: 0; opacity: 0; pointer-events: none; border: 0; padding: 0; }
 
-/* tags as chips */
+/* tags field */
 .tags-input { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; min-height: 1.9rem; cursor: text; }
-.tag-chip { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.1rem 0.25rem 0.1rem 0.65rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 0.82rem; font-weight: 600; }
-.tag-chip::before { content: '#'; opacity: 0.6; margin-right: -0.2rem; }
-.tag-chip button { width: 1.2rem; height: 1.2rem; display: grid; place-items: center; border-radius: 50%; line-height: 1; color: inherit; opacity: 0.7; }
-.tag-chip button:hover { opacity: 1; background: color-mix(in srgb, var(--accent) 18%, transparent); }
 .sheet-detail .tags-input .tag-field { flex: 1 1 6rem; min-width: 5rem; border: 0; background: transparent; padding: 0.2rem 0; }
-.tag-chip button { background: none; border: 0; padding: 0; cursor: pointer; }
 
 /* Narrow windows: the list gives way before the sheet does. */
 .bible-layout { grid-template-columns: clamp(13rem, 24%, 19rem) minmax(0, 1fr); }

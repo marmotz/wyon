@@ -5,6 +5,7 @@ import type { Problem } from '@wyon/core';
 import { BibleStore } from '../bible/bible-store';
 import { ProjectState } from '../core/project/project-state';
 import { Button } from '../shared/ui/button';
+import { Chip } from '../shared/ui/chip';
 
 /**
  * Consistency check (consistency-check.md): problems are reported, tools are offered, the author decides.
@@ -12,7 +13,7 @@ import { Button } from '../shared/ui/button';
  */
 @Component({
   selector: 'wyon-consistency',
-  imports: [Button, RouterLink, TranslocoPipe],
+  imports: [Chip, Button, RouterLink, TranslocoPipe],
   template: `
     <section class="page" data-testid="consistency">
       <div class="row wrap">
@@ -45,10 +46,10 @@ import { Button } from '../shared/ui/button';
         <ul class="plain list" data-testid="problem-list">
           @for (p of visible(); track $index) {
             <li class="problem row wrap" [class.error-row]="p.severity === 'error'" data-testid="problem">
-              <span class="chip" [class.danger]="p.severity === 'error'">{{ 'consistency.kind.' + p.kind | transloco }}</span>
+              <span wyon-chip [tone]="p.severity === 'error' ? 'danger' : 'neutral'">{{ 'consistency.kind.' + p.kind | transloco }}</span>
               <span class="grow">{{ p.message }}</span>
               @if (p.repairable) {
-                <span class="chip small">{{ 'consistency.repairable' | transloco }}</span>
+                <span wyon-chip class="small">{{ 'consistency.repairable' | transloco }}</span>
               }
               @if (sheetId(p); as id) {
                 <a wyon-button variant="ghost" [routerLink]="['/bible/sheets', id]" data-testid="problem-open">{{ 'consistency.open-sheet' | transloco }}</a>

@@ -8,6 +8,7 @@ import { Select, type SelectOption } from '../shared/ui/select';
 import { datePlaceholder, formatDate, parseDate } from './date-format';
 import { Button } from '../shared/ui/button';
 import { Field } from '../shared/ui/field';
+import { Chip } from '../shared/ui/chip';
 
 interface Nickname {
   name: string;
@@ -34,7 +35,7 @@ const clean = <T extends object>(obj: T): T => Object.fromEntries(Object.entries
  */
 @Component({
   selector: 'wyon-field-editor',
-  imports: [Button, TranslocoPipe, Select, DeleteButton, Field],
+  imports: [Chip, Button, TranslocoPipe, Select, DeleteButton, Field],
   template: `
     <div wyon-field spaced [label]="'sheet.field.' + def().name | transloco" [for]="'f-' + def().name" [error]="problem()" [attr.data-testid]="'field-' + def().name">
       @switch (def().kind) {
@@ -91,10 +92,7 @@ const clean = <T extends object>(obj: T): T => Object.fromEntries(Object.entries
           <div class="multi">
             <ul class="plain chips">
               @for (id of asList(); track id) {
-                <li class="chip">
-                  {{ labelOf(id) }}
-                  <button type="button" wyon-button variant="ghost" class="small" [attr.aria-label]="'sheet.remove-value' | transloco" (click)="removeId(id)" data-testid="multi-remove">&times;</button>
-                </li>
+                <li wyon-chip removable removeLook="ghost" [removeLabel]="'sheet.remove-value' | transloco" removeTestId="multi-remove" (removed)="removeId(id)">{{ labelOf(id) }}</li>
               }
             </ul>
             <wyon-select [label]="'sheet.add-value' | transloco" [inputId]="'f-' + def().name" [invalid]="!!problem()" [options]="multiOptions()" value="" [placeholder]="'sheet.add-value' | transloco" (picked)="addId($event)" testId="multi-add" />

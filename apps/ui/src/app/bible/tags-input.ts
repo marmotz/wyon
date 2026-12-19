@@ -1,5 +1,6 @@
 import { Component, ElementRef, computed, input, output, signal, viewChild } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { Chip } from '../shared/ui/chip';
 
 /**
  * Tags as removable chips with an inline field: Enter, comma or Tab (with some text typed) creates the tag,
@@ -7,14 +8,11 @@ import { TranslocoPipe } from '@jsverse/transloco';
  */
 @Component({
   selector: 'wyon-tags-input',
-  imports: [TranslocoPipe],
+  imports: [Chip, TranslocoPipe],
   template: `
     <div class="tags-input" (click)="field.focus()" data-testid="tags-box">
       @for (tag of tags(); track tag) {
-        <span class="tag-chip" data-testid="tag-chip">
-          {{ tag }}
-          <button type="button" [attr.aria-label]="'sheet.remove-value' | transloco" (click)="remove(tag); $event.stopPropagation()" data-testid="tag-remove">&times;</button>
-        </span>
+        <span wyon-chip tone="accent" removable [removeLabel]="'sheet.remove-value' | transloco" removeTestId="tag-remove" (removed)="remove(tag)" data-testid="tag-chip">{{ tag }}</span>
       }
       <input
         #field
