@@ -71,7 +71,7 @@
 |-----------|-----|
 | `wyon-select-shell` | Common base: trigger, popover list, keyboard, `multiple` and `bare` modes. |
 | `wyon-select` | Single choice with options, `placeholder` and `emptyLabel` for the empty value. |
-| `wyon-multi-select` | Multiple choice. |
+| `wyon-multi-select` | Multiple choice. `searchLabel` (and `emptyText`) adds a search field on a long list. |
 | `wyon-status-select` | Status choice (colour dot). |
 | `wyon-color-select` | Colour choice. |
 | `wyon-type-select` | Sheet type choice (also used with the `bare` trigger). |

@@ -1,5 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, ElementRef, Injector, afterNextRender, effect, inject, input, model, output, signal, viewChild, type TemplateRef } from '@angular/core';
+import { Component, ElementRef, Injector, afterNextRender, computed, effect, inject, input, model, output, signal, viewChild, type TemplateRef } from '@angular/core';
+import { fold } from './match-segments';
 
 /** What the shell needs to know about an option: enough for the keyboard and the type-ahead, nothing about its look. */
 export interface ShellItem {
@@ -52,6 +53,9 @@ let nextId = 0;
     .menu:has(.color-dot) .option + .option, .menu:has(.chip.status) .option + .option { margin-top: 0.15rem; }
     .option:hover, .menu.kbd .option.active { background: var(--surface); }
     .option[aria-selected='true'], .option[aria-selected='true']:hover { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+    .search { position: sticky; top: -0.25rem; z-index: 1; margin: -0.25rem -0.25rem 0.25rem; padding: 0.25rem; background: var(--bg); }
+    .search input { width: 100%; box-sizing: border-box; }
+    .empty { padding: 0.4rem 0.6rem; color: var(--muted); white-space: nowrap; }
   `,
   template: `
     <button
@@ -82,7 +86,23 @@ let nextId = 0;
     </button>
     @if (open()) {
       <ul #list popover="auto" class="menu" [class.kbd]="kbd()" role="listbox" [attr.id]="uid + '-list'" [attr.aria-multiselectable]="multiple() ? 'true' : null" [attr.aria-label]="label() || null" (toggle)="onToggle($event)">
-        @for (item of items(); track item.id; let i = $index) {
+        @if (searchLabel()) {
+          <li class="search" role="presentation">
+            <input
+              #search
+              type="search"
+              [placeholder]="searchLabel()"
+              [attr.aria-label]="searchLabel()"
+              [attr.aria-controls]="uid + '-list'"
+              [attr.aria-activedescendant]="active() >= 0 && shown()[active()] ? uid + '-opt-' + active() : null"
+              [attr.data-testid]="testId() ? testId() + '-search' : null"
+              [value]="query()"
+              (input)="onSearch($event)"
+              (keydown)="onKeydown($event)"
+            />
+          </li>
+        }
+        @for (item of shown(); track item.id; let i = $index) {
           <li
             class="option"
             role="option"
@@ -94,8 +114,12 @@ let nextId = 0;
             (mousedown)="$event.preventDefault()"
             (click)="choose(item.id)"
           >
-            <ng-container *ngTemplateOutlet="optionTemplate(); context: { $implicit: item }" />
+            <ng-container *ngTemplateOutlet="optionTemplate(); context: { $implicit: item, query: query() }" />
           </li>
+        } @empty {
+          @if (searchLabel()) {
+            <li class="empty" role="presentation">{{ emptyText() }}</li>
+          }
         }
       </ul>
     }
@@ -106,8 +130,12 @@ export class SelectShell {
   /** Id of the chosen item, to mark it and to start the keyboard on it. */
   readonly value = input('');
   readonly triggerTemplate = input.required<TemplateRef<unknown>>();
-  readonly optionTemplate = input.required<TemplateRef<{ $implicit: ShellItem }>>();
+  readonly optionTemplate = input.required<TemplateRef<{ $implicit: ShellItem; query: string }>>();
   readonly label = input('');
+  /** Set on a long list: adds a field on top of it, with this placeholder, that filters the options. */
+  readonly searchLabel = input('');
+  /** Shown when the search matches no option. */
+  readonly emptyText = input('');
   readonly inputId = input('');
   readonly testId = input('');
   readonly disabled = input(false);
@@ -134,6 +162,13 @@ export class SelectShell {
   /** The active row is only drawn once the keyboard drives the list: on open nothing is highlighted but the choice and the hovered row. */
   protected readonly kbd = signal(false);
 
+  protected readonly query = signal('');
+  protected readonly shown = computed(() => {
+    const needle = fold(this.query()).trim();
+    return needle === '' ? this.items() : this.items().filter((item) => fold(item.label).includes(needle));
+  });
+
+  private readonly search = viewChild<ElementRef<HTMLInputElement>>('search');
   private readonly trigger = viewChild.required<ElementRef<HTMLButtonElement>>('trigger');
   private readonly list = viewChild<ElementRef<HTMLUListElement>>('list');
   private readonly injector = inject(Injector);
@@ -193,8 +228,13 @@ export class SelectShell {
     if (this.disabled() || event.ctrlKey || event.metaKey || event.altKey) {
       return;
     }
+    const searching = event.target === this.search()?.nativeElement;
+    // In the search field, these keys edit the text.
+    if (searching && [' ', 'Home', 'End'].includes(event.key)) {
+      return;
+    }
     this.kbd.set(true);
-    const last = this.items().length - 1;
+    const last = this.shown().length - 1;
     switch (event.key) {
       case 'ArrowDown':
       case 'ArrowUp': {
@@ -221,8 +261,8 @@ export class SelectShell {
         event.preventDefault();
         if (!this.open()) {
           this.show();
-        } else if (this.items()[this.active()]) {
-          this.choose(this.items()[this.active()]!.id);
+        } else if (this.shown()[this.active()]) {
+          this.choose(this.shown()[this.active()]!.id);
         }
         return;
       case 'Escape':
@@ -234,10 +274,11 @@ export class SelectShell {
         }
         return;
       case 'Tab':
-        this.close(false);
+        // The search field leaves with the list: Tab goes on from the trigger.
+        this.close(searching);
         return;
     }
-    if (event.key.length === 1) {
+    if (event.key.length === 1 && !this.searchLabel()) {
       this.typeAhead(event.key);
     }
   }
@@ -249,6 +290,7 @@ export class SelectShell {
     const selected = this.items().findIndex((item) => item.id === this.value());
     this.active.set(selected >= 0 ? selected : 0);
     this.kbd.set(false);
+    this.query.set('');
     this.open.set(true);
   }
 
@@ -261,6 +303,12 @@ export class SelectShell {
     if (refocus) {
       this.trigger().nativeElement.focus();
     }
+  }
+
+  protected onSearch(event: Event): void {
+    this.query.set((event.target as HTMLInputElement).value);
+    this.active.set(0);
+    this.kbd.set(true);
   }
 
   private activate(index: number): void {
@@ -289,6 +337,12 @@ export class SelectShell {
     }
     this.align(list);
     document.getElementById(`${this.uid}-opt-${this.active()}`)?.scrollIntoView?.({ block: 'nearest' });
+    const search = this.search()?.nativeElement;
+    if (search) {
+      // The list keeps its width while the search narrows it.
+      list.style.minWidth = `${Math.max(list.getBoundingClientRect().width, this.box().width)}px`;
+      search.focus();
+    }
   }
 
   /** Puts the list under (or above) the trigger; called again while the page scrolls. */

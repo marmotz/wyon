@@ -1,4 +1,5 @@
 import { Component, computed, input, model } from '@angular/core';
+import { matchSegments } from './match-segments';
 import { SelectShell, type ShellItem } from './select-shell';
 
 export interface MultiSelectOption {
@@ -16,6 +17,7 @@ export interface MultiSelectOption {
   styles: `
     .icon { flex: none; width: 0.95rem; height: 0.95rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: 0.85; }
     .grow { flex: 1 1 auto; min-width: 0; white-space: normal; }
+    strong { font-weight: 700; }
     .count { flex: none; font-size: 0.78rem; color: var(--muted); }
     .check { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 1rem; height: 1rem; border: 1px solid var(--muted); border-radius: 3px; background: var(--bg); }
     .check.on { border-color: var(--text); background: var(--surface-2); }
@@ -23,7 +25,7 @@ export interface MultiSelectOption {
   `,
   template: `
     <ng-template #triggerTpl><span class="grow">{{ value().size === 0 ? label() : summary() }}</span></ng-template>
-    <ng-template #optionTpl let-item>
+    <ng-template #optionTpl let-item let-query="query">
       @let option = optionOf(item.id);
       <span class="check" [class.on]="value().has(item.id)" aria-hidden="true">
         @if (value().has(item.id)) {
@@ -33,7 +35,7 @@ export interface MultiSelectOption {
       @if (option?.icon) {
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="option!.icon" /></svg>
       }
-      <span class="grow">{{ item.label }}</span>
+      <span class="grow">@for (seg of segments(item.label, query); track $index) {@if (seg.match) {<strong data-testid="suggestion-match">{{ seg.text }}</strong>} @else {<span>{{ seg.text }}</span>}}</span>
       <span class="count">{{ option?.count ?? 0 }}</span>
     </ng-template>
     <wyon-select-shell
@@ -44,6 +46,8 @@ export interface MultiSelectOption {
       [optionTemplate]="optionTpl"
       [label]="label()"
       [testId]="testId()"
+      [searchLabel]="searchLabel()"
+      [emptyText]="emptyText()"
       [block]="true"
       (chosen)="toggle($event)"
     />
@@ -58,9 +62,15 @@ export class MultiSelect {
   readonly label = input('');
   /** Trigger text once something is ticked. */
   readonly summary = input('');
+  /** Set on a long list: placeholder of a field that filters the options. */
+  readonly searchLabel = input('');
+  /** Shown when the search matches no option. */
+  readonly emptyText = input('');
   readonly value = model<ReadonlySet<string>>(new Set());
 
   protected readonly items = computed<readonly ShellItem[]>(() => this.options().map((o) => ({ id: o.id, label: o.label })));
+
+  protected readonly segments = matchSegments;
 
   protected optionOf(id: string): MultiSelectOption | undefined {
     return this.options().find((o) => o.id === id);

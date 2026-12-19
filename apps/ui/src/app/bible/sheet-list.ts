@@ -59,7 +59,7 @@ const TEXT_ICON = 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4';
             <span class="muted small">{{ 'sheet.status' | transloco }}</span>
             <wyon-multi-select testId="filter-status" [options]="statusOptions()" [label]="'sheet.status' | transloco" [summary]="'bible.statuses-selected' | transloco: { count: selectedStatuses().size }" [(value)]="selectedStatuses" />
             <span class="muted small">{{ 'sheet.tags' | transloco }}</span>
-            <wyon-multi-select testId="filter-tags" [options]="tagOptions()" [label]="'sheet.tags' | transloco" [summary]="'bible.tags-selected' | transloco: { count: selectedTags().size }" [(value)]="selectedTags" />
+            <wyon-multi-select testId="filter-tags" [searchLabel]="'bible.search-placeholder' | transloco" [emptyText]="'palette.empty' | transloco" [options]="tagOptions()" [label]="'sheet.tags' | transloco" [summary]="'bible.tags-selected' | transloco: { count: selectedTags().size }" [(value)]="selectedTags" />
           </div>
         </details>
 

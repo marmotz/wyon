@@ -74,3 +74,35 @@ test('offers the tags of the other sheets in a list of the application', async (
     await session.close();
   }
 });
+
+test('searches the tags of the bible filter', async () => {
+  const session = await launch();
+  const { page } = session;
+  try {
+    await createProject(session, 'Filter');
+    await page.getByTestId('nav-bible').click();
+    await page.getByTestId('new-sheet').click();
+    await chooseOption(page, 'create-type', 'character');
+    await page.getByTestId('create-title').fill('Marie');
+    await page.getByTestId('create-submit').click();
+    await expect(page.getByTestId('sheet-editor')).toBeVisible();
+    for (const tag of ['villain', 'hero']) {
+      await page.getByTestId('tags').fill(tag);
+      await page.getByTestId('tags').press('Enter');
+    }
+    await expect(page.getByTestId('dirty')).toHaveCount(0);
+
+    await page.getByTestId('filter-panel').locator('summary').click();
+    await page.getByTestId('filter-tags').click();
+    const search = page.getByTestId('filter-tags-search');
+    await expect(search).toBeFocused();
+    await search.pressSequentially('vil');
+    await expect(page.getByTestId('filter-tags-hero')).toHaveCount(0);
+    await search.press('Enter');
+    await expect(page.getByTestId('filter-tags-villain')).toHaveAttribute('aria-selected', 'true');
+    await expect(search).toBeFocused();
+    noErrors(session);
+  } finally {
+    await session.close();
+  }
+});
