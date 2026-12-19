@@ -10,6 +10,7 @@ import { Button } from '../shared/ui/button';
 import { Checkbox } from '../shared/ui/checkbox';
 import { Callout } from '../shared/ui/callout';
 import { List } from '../shared/ui/list';
+import { Card } from '../shared/ui/card';
 
 export type DiffMode = 'side' | 'inline';
 
@@ -30,7 +31,7 @@ function readMode(): DiffMode {
  */
 @Component({
   selector: 'wyon-versions',
-  imports: [List, Callout, Button, TranslocoPipe, RouterLink, Select, Checkbox],
+  imports: [List, Callout, Card, Button, TranslocoPipe, RouterLink, Select, Checkbox],
   template: `
     <section class="page versions" data-testid="versions">
       <div class="row wrap">
@@ -85,7 +86,7 @@ function readMode(): DiffMode {
               } @else {
                 <p class="muted small">{{ 'versions.hint' | transloco }}</p>
                 @if (mode() === 'side') {
-                  <div class="diff diff-side" data-testid="diff-side">
+                  <div wyon-card variant="plain" class="diff diff-side" data-testid="diff-side">
                     <div class="diff-head"><strong>{{ 'versions.version-col' | transloco }}</strong><span></span><strong>{{ 'versions.current-col' | transloco }}</strong></div>
                     @for (row of rows(); track $index) {
                       @if (row.kind === 'context') {
@@ -103,7 +104,7 @@ function readMode(): DiffMode {
                     }
                   </div>
                 } @else {
-                  <div class="diff diff-inline" data-testid="diff-inline">
+                  <div wyon-card variant="plain" class="diff diff-inline" data-testid="diff-inline">
                     @for (row of rows(); track $index) {
                       @if (row.kind === 'context') {
                         <p class="context">{{ row.text }}</p>
@@ -134,7 +135,7 @@ function readMode(): DiffMode {
   styles: `
     .added { color: #1a7f37; }
     .removed { color: var(--danger); }
-    .diff { margin-top: 0.75rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+    .diff { margin-top: 0.75rem; }
     .diff p { margin: 0; white-space: pre-wrap; }
     .diff-head, .diff-row.context, .diff-row.hunk { display: grid; grid-template-columns: 1fr 7rem 1fr; gap: 0.5rem; padding: 0.4rem 0.6rem; }
     .diff-row.hunk { border-block: 1px solid var(--border); }

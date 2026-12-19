@@ -30,8 +30,8 @@ import { List } from '../shared/ui/list';
         }
 
         <ul wyon-list class="stats" data-testid="stats">
-          <li><strong data-testid="stat-sheets">{{ report()?.sheets ?? 0 }}</strong> {{ 'home.sheets' | transloco: { count: report()?.sheets ?? 0 } }}</li>
-          <li><strong data-testid="stat-texts">{{ report()?.texts ?? 0 }}</strong> {{ 'home.texts' | transloco: { count: report()?.texts ?? 0 } }}</li>
+          <li wyon-card variant="plain"><strong data-testid="stat-sheets">{{ report()?.sheets ?? 0 }}</strong> {{ 'home.sheets' | transloco: { count: report()?.sheets ?? 0 } }}</li>
+          <li wyon-card variant="plain"><strong data-testid="stat-texts">{{ report()?.texts ?? 0 }}</strong> {{ 'home.texts' | transloco: { count: report()?.texts ?? 0 } }}</li>
         </ul>
 
         <h2 class="shortcuts-title" data-testid="shortcuts-title">{{ 'home.shortcuts' | transloco }}</h2>
@@ -60,7 +60,7 @@ import { List } from '../shared/ui/list';
     .page { display: flex; flex-direction: column; min-height: 100%; box-sizing: border-box; }
     h1, .shortcuts-title { text-align: center; }
     .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
-    .stats li { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 1rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+    .stats li { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 1rem; }
     .shortcut-cards { display: flex; flex-direction: column; gap: 0.75rem; width: 50%; margin-inline: auto; }
     .shortcut-card:hover { border-color: var(--accent); color: var(--accent); }
     .shortcut-card .nav-icon { width: 2.8rem; height: 2.8rem; }

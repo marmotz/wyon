@@ -74,7 +74,7 @@ describe('Versions', () => {
     const { el, settle } = await setup();
     byTestId(el, 'version').click();
     await settle();
-    expect(el.querySelector('[data-testid="diff-side"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="diff-side"]')?.matches('[wyon-card][data-variant="plain"]')).toBe(true);
     const hunks = allByTestId(el, 'hunk');
     expect(hunks.length).toBeGreaterThanOrEqual(2);
     expect(hunks.map((h) => h.textContent).join(' ')).toContain('rain');
