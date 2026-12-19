@@ -12,6 +12,8 @@ import { StatusChip } from '../shared/ui/status-chip';
   styles: `
     :host { display: flex; align-items: center; gap: 0.7rem; min-width: 0; }
     .row-text { display: flex; flex-direction: column; min-width: 0; }
+    /* the column would stretch the chip to the width of the name */
+    .row-text > .chip { align-self: flex-start; }
     .row-text > .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   `,
   template: `

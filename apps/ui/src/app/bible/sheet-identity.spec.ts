@@ -55,6 +55,7 @@ describe('SheetIdentity', () => {
     const chip = byTestId(el, 'row-status');
     expect(chip.dataset['color']).toBe('blue');
     expect(chip.textContent).toContain('Finished');
+    expect(getComputedStyle(chip).alignSelf).toBe('flex-start');
   });
 
   it('falls back to the tags, then to the type', async () => {
