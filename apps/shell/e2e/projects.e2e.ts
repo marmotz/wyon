@@ -21,7 +21,8 @@ test('creates a project, captures a note that becomes a sheet, then links two sh
     await expect(page.getByTestId('capture-overlay')).toHaveCount(0);
     await expect(page.getByTestId('nav-inbox')).toHaveCount(0);
     await expect.poll(async () => (await tree(folder)).filter((f) => f.startsWith('fiches/')).length).toBe(1);
-    expect((await tree(folder)).filter((f) => f.startsWith('inbox/'))).toHaveLength(0);
+    // the sheet is written before the note it comes from is removed
+    await expect.poll(async () => (await tree(folder)).filter((f) => f.startsWith('inbox/'))).toHaveLength(0);
     const sheets = (await tree(folder)).filter((f) => f.startsWith('fiches/'));
     const sheet = await read(folder, sheets[0]!);
     expect(sheet).toContain('type: character');

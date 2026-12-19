@@ -51,7 +51,7 @@ describe('Writing: texts and tabs', () => {
   it('shows what to open when no text is open, and opens one', async () => {
     const { el, service, settle, b } = await render({ open: 'none' });
     expect(byTestId(el, 'writing-empty')).toBeTruthy();
-    const choices = allByTestId(el, 'text-choice').map((c) => c.textContent!.trim());
+    const choices = allByTestId(el, 'text-choice').map((c) => c.querySelector('.choice-title')!.textContent!.trim());
     expect(choices).toEqual(expect.arrayContaining(['Alpha', 'Beta']));
     allByTestId(el, 'text-choice').find((c) => c.textContent!.includes('Beta'))!.click();
     await settle(60);
@@ -83,6 +83,26 @@ describe('Writing: texts and tabs', () => {
     expect(service.activeId()).not.toBe(b.id);
   });
 
+  it('flags the editor as loaded only once it has taken the focus', async () => {
+    const { el, a: first, b, service, settle, fixture } = await render();
+    document.body.append(el);
+    const editorHasFocus: boolean[] = [];
+    const flag = byTestId(el, 'editor');
+    const observer = new MutationObserver(() => {
+      if (flag.getAttribute('data-loaded') === 'true') editorHasFocus.push(flag.contains(document.activeElement));
+    });
+    observer.observe(flag, { attributes: true, attributeFilter: ['data-loaded'] });
+    fixture.autoDetectChanges();
+    await service.open(b.id);
+    await settle(80);
+    await service.open(first.id);
+    await settle(80);
+    observer.disconnect();
+    el.remove();
+    expect(editorHasFocus.length).toBeGreaterThan(0);
+    expect(editorHasFocus).not.toContain(false);
+  });
+
   it('flags the editor as loaded once the body of the open text is in it', async () => {
     const { el } = await render();
     expect(byTestId(el, 'editor').getAttribute('data-loaded')).toBe('true');
@@ -102,6 +122,134 @@ describe('Writing: texts and tabs', () => {
     await settle(80);
     expect(service.tabs()).toHaveLength(2);
     expect(doc()).toBe('');
+  });
+});
+
+describe('Writing: page around the text', () => {
+  it('lists the texts with their word counts in the plan beside the text, and opens one', async () => {
+    const { el, b, service, settle } = await render();
+    const rows = allByTestId(el, 'outline-text');
+    expect(rows.find((r) => r.getAttribute('aria-current'))!.textContent).toContain('Alpha');
+    rows.find((r) => r.textContent!.includes('Beta'))!.click();
+    await settle(80);
+    expect(service.activeId()).toBe(b.id);
+    expect(byTestId(el, 'text-position').textContent).toMatch(/\d+ of \d+/);
+  });
+
+  it('hides the plan, and shows it again, with its button', async () => {
+    const { el, settle } = await render();
+    byTestId(el, 'outline-toggle').click();
+    await settle();
+    expect(el.querySelector('[data-testid="outline"]')).toBeNull();
+    byTestId(el, 'outline-toggle').click();
+    await settle();
+    expect(byTestId(el, 'outline')).toBeTruthy();
+  });
+
+  it('shows the writing aids in place of the plan', async () => {
+    const { el, settle } = await render();
+    byTestId(el, 'assist-toggle').click();
+    await settle();
+    expect(byTestId(el, 'assist')).toBeTruthy();
+    expect(el.querySelector('[data-testid="outline"]')).toBeNull();
+    byTestId(el, 'outline-toggle').click();
+    await settle();
+    expect(byTestId(el, 'outline')).toBeTruthy();
+  });
+
+  it('formats from the toolbar and marks what is in force', async () => {
+    const { el, controller, settle } = await render();
+    controller().editor.commands.selectAll();
+    byTestId(el, 'tool-bold').click();
+    await settle();
+    expect(controller().editor.isActive('bold')).toBe(true);
+    expect(byTestId(el, 'tool-bold').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('shows the goal of the day when the project has one', async () => {
+    const { el, api, settle, fixture } = await render();
+    expect(el.querySelector('[data-testid="daily-goal"]')).toBeNull();
+    await api.updateProgressGoals({ daily: 500 });
+    await fixture.componentInstance['refreshProgress']();
+    await settle();
+    expect(byTestId(el, 'daily-goal').textContent).toContain('500');
+  });
+});
+
+describe('Writing: a new text left empty', () => {
+  async function newText() {
+    const r = await render();
+    byTestId(r.el, 'new-text').click();
+    await r.settle(80);
+    return { ...r, id: r.service.activeId()! };
+  }
+  const ids = async (api: { listTexts(): Promise<readonly { id: string }[]> }) => (await api.listTexts()).map((t) => t.id);
+
+  it('is not kept when the author goes to another text', async () => {
+    const { api, a, id, service, settle } = await newText();
+    await service.open(a.id);
+    await settle(80);
+    expect(await ids(api)).not.toContain(id);
+    expect(service.tabs().map((t) => t.id)).toEqual([a.id]);
+  });
+
+  it('is not kept when its tab is closed or the space is left', async () => {
+    const closed = await newText();
+    closed.service.close(closed.id);
+    await closed.settle(80);
+    expect(await ids(closed.api)).not.toContain(closed.id);
+
+    byTestId(closed.el, 'new-text').click();
+    await closed.settle(80);
+    const id = closed.service.activeId()!;
+    closed.fixture.destroy();
+    await new Promise((r) => setTimeout(r, 80));
+    expect(await ids(closed.api)).not.toContain(id);
+  });
+
+  it('is kept once it has a title', async () => {
+    const { el, api, a, id, service, settle } = await newText();
+    fill(byTestId(el, 'text-title'), 'Epilogue', 'change');
+    await settle();
+    await service.open(a.id);
+    await settle(80);
+    expect(await ids(api)).toContain(id);
+  });
+
+  it('is kept once something is written in it', async () => {
+    const { api, a, id, service, controller, settle } = await newText();
+    controller().editor.commands.insertContent('Words.');
+    await service.open(a.id);
+    await settle(80);
+    expect(await ids(api)).toContain(id);
+  });
+});
+
+describe('Writing: deleting a text', () => {
+  const titles = async (api: { listTexts(): Promise<readonly { title: string }[]> }) => (await api.listTexts()).map((t) => t.title);
+
+  it('deletes the open text once confirmed, and closes its tab', async () => {
+    const { el, api, service, settle } = await render();
+    const current = allByTestId(el, 'outline-text').findIndex((r) => r.getAttribute('aria-current'));
+    allByTestId(el, 'outline-delete')[current]!.click();
+    await settle();
+    expect(await titles(api)).toContain('Alpha');
+    byTestId(el, 'text-delete-confirm').click();
+    await settle(80);
+    expect(await titles(api)).not.toContain('Alpha');
+    expect(service.tabs()).toEqual([]);
+    expect(TestBed.inject(Notifier).notices()).toEqual([]);
+  });
+
+  it('deletes from the list shown when nothing is open', async () => {
+    const { el, api, settle } = await render({ open: 'none' });
+    const row = allByTestId(el, 'text-choice').findIndex((c) => c.textContent!.includes('Beta'));
+    allByTestId(el, 'choice-delete')[row]!.click();
+    await settle();
+    byTestId(el, 'text-delete-confirm').click();
+    await settle(80);
+    expect(await titles(api)).not.toContain('Beta');
+    expect(allByTestId(el, 'text-choice').map((c) => c.textContent)).not.toContain('Beta');
   });
 });
 

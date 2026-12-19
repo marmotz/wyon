@@ -186,13 +186,35 @@ f-flow .map-card .map-card-body.f-connector { position: static; width: auto; hei
 :root[data-theme='dark'] .writing { --ed-author: #ffb36b; --ed-review: #c9a6ff; }
 .writing[data-editor-theme='sepia'] { --ed-bg: #f4ecd8; --ed-text: #3b2f20; --ed-muted: #6f6048; --ed-border: #d8c9a6; --ed-link: #7a3b0c; --ed-mark: #f3dc8a; --ed-comment: #efc99a; --ed-footnote: #7a3b0c; --ed-author: #a8570f; --ed-review: #6a3aa8; }
 .writing[data-editor-theme='dusk'] { --ed-bg: #2a2622; --ed-text: #e6dfd2; --ed-muted: #a09684; --ed-border: #403a32; --ed-link: #e8b43c; --ed-mark: #5b4f1d; --ed-comment: #5a3d1f; --ed-footnote: #e8b43c; --ed-author: #ffb36b; --ed-review: #c9a6ff; }
-.writing .writing-bar { padding: 0.4rem 1rem; border-bottom: 1px solid var(--ed-border); }
-.writing .text-title { font-size: 1.15rem; font-weight: 700; border: none; background: transparent; color: inherit; min-width: 8rem; }
-.writing .appearance { margin: 0.5rem 1rem; }
+/* Without a side column, the sheet panel toggle sits over the right end of the tab bar. */
+.writing-main:last-child wyon-tabs { padding-right: 3.5rem; }
 .writing-body { flex: 1 1 auto; display: flex; min-height: 0; }
 .writing-body[hidden] { display: none; }
-.writing .scroller { flex: 1 1 auto; overflow: auto; padding: 2rem 1rem 6rem; }
-.writing .page-sheet { position: relative; margin: 0 auto; display: grid; grid-template-columns: minmax(0, var(--measure, 40rem)) 17rem; column-gap: 2rem; width: fit-content; max-width: 100%; }
+.writing-main { position: relative; flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.writing .writing-bar { flex: none; padding: 0.45rem 1.25rem; border-bottom: 1px solid var(--ed-border); gap: 0.25rem; }
+.writing .tools { gap: 0.1rem; }
+.writing .tools .sep { width: 1px; height: 1.1rem; background: var(--ed-border); margin: 0 0.4rem; }
+.writing .writing-bar [wyon-button] { color: var(--ed-muted); padding-inline: 0.45rem; white-space: nowrap; }
+.writing .writing-bar [wyon-button]:hover:not(:disabled) { color: var(--text); }
+.writing .writing-bar [wyon-button][aria-pressed='true'] { color: var(--accent); }
+.writing .appearance { position: absolute; top: 3rem; right: 1.25rem; z-index: 6; width: 22rem; box-shadow: var(--shadow); color: var(--text); }
+.writing .appearance.row { flex-direction: column; align-items: stretch; gap: 0.6rem; }
+.writing .appearance > label, .writing .appearance > [wyon-field] { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 0; }
+.writing .appearance input[type='range'] { width: 11rem; accent-color: var(--accent); }
+.writing .scroller { flex: 1 1 auto; overflow: auto; padding: 3rem 2rem 6rem; }
+.writing .page-sheet { position: relative; margin: 0 auto; display: grid; grid-template-columns: minmax(0, var(--measure, 40rem)); column-gap: 2rem; justify-content: center; }
+.writing .page-sheet.has-notes { grid-template-columns: minmax(0, var(--measure, 40rem)) 18rem; }
+.writing .page-sheet:not(.has-notes) .margin { display: none; }
+.writing .manuscript { min-width: 0; }
+.writing .page-kicker { margin: 0 0 0.4rem; min-height: 1.2em; color: var(--accent); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
+.writing .title-field { margin-bottom: 1.75rem; }
+.writing .title-field .title-input { font-family: var(--editor-font, system-ui, sans-serif); font-size: 2.2rem; margin: 0; }
+.writing-status { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.25rem; padding: 0.5rem 1.25rem; border-top: 1px solid var(--ed-border); color: var(--ed-muted); font-size: 0.8rem; }
+.writing-status progress { appearance: none; border: 0; width: 12rem; height: 6px; border-radius: 99px; overflow: hidden; background: var(--surface-2); }
+.writing-status progress::-webkit-progress-bar { background: var(--surface-2); }
+.writing-status progress::-webkit-progress-value { background: var(--accent); }
+.writing-home { flex: 1 1 auto; overflow: auto; }
+.writing-home .page { max-width: 48rem; }
 .writing[data-width='narrow'] { --measure: 32rem; }
 .writing[data-width='medium'] { --measure: 40rem; }
 .writing[data-width='wide'] { --measure: 52rem; }
@@ -221,18 +243,25 @@ f-flow .map-card .map-card-body.f-connector { position: static; width: auto; hei
 .writing .editor .hl-filler { text-decoration: underline dotted var(--ed-review); }
 .writing .editor .ProseMirror-selectednode.note-ref { outline: 2px solid var(--focus); }
 .writing .margin { position: relative; min-height: 100%; font-size: 0.85rem; }
-.writing .margin-item { border-left: 3px solid var(--ed-footnote); background: var(--surface); border-radius: 4px; padding: 0.3rem 0.5rem; margin-bottom: 0.5rem; width: 100%; box-sizing: border-box; color: var(--text); }
+.writing .margin-item { --note: var(--ed-footnote); width: 100%; box-sizing: border-box; margin-bottom: 0.5rem; padding: 0.35rem 0.4rem 0.45rem; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
 .writing .margin-item.placed { position: absolute; margin: 0; }
-.writing .margin-item[data-kind='author'] { border-left-color: var(--ed-author); }
-.writing .margin-item[data-kind='review'] { border-left-color: var(--ed-review); }
-.writing .margin-item[data-kind='comment'] { border-left-color: #c77a1a; }
-.writing .margin-item.done { opacity: 0.65; }
-.writing .margin-text { width: 100%; box-sizing: border-box; }
-.writing .note-icon::before { content: '¹'; }
+.writing .margin-item:focus-within { border-color: var(--note); }
+.writing .margin-item[data-kind='author'] { --note: var(--ed-author); }
+.writing .margin-item[data-kind='review'] { --note: var(--ed-review); }
+.writing .margin-item[data-kind='comment'] { --note: #c77a1a; }
+.writing .margin-item.done { opacity: 0.6; }
+.writing .margin-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; border-radius: var(--radius); }
+.writing .margin-go { min-width: 0; padding: 0.15rem 0.35rem; white-space: nowrap; color: var(--note); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; }
+.writing .margin-foot wyon-checkbox { flex: none; width: auto; margin: 0; font-size: 0.8rem; }
+.writing .margin-text { display: block; width: 100%; box-sizing: border-box; resize: none; field-sizing: content; min-height: 2.2rem; padding: 0.3rem 0.35rem; border: 0; background: transparent; line-height: 1.45; }
+.writing .margin-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem; margin-top: 0.25rem; padding: 0.3rem 0.35rem 0; border-top: 1px solid var(--border); }
+.writing .margin-convert { margin-left: auto; padding: 0.15rem 0.35rem; color: var(--muted); font-size: 0.75rem; white-space: nowrap; }
+.writing .note-icon::before { content: '†'; }
 .writing .margin-item[data-kind='author'] .note-icon::before { content: '✎'; }
 .writing .margin-item[data-kind='review'] .note-icon::before { content: '✔'; }
 .writing .margin-item[data-kind='comment'] .note-icon::before { content: '💬'; }
-.writing .assist { flex: 0 0 18rem; border-left: 1px solid var(--ed-border); background: var(--surface); color: var(--text); overflow: auto; padding: 0.5rem 0.9rem; }
+.writing .assist { flex: 0 0 17rem; border-left: 1px solid var(--ed-border); background: var(--side); color: var(--text); overflow: auto; padding: 1.1rem 0.7rem; }
+.writing .assist > h2 { margin-top: 0; }
 .writing .tip { margin-bottom: 0.5rem; }
 
 /* ---------- Structure space (structure.md) ---------- */

@@ -38,6 +38,8 @@ export interface EditorPrefsData {
   readonly tips: boolean;
   /** The side list of the aids is shown. */
   readonly assistOpen: boolean;
+  /** The plan is shown beside the text, when the aids are not. */
+  readonly outlineOpen: boolean;
 }
 
 export const EDITOR_PREFS_KEY = 'wyon.editor-prefs';
@@ -53,6 +55,7 @@ export const DEFAULT_EDITOR_PREFS: EditorPrefsData = {
   weakWords: false,
   tips: true,
   assistOpen: false,
+  outlineOpen: true,
 };
 
 const clamp = (value: unknown, min: number, max: number, fallback: number): number =>
@@ -73,6 +76,7 @@ export function normaliseEditorPrefs(raw: Partial<Record<keyof EditorPrefsData, 
     weakWords: bool(raw.weakWords, d.weakWords),
     tips: bool(raw.tips, d.tips),
     assistOpen: bool(raw.assistOpen, d.assistOpen),
+    outlineOpen: bool(raw.outlineOpen, d.outlineOpen),
   };
 }
 

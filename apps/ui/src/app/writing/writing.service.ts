@@ -45,6 +45,12 @@ export class WritingService {
   /** Set by the page on screen: saves pending edits, reloads the text after the project rewrote it. */
   hooks: { flush(): Promise<void>; reload(): Promise<void> } | null = null;
 
+  /** Texts made here that may still be empty: leaving one of those drops it. */
+  private readonly fresh = new Set<string>();
+
+  /** Deleted texts: nothing is recorded when the author leaves one. */
+  private readonly removed = new Set<string>();
+
   private folder: string | null = this.project.project()?.folder ?? null;
 
   constructor() {
@@ -54,6 +60,7 @@ export class WritingService {
       untracked(() => {
         if (folder !== this.folder) {
           this.folder = folder;
+          this.fresh.clear();
           this.tabs.set([]);
           this.activeId.set(null);
           this.saveState.set('idle');
@@ -115,6 +122,7 @@ export class WritingService {
     if (!text) {
       return null;
     }
+    this.fresh.add(text.id);
     this.project.touch();
     void this.bible.load();
     await this.open(text.id, text.title);
@@ -127,6 +135,20 @@ export class WritingService {
     const result = await this.notifier.attempt(() => this.api.saveText(id, body));
     this.saveState.set(result ? 'saved' : 'error');
     return result !== undefined;
+  }
+
+  /** Deletes a text the author chose to remove, with its versions; its tab closes. */
+  async remove(id: string): Promise<boolean> {
+    if (this.activeId() === id) {
+      await this.hooks?.flush();
+    }
+    this.removed.add(id);
+    if (!(await this.destroy(id))) {
+      this.removed.delete(id);
+      return false;
+    }
+    void this.bible.load();
+    return true;
   }
 
   /**
@@ -151,9 +173,41 @@ export class WritingService {
     }
   }
 
-  /** The author leaves the text: its prose is recorded as a version (D72). */
+  /**
+   * The author leaves the text: its prose is recorded as a version (D72). A new text in which nothing was written
+   * is not kept.
+   */
   async leave(id: string): Promise<void> {
+    if (this.removed.has(id)) {
+      return;
+    }
+    if (this.fresh.has(id) && (await this.discardIfEmpty(id))) {
+      return;
+    }
+    this.fresh.delete(id);
     await this.notifier.attempt(() => this.api.recordTextVersion(id));
+  }
+
+  private async discardIfEmpty(id: string): Promise<boolean> {
+    const text = await this.getText(id);
+    const summary = (await this.listTexts()).find((t) => t.id === id);
+    if (!text || !summary || summary.placed || !isBlank(text)) {
+      return false;
+    }
+    this.removed.add(id);
+    return this.destroy(id);
+  }
+
+  private async destroy(id: string): Promise<boolean> {
+    const deleted = await this.notifier.attempt(() => this.api.deleteText(id).then(() => true));
+    if (!deleted) {
+      this.removed.delete(id);
+      return false;
+    }
+    this.fresh.delete(id);
+    this.close(id);
+    this.project.touch();
+    return true;
   }
 
   /**
@@ -183,3 +237,10 @@ export class WritingService {
   }
 }
 
+
+/** True when the author gave the text nothing: no title, no prose, no detail. */
+function isBlank(text: WyonText): boolean {
+  const written = [text.title, text.body, text.label, text.status, text.summary, text.objective, text.stakes, text.location, text.date];
+  const listed = [text.characters, text.tags, text.after, text.before, text.sameTime];
+  return written.every((value) => !value?.trim()) && listed.every((list) => list.length === 0);
+}
