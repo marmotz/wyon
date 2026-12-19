@@ -60,13 +60,27 @@ export type TabsVariant = 'document' | 'views';
   `,
   styles: `
     :host([data-variant='views']) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+    /* Same colours as the document tabs: the current one on the page colour, the hovered one tinted. */
+    :host([data-variant='views']) [wyon-button][aria-selected='true'] { background: var(--surface); }
+    :host([data-variant='views']) [wyon-button][aria-selected='false'] { background: var(--surface-2); color: var(--muted); }
+    :host([data-variant='views']) [wyon-button][aria-selected='false']:hover { background: var(--accent-soft); color: var(--text); }
     :host([data-variant='document']) {
-      display: flex; gap: 0.25rem; padding: 0.35rem 0.75rem 0; border-bottom: 1px solid var(--ed-border, var(--border));
-      background: var(--surface); overflow-x: auto;
+      display: flex; flex: none; align-items: flex-end; gap: 0.3rem; padding: 0.35rem 0.75rem 0; border-bottom: 1px solid var(--ed-border, var(--border));
+      background: var(--side); overflow-x: auto; scrollbar-width: thin;
     }
-    .tab { display: inline-flex; align-items: center; border: 1px solid transparent; border-bottom: none; border-radius: var(--radius) 6px 0 0; }
-    .tab.active { background: var(--ed-bg, var(--surface)); border-color: var(--ed-border, var(--border)); font-weight: 700; }
-    .tab-label { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tab {
+      display: inline-flex; flex: none; align-items: center; padding: 0.15rem 0.2rem; border: 1px solid var(--ed-border, var(--border)); border-bottom: none;
+      border-radius: var(--radius) var(--radius) 0 0; background: var(--surface-2); color: var(--muted);
+    }
+    .tab.active { background: var(--ed-bg, var(--surface)); border-color: transparent; color: var(--accent); }
+    /* The bar marks the current tab: the buttons inside keep a flat look, selected or not. */
+    :host([data-variant='document']) .tab [wyon-button] { background: none; border-color: transparent; color: inherit; }
+    :host([data-variant='document']) .tab:not(.active):hover { background: var(--accent-soft); color: var(--text); }
+    :host([data-variant='document']) ::ng-deep > [wyon-button] { flex: none; align-self: center; margin: 0 0 0.35rem auto; white-space: nowrap; }
+    .tab-label { display: block; max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0.3rem 0.5rem; }
+    .tab.active .tab-label { font-weight: 600; }
+    :host([data-variant='document']) .tab .tab-close { padding: 0.1rem 0.4rem; color: var(--muted); line-height: 1.2; }
+    :host([data-variant='document']) .tab .tab-close:hover { background: var(--surface-2); color: var(--accent); }
   `,
 })
 export class Tabs {

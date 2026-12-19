@@ -51,6 +51,8 @@ export class EditorController {
   readonly words = signal(0);
   readonly analysis = signal<WritingAnalysis | null>(null);
   readonly hasSelection = signal(false);
+  /** Formats in force at the cursor, for the toolbar. */
+  readonly formats = signal({ bold: false, italic: false, heading: false }, { equal: (a, b) => a.bold === b.bold && a.italic === b.italic && a.heading === b.heading });
   /** Margin entry whose field should take the focus (set by "add a note"), cleared by the page once done. */
   readonly focusKey = signal<string | null>(null);
 
@@ -67,6 +69,9 @@ export class EditorController {
       this.statsSoon.call();
       this.options.onEdit?.();
     });
+    this.editor.on('transaction', () =>
+      this.formats.set({ bold: this.editor.isActive('bold'), italic: this.editor.isActive('italic'), heading: this.editor.isActive('heading', { level: 1 }) }),
+    );
     this.editor.on('selectionUpdate', () => this.hasSelection.set(!this.editor.state.selection.empty));
   }
 

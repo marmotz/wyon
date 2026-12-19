@@ -34,6 +34,15 @@ Objectif : l'écriture doit être aussi fluide et facile que possible, **entièr
 - L'éditeur affiche **un seul texte à la fois**, à côté du [panneau de fiches](sheet-panel.md).
 - Des **onglets** permettent de passer facilement d'un texte à l'autre.
 - Un raccourci crée un **nouveau texte dans la même section** et y place l'auteur : on enchaîne sans quitter le clavier.
+- Un nouveau texte quitté sans rien y avoir mis (ni titre, ni contenu) n'est pas conservé.
+
+## Autour du texte
+
+- Barre d'outils de mise en forme au-dessus du texte ; surtitre (sections du plan) et titre modifiable dans la page.
+- À droite, le **plan** avec le nombre de mots de chaque texte, masquable, remplacé par les aides à l'écriture quand elles sont ouvertes.
+- En bas : mots du texte, position (« Texte n / m ») et objectif du jour s'il est défini.
+- Sans texte ouvert : compteurs du projet et liste des textes par section.
+- Un texte se supprime, après confirmation, depuis le plan de droite ou depuis cette liste (avec ses versions).
 
 ## Actions sur le texte sélectionné (D70)
 

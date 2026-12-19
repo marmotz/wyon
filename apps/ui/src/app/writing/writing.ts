@@ -2,7 +2,7 @@ import { Component, ElementRef, afterNextRender, computed, effect, inject, input
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { SHEET_TYPES, type SheetType, type TextSummary, type TypographyProfile } from '@wyon/core';
+import { SHEET_TYPES, type SheetType, type ProgressView, type TypographyProfile } from '@wyon/core';
 import { TiptapEditorDirective } from 'ngx-tiptap';
 import { BibleStore } from '../bible/bible-store';
 import { WYON_API } from '../core/api/wyon-api';
@@ -27,13 +27,19 @@ import { Field } from '../shared/ui/field';
 import { Checkbox } from '../shared/ui/checkbox';
 import { ContextMenu } from '../shared/ui/context-menu';
 import { Dialog } from '../shared/ui/dialog';
+import { DeleteButton } from '../shared/ui/delete-button';
 import { Card } from '../shared/ui/card';
 import { List } from '../shared/ui/list';
-import { PageHeader } from '../shared/ui/page-header';
+import { TitleField } from '../shared/ui/title-field';
 import { Empty } from '../shared/ui/empty';
+import { textGroups } from './writing-groups';
+import type { TextRemoval } from './writing-removal';
+import { Confirm } from '../shared/ui/confirm';
+import { WritingHome } from './writing-home';
+import { WritingOutline } from './writing-outline';
 
 const SAVE_DELAY_MS = 800;
-const CARD_GAP = 76;
+const CARD_GAP = 8;
 
 /**
  * Writing space (writing.md): one text at a time, tabs to move between open texts, the sheet panel beside it,
@@ -42,7 +48,7 @@ const CARD_GAP = 76;
  */
 @Component({
   selector: 'wyon-writing',
-  imports: [Empty, PageHeader, List, Card, Autocomplete, ContextMenu, Dialog, Button, Tabs, TiptapEditorDirective, TranslocoPipe, Select, TypeSelect, Field, Checkbox],
+  imports: [Confirm, DeleteButton, Empty, TitleField, WritingHome, WritingOutline, List, Card, Autocomplete, ContextMenu, Dialog, Button, Tabs, TiptapEditorDirective, TranslocoPipe, Select, TypeSelect, Field, Checkbox],
   host: { '(window:resize)': 'layoutMargin()' },
   template: `
     <section
@@ -55,75 +61,91 @@ const CARD_GAP = 76;
       [style.--editor-line]="prefs.prefs().lineHeight"
       data-testid="writing"
     >
-      <wyon-tabs
-        variant="document"
-        [label]="'writing.tabs' | transloco"
-        [items]="tabItems()"
-        [active]="writing.activeId()"
-        (picked)="writing.activate($event)"
-        (closed)="writing.close($event)"
-        data-testid="tabs"
-      >
-        <button type="button" wyon-button variant="ghost" (click)="writing.newText()" data-testid="new-text">+ {{ 'writing.new-text' | transloco }}</button>
-      </wyon-tabs>
-
-      @if (writing.activeId(); as activeId) {
-        <div class="writing-bar row wrap">
-          <input
-            #titleInput
-            type="text"
-            class="text-title grow"
-            [attr.aria-label]="'writing.title-label' | transloco"
-            [placeholder]="'writing.untitled' | transloco"
-            [value]="title()"
-            (change)="renameText($event)"
-            (keydown.enter)="controller.focus()"
-            data-testid="text-title"
-          />
-          <span class="muted" role="status" data-testid="word-count">{{ 'writing.words' | transloco: { count: controller.words() } }}</span>
-          <span class="muted small" role="status" data-testid="save-state">{{ 'writing.save.' + writing.saveState() | transloco }}</span>
-          <button type="button" wyon-button variant="ghost" [attr.aria-pressed]="prefs.prefs().assistOpen" (click)="prefs.set({ assistOpen: !prefs.prefs().assistOpen })" data-testid="assist-toggle">
-            {{ 'writing.assist.title' | transloco }}
-          </button>
-          <button type="button" wyon-button variant="ghost" [attr.aria-pressed]="appearanceOpen()" (click)="appearanceOpen.set(!appearanceOpen())" data-testid="appearance-toggle">
-            {{ 'writing.appearance.title' | transloco }}
-          </button>
-        </div>
-      }
-
-      @if (appearanceOpen()) {
-        <div wyon-card class="appearance row wrap" role="group" [attr.aria-label]="'writing.appearance.title' | transloco" data-testid="appearance">
-          <div wyon-field inline [label]="'writing.appearance.theme' | transloco">
-            <wyon-select [label]="'writing.appearance.theme' | transloco" [options]="themeOptions()" [value]="prefs.prefs().theme" (picked)="prefs.set({ theme: $any($event) })" testId="pref-theme" />
-          </div>
-          <div wyon-field inline [label]="'writing.appearance.font' | transloco">
-            <wyon-select [label]="'writing.appearance.font' | transloco" [options]="fontOptions" [value]="prefs.prefs().font" (picked)="prefs.set({ font: $any($event) })" testId="pref-font" />
-          </div>
-          <label>{{ 'writing.appearance.size' | transloco }}
-            <input type="range" [min]="size.min" [max]="size.max" [step]="size.step" [value]="prefs.prefs().size" (input)="prefs.set({ size: num($event) })" data-testid="pref-size" />
-          </label>
-          <label>{{ 'writing.appearance.line' | transloco }}
-            <input type="range" [min]="line.min" [max]="line.max" [step]="line.step" [value]="prefs.prefs().lineHeight" (input)="prefs.set({ lineHeight: num($event) })" data-testid="pref-line" />
-          </label>
-          <div wyon-field inline [label]="'writing.appearance.width' | transloco">
-            <wyon-select [label]="'writing.appearance.width' | transloco" [options]="widthOptions()" [value]="prefs.prefs().width" (picked)="prefs.set({ width: $any($event) })" testId="pref-width" />
-          </div>
-          <wyon-checkbox row [checked]="prefs.prefs().justify" (checkedChange)="prefs.set({ justify: $event })" testId="pref-justify">{{ 'writing.appearance.justify' | transloco }}</wyon-checkbox>
-        </div>
-      }
-
       <div class="writing-body" [hidden]="!writing.activeId()">
-        <div class="scroller" #scroller>
-          <div class="page-sheet" #pageSheet>
-            <tiptap-editor
-              [editor]="controller.editor"
-              class="editor"
-              [attr.aria-label]="'writing.editor-label' | transloco"
-              (contextmenu)="openMenu($event)"
-              (click)="onEditorClick($event)"
-              [attr.data-loaded]="loaded()"
-              data-testid="editor"
-            />
+        <div class="writing-main">
+          @if (writing.activeId()) {
+            <wyon-tabs
+              variant="document"
+              [label]="'writing.tabs' | transloco"
+              [items]="tabItems()"
+              [active]="writing.activeId()"
+              (picked)="writing.activate($event)"
+              (closed)="writing.close($event)"
+              data-testid="tabs"
+            >
+              <button type="button" wyon-button variant="primary" class="tab-new" (click)="writing.newText()" data-testid="new-text">+ {{ 'writing.new-text' | transloco }}</button>
+            </wyon-tabs>
+          }
+          <div class="writing-bar row wrap">
+            <div class="tools row wrap" role="toolbar" [attr.aria-label]="'writing.tool.label' | transloco">
+              <button type="button" wyon-button variant="ghost" size="sm" (mousedown)="$event.preventDefault()" (click)="controller.toggleBold()" [attr.aria-pressed]="controller.formats().bold" [attr.aria-label]="'cmd.writing.bold' | transloco" [title]="'cmd.writing.bold' | transloco" data-testid="tool-bold"><b>{{ 'writing.tool.bold-mark' | transloco }}</b></button>
+              <button type="button" wyon-button variant="ghost" size="sm" (mousedown)="$event.preventDefault()" (click)="controller.toggleItalic()" [attr.aria-pressed]="controller.formats().italic" [attr.aria-label]="'cmd.writing.italic' | transloco" [title]="'cmd.writing.italic' | transloco" data-testid="tool-italic"><i>I</i></button>
+              <span class="sep" aria-hidden="true"></span>
+              <button type="button" wyon-button variant="ghost" size="sm" (mousedown)="$event.preventDefault()" (click)="controller.setHeading(1)" [attr.aria-pressed]="controller.formats().heading" data-testid="tool-heading">{{ 'writing.tool.title' | transloco }}</button>
+              <button type="button" wyon-button variant="ghost" size="sm" (mousedown)="$event.preventDefault()" (click)="controller.sceneBreak()" data-testid="tool-scene">{{ 'writing.tool.scene' | transloco }}</button>
+              <button type="button" wyon-button variant="ghost" size="sm" (mousedown)="$event.preventDefault()" (click)="controller.addNote('footnote')" data-testid="tool-footnote">{{ 'writing.tool.note' | transloco }}</button>
+              <button type="button" wyon-button variant="ghost" size="sm" (mousedown)="$event.preventDefault()" (click)="controller.addNote('author')" data-testid="tool-author-note">{{ 'writing.tool.author-note' | transloco }}</button>
+              <button type="button" wyon-button variant="ghost" size="sm" (mousedown)="$event.preventDefault()" (click)="controller.addComment()" [disabled]="!controller.hasSelection()" data-testid="tool-comment">{{ 'writing.tool.comment' | transloco }}</button>
+              <button type="button" wyon-button variant="ghost" size="sm" (mousedown)="$event.preventDefault()" (click)="openLink()" data-testid="tool-link">{{ 'writing.tool.link' | transloco }}</button>
+              <span class="sep" aria-hidden="true"></span>
+              <button type="button" wyon-button variant="ghost" size="sm" (mousedown)="$event.preventDefault()" (click)="writing.reapplyProfile()" [title]="'cmd.writing.reapply-profile' | transloco" data-testid="tool-typography">{{ 'writing.tool.typography' | transloco }}</button>
+            </div>
+            <span class="grow"></span>
+            <span class="muted small" role="status" data-testid="save-state">{{ writing.saveState() === 'idle' ? '' : ('writing.save.' + writing.saveState() | transloco) }}</span>
+            <button type="button" wyon-button variant="ghost" size="sm" [attr.aria-pressed]="!prefs.prefs().assistOpen && prefs.prefs().outlineOpen" (click)="toggleOutline()" data-testid="outline-toggle">
+              {{ 'writing.outline.title' | transloco }}
+            </button>
+            <button type="button" wyon-button variant="ghost" size="sm" [attr.aria-pressed]="prefs.prefs().assistOpen" (click)="prefs.set({ assistOpen: !prefs.prefs().assistOpen })" data-testid="assist-toggle">
+              {{ 'writing.assist.title' | transloco }}
+            </button>
+            <button type="button" wyon-button variant="ghost" size="sm" [attr.aria-pressed]="appearanceOpen()" (click)="appearanceOpen.set(!appearanceOpen())" data-testid="appearance-toggle">
+              {{ 'writing.appearance.title' | transloco }}
+            </button>
+          </div>
+
+          @if (appearanceOpen()) {
+            <div wyon-card class="appearance row wrap" role="group" [attr.aria-label]="'writing.appearance.title' | transloco" data-testid="appearance">
+              <div wyon-field inline [label]="'writing.appearance.theme' | transloco">
+                <wyon-select [label]="'writing.appearance.theme' | transloco" [options]="themeOptions()" [value]="prefs.prefs().theme" (picked)="prefs.set({ theme: $any($event) })" testId="pref-theme" />
+              </div>
+              <div wyon-field inline [label]="'writing.appearance.font' | transloco">
+                <wyon-select [label]="'writing.appearance.font' | transloco" [options]="fontOptions" [value]="prefs.prefs().font" (picked)="prefs.set({ font: $any($event) })" testId="pref-font" />
+              </div>
+              <label>{{ 'writing.appearance.size' | transloco }}
+                <input type="range" [min]="size.min" [max]="size.max" [step]="size.step" [value]="prefs.prefs().size" (input)="prefs.set({ size: num($event) })" data-testid="pref-size" />
+              </label>
+              <label>{{ 'writing.appearance.line' | transloco }}
+                <input type="range" [min]="line.min" [max]="line.max" [step]="line.step" [value]="prefs.prefs().lineHeight" (input)="prefs.set({ lineHeight: num($event) })" data-testid="pref-line" />
+              </label>
+              <div wyon-field inline [label]="'writing.appearance.width' | transloco">
+                <wyon-select [label]="'writing.appearance.width' | transloco" [options]="widthOptions()" [value]="prefs.prefs().width" (picked)="prefs.set({ width: $any($event) })" testId="pref-width" />
+              </div>
+              <wyon-checkbox row [checked]="prefs.prefs().justify" (checkedChange)="prefs.set({ justify: $event })" testId="pref-justify">{{ 'writing.appearance.justify' | transloco }}</wyon-checkbox>
+            </div>
+          }
+
+          <div class="scroller" #scroller>
+            <div class="page-sheet" #pageSheet [class.has-notes]="controller.margin().length > 0">
+              <div class="manuscript">
+                <p class="page-kicker" data-testid="page-kicker">{{ kicker() }}</p>
+                <wyon-title-field
+                  [label]="'writing.title-label' | transloco"
+                  [placeholder]="'writing.untitled' | transloco"
+                  [value]="title()"
+                  (committed)="renameText($event)"
+                  (keydown.enter)="controller.focus()"
+                  testId="text-title"
+                />
+                <tiptap-editor
+                  [editor]="controller.editor"
+                  class="editor"
+                  [attr.aria-label]="'writing.editor-label' | transloco"
+                  (contextmenu)="openMenu($event)"
+                  (click)="onEditorClick($event)"
+                  [attr.data-loaded]="loaded()"
+                  data-testid="editor"
+                />
+              </div>
             <aside class="margin" [attr.aria-label]="'writing.margin' | transloco" data-testid="margin">
               @for (item of controller.margin(); track item.key) {
                 <div
@@ -134,35 +156,52 @@ const CARD_GAP = 76;
                   [class.done]="item.done"
                   data-testid="margin-item"
                 >
-                  <div class="row">
-                    <button type="button" wyon-button variant="link" (click)="controller.reveal(item)" [attr.aria-label]="'writing.note.go' | transloco" data-testid="margin-go">
+                  <div class="margin-head">
+                    <button type="button" wyon-button variant="ghost" size="sm" class="margin-go" (click)="controller.reveal(item)" [title]="'writing.note.go' | transloco" data-testid="margin-go">
                       <span class="note-icon" aria-hidden="true"></span> {{ 'writing.note.' + item.kind | transloco }} {{ item.n }}
                     </button>
-                    <span class="grow"></span>
-                    @if (item.kind !== 'footnote' && item.kind !== 'comment') {
-                      <wyon-checkbox row small [checked]="item.done" (checkedChange)="controller.toggleNoteDone(item.id)" testId="margin-done">{{ 'writing.note.done' | transloco }}</wyon-checkbox>
-                    }
-                    @if (item.kind === 'footnote' || item.kind === 'author') {
-                      <button type="button" wyon-button variant="ghost" class="small" (click)="convert(item)" data-testid="margin-convert">
-                        {{ (item.kind === 'footnote' ? 'writing.note.to-author' : 'writing.note.to-footnote') | transloco }}
-                      </button>
-                    }
-                    <button type="button" wyon-button variant="ghost" class="small" (click)="removeItem(item)" [attr.aria-label]="'writing.note.remove' | transloco" data-testid="margin-remove">&times;</button>
+                    <wyon-delete-button [label]="'writing.note.remove' | transloco" testId="margin-remove" (pressed)="removeItem(item)" />
                   </div>
-                  <input
-                    type="text"
+                  <textarea
+                    rows="1"
                     class="margin-text"
                     [attr.data-key]="item.key"
                     [attr.aria-label]="'writing.note.text-label' | transloco"
+                    [placeholder]="'writing.note.placeholder' | transloco"
                     [value]="item.text"
                     (input)="onMarginInput(item, $event)"
                     (change)="onMarginChange(item, $event)"
+                    (keydown.enter)="$event.preventDefault(); controller.focus()"
                     (keydown.escape)="controller.focus()"
                     data-testid="margin-text"
-                  />
+                  ></textarea>
+                  @if (item.kind !== 'comment') {
+                    <div class="margin-foot">
+                      @if (item.kind !== 'footnote') {
+                        <wyon-checkbox row small [checked]="item.done" (checkedChange)="controller.toggleNoteDone(item.id)" testId="margin-done">{{ 'writing.note.done' | transloco }}</wyon-checkbox>
+                      }
+                      @if (item.kind !== 'review') {
+                        <button type="button" wyon-button variant="ghost" size="sm" class="margin-convert" (click)="convert(item)" data-testid="margin-convert">
+                          {{ (item.kind === 'footnote' ? 'writing.note.to-author' : 'writing.note.to-footnote') | transloco }}
+                        </button>
+                      }
+                    </div>
+                  }
                 </div>
               }
             </aside>
+            </div>
+          </div>
+
+          <div class="writing-status">
+            <span role="status" data-testid="word-count">{{ 'writing.words' | transloco: { count: controller.words() } }}</span>
+            @if (position(); as at) {
+              <span data-testid="text-position">{{ 'writing.position' | transloco: at }}</span>
+            }
+            @if (progress()?.goals?.daily; as goal) {
+              <progress [max]="goal.target" [value]="goal.done" [attr.aria-label]="'progress.goal-daily' | transloco"></progress>
+              <span data-testid="daily-goal">{{ 'writing.daily-goal' | transloco: { done: goal.done, target: goal.target } }}</span>
+            }
           </div>
         </div>
 
@@ -207,24 +246,26 @@ const CARD_GAP = 76;
               </ul>
             }
           </aside>
+        } @else if (prefs.prefs().outlineOpen) {
+          <aside class="assist" [attr.aria-label]="'writing.outline.title' | transloco" data-testid="outline">
+            <wyon-writing-outline [groups]="groups()" [active]="writing.activeId()" [words]="controller.words()" (picked)="openText($event)" (removeAsked)="askRemoval($event)" />
+          </aside>
         }
       </div>
 
       @if (!writing.activeId()) {
-        <div class="page" data-testid="writing-empty">
-          <wyon-page-header [heading]="'nav.writing' | transloco" />
-          <p wyon-empty>{{ 'writing.empty' | transloco }}</p>
-          <button type="button" wyon-button variant="primary" (click)="writing.newText()" data-testid="empty-new">{{ 'writing.new-text' | transloco }}</button>
-          <h2>{{ 'writing.choose' | transloco }}</h2>
-          <ul wyon-list variant="lines" data-testid="text-choices">
-            @for (text of texts(); track text.id) {
-              <li>
-                <button type="button" wyon-button variant="link" (click)="writing.open(text.id, text.title)" data-testid="text-choice">{{ text.title || ('writing.untitled' | transloco) }}</button>
-              </li>
-            }
-          </ul>
+        <div class="writing-home" data-testid="writing-empty">
+          <wyon-writing-home class="page" [view]="progress()" [groups]="groups()" (picked)="openText($event)" (newText)="writing.newText()" (removeAsked)="askRemoval($event)" />
         </div>
       }
+
+      <wyon-confirm
+        #confirmRemoval
+        testId="text-delete-confirm"
+        [message]="'writing.text.delete-confirm' | transloco: { title: removal()?.title || ('writing.untitled' | transloco) }"
+        [confirmLabel]="'writing.text.delete' | transloco"
+        (confirmed)="removeText()"
+      />
 
       @if (menu(); as m) {
         <wyon-context-menu [x]="m.x" [y]="m.y" testId="context-menu" (closed)="menu.set(null)">
@@ -323,9 +364,27 @@ export class Writing implements OnDestroy {
   ] as const;
 
   protected readonly title = signal('');
+  protected readonly removal = signal<TextRemoval | null>(null);
+  private readonly confirmRemoval = viewChild.required<Confirm>('confirmRemoval');
   /** True once the body of the open text is in the editor: what was typed before would be replaced by it. */
   protected readonly loaded = signal(false);
-  protected readonly texts = signal<readonly TextSummary[]>([]);
+  protected readonly progress = signal<ProgressView | null>(null);
+  protected readonly groups = computed(() => {
+    const view = this.progress();
+    return view ? textGroups(view) : [];
+  });
+  /** Where the open text stands among all the texts. */
+  protected readonly position = computed(() => {
+    const ids = this.groups().flatMap((g) => g.texts.map((t) => t.id));
+    const index = ids.indexOf(this.writing.activeId() ?? '');
+    return index < 0 ? null : { index: index + 1, total: ids.length };
+  });
+  protected readonly kicker = computed(() => {
+    this.lang();
+    const group = this.groups().find((g) => g.texts.some((t) => t.id === this.writing.activeId()));
+    if (!group) return '';
+    return group.unplaced ? this.transloco.translate('writing.outline.unplaced') : group.path.join(' · ');
+  });
   protected readonly appearanceOpen = signal(false);
   protected readonly menu = signal<{ x: number; y: number } | null>(null);
   protected readonly tops = signal<ReadonlyMap<string, number>>(new Map());
@@ -432,9 +491,11 @@ export class Writing implements OnDestroy {
       });
     });
     effect(() => {
-      // A project change or a renamed text refreshes the list shown when nothing is open.
+      // A project change, a renamed text or a save changes the plan and the counts.
       this.project.revision();
-      untracked(() => void this.writing.listTexts().then((list) => this.texts.set(list)));
+      this.writing.saveState();
+      this.writing.activeId();
+      untracked(() => void this.refreshProgress());
     });
 
     afterNextRender(() => {
@@ -542,9 +603,40 @@ export class Writing implements OnDestroy {
     return `${font.stack}, system-ui, sans-serif`;
   }
 
-  protected async renameText(event: Event): Promise<void> {
+  private async refreshProgress(): Promise<void> {
+    if (!this.project.isOpen()) return;
+    const view = await this.notifier.attempt(() => this.api.getProgress());
+    if (view) this.progress.set(view);
+  }
+
+  protected openText(id: string): void {
+    void this.writing.open(id);
+  }
+
+  protected toggleOutline(): void {
+    const { assistOpen, outlineOpen } = this.prefs.prefs();
+    this.prefs.set({ assistOpen: false, outlineOpen: assistOpen || !outlineOpen });
+  }
+
+  protected askRemoval(removal: TextRemoval): void {
+    this.removal.set(removal);
+    this.confirmRemoval().open(removal.anchor);
+  }
+
+  protected async removeText(): Promise<void> {
+    const removal = this.removal();
+    this.confirmRemoval().close();
+    if (removal) await this.writing.remove(removal.id);
+  }
+
+  protected openLink(): void {
+    this.writing.dialogText.set(this.controller.selectedText());
+    this.writing.dialog.set('link');
+  }
+
+  protected async renameText(raw: string): Promise<void> {
     const id = this.current;
-    const value = (event.target as HTMLInputElement).value.trim();
+    const value = raw.trim();
     if (!id) return;
     const updated = await this.notifier.attempt(() => this.api.updateText(id, { title: value }));
     if (updated) {
@@ -580,6 +672,8 @@ export class Writing implements OnDestroy {
     if (item.kind !== 'comment') {
       this.controller.setNoteText(item.id, (event.target as HTMLInputElement).value);
     }
+    // the card grows with its text: the ones below move down
+    this.layoutSoon.call();
   }
 
   protected onMarginChange(item: MarginItem, event: Event): void {
@@ -600,7 +694,7 @@ export class Writing implements OnDestroy {
   /** Puts the cursor in the margin field of a new note. The field is drawn after the note exists: try again shortly. */
   private focusMarginField(key: string, attempt = 0): void {
     setTimeout(() => {
-      const field = this.pageSheet()?.nativeElement.querySelector<HTMLInputElement>(`input[data-key="${key}"]`);
+      const field = this.pageSheet()?.nativeElement.querySelector<HTMLTextAreaElement>(`textarea[data-key="${key}"]`);
       if (field) {
         field.focus();
         this.controller.focusKey.set(null);
@@ -622,7 +716,8 @@ export class Writing implements OnDestroy {
         const top = Math.max(this.controller.editor.view.coordsAtPos(item.pos).top - base, floor);
         if (!Number.isFinite(top)) throw new Error('no layout');
         placed.set(item.key, top);
-        floor = top + CARD_GAP;
+        const card = sheet.querySelector(`[data-key="${item.key}"]`)?.closest<HTMLElement>('.margin-item');
+        floor = top + (card?.offsetHeight ?? 0) + CARD_GAP;
       }
       this.tops.set(placed);
     } catch {
