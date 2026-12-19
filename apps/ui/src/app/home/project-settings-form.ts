@@ -7,34 +7,31 @@ import { LanguageService } from '../core/i18n/i18n';
 import { ProjectState } from '../core/project/project-state';
 import { Notifier } from '../core/util/notifier';
 import { Select, type SelectOption } from '../shared/ui/select';
+import { Field } from '../shared/ui/field';
 
 /** Settings of the open project (title, work language, footnotes, author), edited from the project home. */
 @Component({
   selector: 'wyon-project-settings-form',
-  imports: [TranslocoPipe, Select],
+  imports: [TranslocoPipe, Select, Field],
   template: `
     @if (project.project(); as p) {
       @if (settings(); as ps) {
         <div class="settings-rows" data-testid="project-settings">
           <div class="settings-row">
-            <label class="field wide">
-              <span>{{ 'settings.project-title' | transloco }}</span>
+            <label wyon-field class="wide" [label]="'settings.project-title' | transloco">
               <input type="text" [value]="ps.title" (change)="setTitle($event)" data-testid="project-title" />
             </label>
           </div>
           <div class="settings-row">
-            <label class="field two-thirds">
-              <span>{{ 'settings.author' | transloco }}</span>
+            <label wyon-field class="two-thirds" [label]="'settings.author' | transloco">
               <input type="text" [value]="ps.author ?? ''" (change)="setAuthor($event)" data-testid="author" />
             </label>
-            <div class="field third">
-              <span>{{ 'settings.work-language' | transloco }}</span>
+            <div wyon-field class="third" [label]="'settings.work-language' | transloco">
               <wyon-select [label]="'settings.work-language' | transloco" [options]="languageOptions()" [value]="ps.language" [block]="true" (picked)="setWorkLanguage($event)" testId="work-language" />
             </div>
           </div>
           <div class="settings-row">
-            <div class="field">
-              <span>{{ 'settings.footnotes' | transloco }}</span>
+            <div wyon-field [label]="'settings.footnotes' | transloco">
               <wyon-select [label]="'settings.footnotes' | transloco" [options]="placementOptions()" [value]="ps.footnotes" [block]="true" (picked)="setFootnotes($event)" testId="footnotes" />
             </div>
             <p class="muted small folder" data-testid="project-folder">{{ p.folder }}</p>
@@ -45,10 +42,10 @@ import { Select, type SelectOption } from '../shared/ui/select';
   `,
   styles: `
     .settings-row { display: flex; flex-wrap: wrap; gap: 1rem; }
-    .settings-row .field { flex: 0 1 16.25rem; }
-    .settings-row .field.wide { flex: 1 1 100%; }
-    .settings-row .field.two-thirds { flex: 2 1 0; }
-    .settings-row .field.third { flex: 1 1 0; }
+    .settings-row [wyon-field] { flex: 0 1 16.25rem; }
+    .settings-row [wyon-field].wide { flex: 1 1 100%; }
+    .settings-row [wyon-field].two-thirds { flex: 2 1 0; }
+    .settings-row [wyon-field].third { flex: 1 1 0; }
     .settings-row .folder { margin: 0 0 0.5rem auto; align-self: flex-end; text-align: right; overflow-wrap: anywhere; }
   `,
 })

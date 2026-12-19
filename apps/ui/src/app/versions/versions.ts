@@ -7,6 +7,7 @@ import { Notifier } from '../core/util/notifier';
 import { Select, type SelectOption } from '../shared/ui/select';
 import { buildDiffRows, formatSavedAt, type DiffRow } from './diff-rows';
 import { Button } from '../shared/ui/button';
+import { Checkbox } from '../shared/ui/checkbox';
 
 export type DiffMode = 'side' | 'inline';
 
@@ -27,7 +28,7 @@ function readMode(): DiffMode {
  */
 @Component({
   selector: 'wyon-versions',
-  imports: [Button, TranslocoPipe, RouterLink, Select],
+  imports: [Button, TranslocoPipe, RouterLink, Select, Checkbox],
   template: `
     <section class="page versions" data-testid="versions">
       <div class="row wrap">
@@ -91,7 +92,7 @@ function readMode(): DiffMode {
                         <div class="diff-row hunk" data-testid="hunk">
                           <p class="ins" data-testid="hunk-previous">{{ row.previous }}</p>
                           <span class="diff-actions">
-                            <input type="checkbox" [checked]="chosen().has(row.index)" (change)="toggle(row.index)" [attr.aria-label]="'versions.choose' | transloco" data-testid="hunk-choose" />
+                            <wyon-checkbox [checked]="chosen().has(row.index)" (checkedChange)="toggle(row.index)" [ariaLabel]="'versions.choose' | transloco" testId="hunk-choose" />
                             <button type="button" wyon-button [disabled]="busy()" (click)="take([row.index])" data-testid="hunk-take">{{ 'versions.take' | transloco }}</button>
                           </span>
                           <p class="del" data-testid="hunk-current">{{ row.current }}</p>
@@ -106,7 +107,7 @@ function readMode(): DiffMode {
                         <p class="context">{{ row.text }}</p>
                       } @else {
                         <p class="hunk" data-testid="hunk">
-                          <input type="checkbox" [checked]="chosen().has(row.index)" (change)="toggle(row.index)" [attr.aria-label]="'versions.choose' | transloco" data-testid="hunk-choose" />
+                          <wyon-checkbox [checked]="chosen().has(row.index)" (checkedChange)="toggle(row.index)" [ariaLabel]="'versions.choose' | transloco" testId="hunk-choose" />
                           @if (row.current) {
                             <del class="del" data-testid="hunk-current">{{ row.current }}</del>
                           }

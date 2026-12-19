@@ -7,6 +7,8 @@ import { ProjectState } from '../core/project/project-state';
 import { StatusStore } from '../core/project/status-store';
 import { Notifier } from '../core/util/notifier';
 import { WritingCalendar } from './writing-calendar';
+import { Field } from '../shared/ui/field';
+import { Checkbox } from '../shared/ui/checkbox';
 
 interface StatusRow {
   readonly id: string;
@@ -30,7 +32,7 @@ export function parseGoal(raw: string): number | null {
  */
 @Component({
   selector: 'wyon-progress',
-  imports: [TranslocoPipe, WritingCalendar],
+  imports: [TranslocoPipe, WritingCalendar, Field, Checkbox],
   template: `
     <section class="page" data-testid="progress">
       <h1>{{ 'nav.progress' | transloco }}</h1>
@@ -78,25 +80,21 @@ export function parseGoal(raw: string): number | null {
         <h2>{{ 'progress.goals' | transloco }}</h2>
         <p class="muted small">{{ 'progress.goals-hint' | transloco }}</p>
         <form class="grid2" novalidate (submit)="$event.preventDefault()" (focusout)="saveGoals()" data-testid="goals-form">
-          <label class="field">
-            <span>{{ 'progress.goal-daily' | transloco }}</span>
+          <label wyon-field [label]="'progress.goal-daily' | transloco">
             <input type="number" min="1" [value]="draft().daily" (input)="edit('daily', $event)" data-testid="goal-daily" />
           </label>
-          <label class="field">
-            <span>{{ 'progress.goal-session' | transloco }}</span>
+          <label wyon-field [label]="'progress.goal-session' | transloco">
             <input type="number" min="1" [value]="draft().session" (input)="edit('session', $event)" data-testid="goal-session" />
           </label>
-          <label class="field">
-            <span>{{ 'progress.goal-project' | transloco }}</span>
+          <label wyon-field [label]="'progress.goal-project' | transloco">
             <input type="number" min="1" [value]="draft().project" (input)="edit('project', $event)" data-testid="goal-project" />
           </label>
-          <label class="field">
-            <span>{{ 'progress.goal-project-date' | transloco }}</span>
+          <label wyon-field [label]="'progress.goal-project-date' | transloco">
             <input type="date" [value]="draft().date" (input)="edit('date', $event)" data-testid="goal-date" />
           </label>
-          <div class="field">
-            <label class="row"><input type="checkbox" [checked]="draft().counter" (change)="toggle('counter', $event)" data-testid="show-counter" /> {{ 'progress.show-counter' | transloco }}</label>
-            <label class="row"><input type="checkbox" [checked]="draft().streak" (change)="toggle('streak', $event)" data-testid="show-streak" /> {{ 'progress.show-streak' | transloco }}</label>
+          <div wyon-field>
+            <wyon-checkbox row [checked]="draft().counter" (checkedChange)="toggle('counter', $event)" testId="show-counter">{{ 'progress.show-counter' | transloco }}</wyon-checkbox>
+            <wyon-checkbox row [checked]="draft().streak" (checkedChange)="toggle('streak', $event)" testId="show-streak">{{ 'progress.show-streak' | transloco }}</wyon-checkbox>
           </div>
         </form>
         @if (invalid()) {
@@ -248,8 +246,7 @@ export class Progress {
     this.draft.update((d) => ({ ...d, [key]: value }));
   }
 
-  protected toggle(key: 'counter' | 'streak', event: Event): void {
-    const checked = (event.target as HTMLInputElement).checked;
+  protected toggle(key: 'counter' | 'streak', checked: boolean): void {
     this.draft.update((d) => ({ ...d, [key]: checked }));
     void this.saveGoals();
   }

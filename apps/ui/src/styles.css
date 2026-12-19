@@ -106,10 +106,6 @@ pre { white-space: pre-wrap; }
 .list > li.selected { background: var(--accent-soft); border-radius: var(--radius); }
 .stats { display: flex; gap: 1.5rem; margin: 1rem 0; }
 .stats strong { font-size: 1.8rem; letter-spacing: -0.02em; }
-.field { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.5rem; }
-.field-editor { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.75rem; }
-.field-editor.invalid input, .field-editor.invalid textarea { border-color: var(--danger); }
-.field-editor.invalid > label { color: var(--danger); }
 .identity { border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 0.4rem; }
 .table { border-collapse: collapse; width: 100%; }
 .table th { text-align: left; font-weight: 400; padding: 0.25rem 0.5rem; }
@@ -348,7 +344,6 @@ wyon-color-select, wyon-status-select, wyon-type-select { display: block; }
 .nav-actions [wyon-button] { padding: 0.4rem 0.7rem; font-size: 0.85rem; background: transparent; border-color: var(--border); white-space: nowrap; }
 .nav-actions [wyon-button]:hover:not(:disabled) { background: var(--surface); }
 .nav-footer { padding-top: 0.75rem; border-top: 1px solid var(--border); }
-.field > span { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
 
 /* ---------- Navigation ---------- */
 .nav-head { padding: 0.1rem 0.4rem 0.4rem; }
@@ -427,12 +422,12 @@ wyon-color-select, wyon-status-select, wyon-type-select { display: block; }
 .sheet-detail .kind { color: var(--accent); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
 .title-input { width: 100%; box-sizing: border-box; border: 0; border-bottom: 1px solid transparent; border-radius: 0; background: transparent; padding: 0.2rem 0; margin-bottom: 1.25rem; font-size: 2.4rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
 .title-input:focus { border-bottom-color: transparent; }
-.sheet-detail .field, .sheet-detail .field-editor { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.7rem 0.9rem; }
-.sheet-detail .field > span, .sheet-detail .field-editor > label { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-.sheet-detail .field input, .sheet-detail .field-editor input, .sheet-detail .field-editor textarea { border-color: transparent; background-color: transparent; padding-left: 0; }
-.sheet-detail .field input:focus, .sheet-detail .field-editor input:focus, .sheet-detail .field-editor textarea:focus { border-color: var(--accent); padding-left: 0.5rem; }
+.sheet-detail [wyon-field]:where(:not([data-spaced])), .sheet-detail [wyon-field]:where([data-spaced]) { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.7rem 0.9rem; }
+.sheet-detail [wyon-field]:where(:not([data-spaced])) > span, .sheet-detail [wyon-field]:where([data-spaced]) > label { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.sheet-detail [wyon-field]:where(:not([data-spaced])) input, .sheet-detail [wyon-field]:where([data-spaced]) input, .sheet-detail [wyon-field]:where([data-spaced]) textarea { border-color: transparent; background-color: transparent; padding-left: 0; }
+.sheet-detail [wyon-field]:where(:not([data-spaced])) input:focus, .sheet-detail [wyon-field]:where([data-spaced]) input:focus, .sheet-detail [wyon-field]:where([data-spaced]) textarea:focus { border-color: var(--accent); padding-left: 0.5rem; }
 .sheet-detail .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.8rem; margin: 1rem 0; }
-.sheet-detail .fields .field-editor { margin-bottom: 0; }
+.sheet-detail .fields [wyon-field]:where([data-spaced]) { margin-bottom: 0; }
 .sheet-detail .meta { margin-bottom: 0.5rem; }
 @media (max-width: 60rem) { .bible-layout { grid-template-columns: 17rem minmax(0, 1fr); } .sheet-detail { padding: 1.25rem; } }
 
@@ -450,15 +445,15 @@ wyon-color-select, wyon-status-select, wyon-type-select { display: block; }
 
 /* ---------- Fields of a sheet ---------- */
 wyon-field-editor { display: flex; }
-wyon-field-editor > .field-editor { flex: 1 1 auto; min-width: 0; }
+wyon-field-editor > [wyon-field] { flex: 1 1 auto; min-width: 0; }
 /* the card shows the focus; the control inside stays borderless (no second border, no second ring) */
-.sheet-detail .field:focus-within, .sheet-detail .field-editor:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-.sheet-detail .field input:focus, .sheet-detail .field-editor > input:focus, .sheet-detail .field-editor textarea:focus,
-.sheet-detail .field input:focus-visible, .sheet-detail .field-editor > input:focus-visible, .sheet-detail .field-editor textarea:focus-visible {
+.sheet-detail [wyon-field]:where(:not([data-spaced])):focus-within, .sheet-detail [wyon-field]:where([data-spaced]):focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.sheet-detail [wyon-field]:where(:not([data-spaced])) input:focus, .sheet-detail [wyon-field]:where([data-spaced]) > input:focus, .sheet-detail [wyon-field]:where([data-spaced]) textarea:focus,
+.sheet-detail [wyon-field]:where(:not([data-spaced])) input:focus-visible, .sheet-detail [wyon-field]:where([data-spaced]) > input:focus-visible, .sheet-detail [wyon-field]:where([data-spaced]) textarea:focus-visible {
   outline: none; border-color: transparent; padding-left: 0;
 }
 /* inside a field card the card shows the focus, the drop-down trigger stays bare (same as the inputs) */
-.sheet-detail :is(.field, .field-editor) wyon-select .trigger:not(.chip) { border-color: transparent; background-color: transparent; padding-left: 0; box-shadow: none; }
+.sheet-detail [wyon-field] wyon-select .trigger:not(.chip) { border-color: transparent; background-color: transparent; padding-left: 0; box-shadow: none; }
 .sheet-detail .title-input:focus-visible { outline: none; }
 
 /* identities */
@@ -486,9 +481,9 @@ wyon-field-editor > .field-editor { flex: 1 1 auto; min-width: 0; }
 /* date field with a calendar button; free typing stays possible */
 .date-field { position: relative; display: flex; align-items: center; }
 .date-field > input[type='text'] { flex: 1 1 auto; min-width: 0; }
-.date-pick { flex: none; display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: var(--radius); color: var(--muted); }
-.date-pick:hover { background: var(--surface-2); color: var(--accent); }
-.date-pick svg { width: 1.05rem; height: 1.05rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.date-field > button[wyon-button].date-pick { flex: none; width: 1.8rem; height: 1.8rem; }
+.date-field > button[wyon-button].date-pick:hover { color: var(--accent); }
+.date-field button.date-pick svg { width: 1.05rem; height: 1.05rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .date-native { position: absolute; right: 0; bottom: 0; width: 1.8rem; height: 0; opacity: 0; pointer-events: none; border: 0; padding: 0; }
 
 /* tags as chips */
@@ -498,8 +493,7 @@ wyon-field-editor > .field-editor { flex: 1 1 auto; min-width: 0; }
 .tag-chip button { width: 1.2rem; height: 1.2rem; display: grid; place-items: center; border-radius: 50%; line-height: 1; color: inherit; opacity: 0.7; }
 .tag-chip button:hover { opacity: 1; background: color-mix(in srgb, var(--accent) 18%, transparent); }
 .sheet-detail .tags-input .tag-field { flex: 1 1 6rem; min-width: 5rem; border: 0; background: transparent; padding: 0.2rem 0; }
-.date-pick, .tag-chip button { background: none; border: 0; padding: 0; cursor: pointer; }
-.date-pick { padding: 0; }
+.tag-chip button { background: none; border: 0; padding: 0; cursor: pointer; }
 
 /* Narrow windows: the list gives way before the sheet does. */
 .bible-layout { grid-template-columns: clamp(13rem, 24%, 19rem) minmax(0, 1fr); }
@@ -523,16 +517,16 @@ wyon-bible-layout { display: block; height: 100%; }
 input:focus-visible, textarea:focus-visible { outline: none; }
 input:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 /* inside a field card the card shows the focus, the control stays bare */
-.sheet-detail :is(.field, .field-editor) :is(input, textarea):not([type='checkbox']),
-.sheet-detail :is(.field, .field-editor) :is(input, textarea):not([type='checkbox']):focus,
-.sheet-detail :is(.field, .field-editor) :is(input, textarea):not([type='checkbox']):focus-visible { border-color: transparent; box-shadow: none; outline: none; }
-.sheet-detail :is(.field, .field-editor):focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.sheet-detail [wyon-field] :is(input, textarea):not([type='checkbox']),
+.sheet-detail [wyon-field] :is(input, textarea):not([type='checkbox']):focus,
+.sheet-detail [wyon-field] :is(input, textarea):not([type='checkbox']):focus-visible { border-color: transparent; box-shadow: none; outline: none; }
+.sheet-detail [wyon-field]:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 /* identities keep their own bordered inputs, with a single ring */
 .sheet-detail .identity input { border-color: var(--border); }
 .sheet-detail .identity input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .sheet-detail .title-input:focus, .sheet-detail .title-input:focus-visible { box-shadow: none; outline: none; }
 .tags-input:focus-within { outline: none; }
-.sheet-detail .field-editor textarea, .sheet-detail .field textarea { padding-left: 0; }
+.sheet-detail [wyon-field]:where([data-spaced]) textarea, .sheet-detail [wyon-field]:where(:not([data-spaced])) textarea { padding-left: 0; }
 
 .detail-head .title-input { margin-bottom: 0.3rem; }
 .detail-head .detail-bar { margin: 0 0 0.2rem; }

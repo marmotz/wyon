@@ -6,11 +6,12 @@ import { LanguageService } from '../core/i18n/i18n';
 import { ProjectState } from '../core/project/project-state';
 import { Select, type SelectOption } from '../shared/ui/select';
 import { Button } from '../shared/ui/button';
+import { Field } from '../shared/ui/field';
 
 /** Start screen (D61): open, create, recent projects. Nothing here is mandatory. */
 @Component({
   selector: 'wyon-welcome',
-  imports: [Button, TranslocoPipe, DatePipe, Select],
+  imports: [Button, TranslocoPipe, DatePipe, Select, Field],
   template: `
     <section class="page" data-testid="welcome">
       <h1>{{ 'welcome.title' | transloco }}</h1>
@@ -47,12 +48,10 @@ import { Button } from '../shared/ui/button';
 
         <form class="box" (submit)="create($event)">
           <h2>{{ 'welcome.create' | transloco }}</h2>
-          <label class="field">
-            <span>{{ 'welcome.project-title' | transloco }}</span>
+          <label wyon-field [label]="'welcome.project-title' | transloco">
             <input type="text" [value]="title()" (input)="title.set(value($event))" data-testid="new-title" />
           </label>
-          <div class="field">
-            <span>{{ 'welcome.work-language' | transloco }}</span>
+          <div wyon-field [label]="'welcome.work-language' | transloco">
             <wyon-select [label]="'welcome.work-language' | transloco" [options]="languageOptions()" [value]="language()" [block]="true" (valueChange)="language.set($event)" testId="new-language" />
           </div>
           <button type="submit" wyon-button variant="primary" [disabled]="project.busy() || title().trim() === ''" data-testid="create-project">

@@ -7,6 +7,7 @@ import { DeleteButton } from '../shared/ui/delete-button';
 import { Select, type SelectOption } from '../shared/ui/select';
 import { datePlaceholder, formatDate, parseDate } from './date-format';
 import { Button } from '../shared/ui/button';
+import { Field } from '../shared/ui/field';
 
 interface Nickname {
   name: string;
@@ -33,10 +34,9 @@ const clean = <T extends object>(obj: T): T => Object.fromEntries(Object.entries
  */
 @Component({
   selector: 'wyon-field-editor',
-  imports: [Button, TranslocoPipe, Select, DeleteButton],
+  imports: [Button, TranslocoPipe, Select, DeleteButton, Field],
   template: `
-    <div class="field-editor" [class.invalid]="problem()" [attr.data-testid]="'field-' + def().name">
-      <label [for]="'f-' + def().name">{{ 'sheet.field.' + def().name | transloco }}</label>
+    <div wyon-field spaced [label]="'sheet.field.' + def().name | transloco" [for]="'f-' + def().name" [error]="problem()" [attr.data-testid]="'field-' + def().name">
       @switch (def().kind) {
         @case ('text') {
           <textarea [id]="'f-' + def().name" rows="2" [value]="asText()" (input)="emitText($event)"></textarea>
@@ -44,7 +44,7 @@ const clean = <T extends object>(obj: T): T => Object.fromEntries(Object.entries
         @case ('date') {
           <div class="date-field">
             <input [id]="'f-' + def().name" type="text" [placeholder]="placeholder()" [value]="shownDate()" (input)="emitDate($event)" />
-            <button type="button" class="date-pick" [attr.aria-label]="'sheet.pick-date' | transloco" (click)="openPicker(picker)" data-testid="date-pick">
+            <button type="button" wyon-button icon class="date-pick" [attr.aria-label]="'sheet.pick-date' | transloco" (click)="openPicker(picker)" data-testid="date-pick">
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></svg>
             </button>
             <input #picker class="date-native" type="date" tabindex="-1" aria-hidden="true" [value]="fullDate()" (change)="pickDate($event)" data-testid="date-native" />
@@ -100,9 +100,6 @@ const clean = <T extends object>(obj: T): T => Object.fromEntries(Object.entries
             <wyon-select [label]="'sheet.add-value' | transloco" [inputId]="'f-' + def().name" [invalid]="!!problem()" [options]="multiOptions()" value="" [placeholder]="'sheet.add-value' | transloco" (picked)="addId($event)" testId="multi-add" />
           </div>
         }
-      }
-      @if (problem(); as p) {
-        <p class="error small" role="alert" data-testid="field-problem">{{ p }}</p>
       }
     </div>
   `,

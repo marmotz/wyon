@@ -7,6 +7,8 @@ import { Select, type SelectOption } from '../shared/ui/select';
 import { checkState, type CheckState } from './export-selection';
 import { EXPORT_FORMATS, ExportStore, PAGE_MARGINS, PAGE_SIZES } from './export-store';
 import { Button } from '../shared/ui/button';
+import { Field } from '../shared/ui/field';
+import { Checkbox } from '../shared/ui/checkbox';
 
 interface Row {
   readonly node: PlanViewNode;
@@ -21,7 +23,7 @@ interface Row {
  */
 @Component({
   selector: 'wyon-export',
-  imports: [Button, TranslocoPipe, RouterLink, Select],
+  imports: [Button, TranslocoPipe, RouterLink, Select, Field, Checkbox],
   template: `
     <section class="page export" data-testid="export">
       <h1>{{ 'nav.export' | transloco }}</h1>
@@ -45,10 +47,7 @@ interface Row {
       <ul class="plain" data-testid="selection-tree">
         @for (row of rows(); track row.node.id) {
           <li class="tree-row" [style.padding-inline-start.rem]="0.5 + row.depth * 1.25" data-testid="selection-row" [attr.data-id]="row.node.id">
-            <label class="row">
-              <input type="checkbox" [checked]="row.state === 'all'" [indeterminate]="row.state === 'some'" (change)="store.toggleNode(row.node, row.state !== 'all')" data-testid="selection-check" />
-              <span [class.section]="row.node.kind === 'section'">{{ row.node.title || row.node.id }}</span>
-            </label>
+            <wyon-checkbox row [checked]="row.state === 'all'" [indeterminate]="row.state === 'some'" (checkedChange)="store.toggleNode(row.node, row.state !== 'all')" testId="selection-check"><span [class.section]="row.node.kind === 'section'">{{ row.node.title || row.node.id }}</span></wyon-checkbox>
           </li>
         } @empty {
           <li class="muted" data-testid="selection-empty">{{ 'export.no-texts' | transloco }}</li>
@@ -56,7 +55,7 @@ interface Row {
       </ul>
 
       <h2>{{ 'export.notes' | transloco }}</h2>
-      <div class="field">
+      <div wyon-field>
         <wyon-select [label]="'export.notes' | transloco" [options]="noteOptions()" [emptyLabel]="notesDefaultLabel()" [value]="store.notes()" [block]="true" (picked)="setNotes($event)" testId="notes" />
       </div>
 
@@ -66,10 +65,7 @@ interface Row {
         <ul class="plain row wrap" data-testid="recipients">
           @for (name of store.knownPeople(); track name) {
             <li>
-              <label class="row chip">
-                <input type="checkbox" [checked]="store.targets().includes(name)" (change)="store.toggleTarget(name)" data-testid="recipient" [attr.data-name]="name" />
-                {{ name }}
-              </label>
+              <wyon-checkbox row chip [checked]="store.targets().includes(name)" (checkedChange)="store.toggleTarget(name)" testId="recipient" [name]="name">{{ name }}</wyon-checkbox>
             </li>
           }
         </ul>
@@ -87,12 +83,10 @@ interface Row {
       @if (store.format() === 'pdf') {
         <h2>{{ 'export.pdf' | transloco }}</h2>
         <div class="grid2">
-          <div class="field">
-            <span>{{ 'export.page-size' | transloco }}</span>
+          <div wyon-field [label]="'export.page-size' | transloco">
             <wyon-select [label]="'export.page-size' | transloco" [options]="sizeOptions" [emptyLabel]="'export.page-default' | transloco" [value]="store.pageSize()" [block]="true" (picked)="store.pageSize.set($event)" testId="page-size" />
           </div>
-          <div class="field">
-            <span>{{ 'export.page-margin' | transloco }}</span>
+          <div wyon-field [label]="'export.page-margin' | transloco">
             <wyon-select [label]="'export.page-margin' | transloco" [options]="marginOptions" [emptyLabel]="'export.page-default' | transloco" [value]="store.pageMargin()" [block]="true" (picked)="store.pageMargin.set($event)" testId="page-margin" />
           </div>
         </div>

@@ -6,8 +6,15 @@
 - Never use a native `<select>` or write an ad hoc dropdown. Use the catalogue below.
 - Never write a text button or an ad hoc icon button to remove a row. Use `wyon-delete-button`.
 - A genuinely new case becomes a variant or a new component of the catalogue, never page-level markup or CSS.
-- Never wrap a `wyon-select` (or any select of the catalogue) in a `<label>`: a click on an option bubbles to the label, which forwards it to the trigger and re-opens the list. Use a `<div class="field">` with a `<span>` and pass `[label]` for accessibility.
+- Never wrap a `wyon-select` (or any select of the catalogue) in a `<label>`: a click on an option bubbles to the label, which forwards it to the trigger and re-opens the list. Use a `<div wyon-field [label]="...">` and pass `[label]` to the select for accessibility.
 - Keep this catalogue up to date when a component is added or removed. There is no automated check.
+
+### Field catalogue
+
+| Component | Use |
+|-----------|-----|
+| `wyon-field` | Attribute on a native `<label>` (around an input or textarea) or a `<div>` (around a select): `label`, `for` (caption as a `<label>` of that id), `hint`, `error`; flags `spaced` (sheet fields), `inline` (tool bars). |
+| `wyon-checkbox` | Every checkbox: projected text, `checked`, `indeterminate`, `disabled`, `ariaLabel`, `testId`, `checkedChange`; flags `row`, `small`, `chip`, `stacked`. Never a bare `<input type="checkbox">`. |
 
 ### Button catalogue
 

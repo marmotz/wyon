@@ -10,39 +10,34 @@ import { Select, type SelectOption } from '../shared/ui/select';
 import { AppSettingsService } from '../core/settings/app-settings.service';
 import { PALETTES, UiPrefs, type Palette, type Theme } from '../core/settings/ui-prefs';
 import { Button } from '../shared/ui/button';
+import { Field } from '../shared/ui/field';
 
 /** Application-wide settings (all projects); the project settings live on the project home. Sensible defaults everywhere (D9). */
 @Component({
   selector: 'wyon-settings',
-  imports: [Button, TranslocoPipe, ColorSelect, Select],
+  imports: [Button, TranslocoPipe, ColorSelect, Select, Field],
   template: `
     <section class="page" data-testid="settings">
       <h1>{{ 'nav.settings' | transloco }}</h1>
 
       <div class="grid2">
-        <div class="field">
-          <span>{{ 'settings.language' | transloco }}</span>
+        <div wyon-field [label]="'settings.language' | transloco">
           <wyon-select [label]="'settings.language' | transloco" [options]="languageOptions()" [value]="languages.active()" [block]="true" (picked)="switchLanguage($event)" testId="interface-language" />
         </div>
-        <div class="field">
-          <span>{{ 'settings.startup' | transloco }}</span>
+        <div wyon-field [label]="'settings.startup' | transloco">
           <wyon-select [label]="'settings.startup' | transloco" [options]="startupOptions()" [value]="app.settings().startup" [block]="true" (picked)="setStartup($event)" testId="startup" />
         </div>
-        <label class="field">
-          <span>{{ 'settings.versions-kept' | transloco }}</span>
+        <label wyon-field [label]="'settings.versions-kept' | transloco" [hint]="'settings.versions-kept-hint' | transloco">
           <input type="number" min="0" [value]="app.settings().versionsKept" (change)="setVersions($event)" data-testid="versions-kept" />
-          <small class="muted">{{ 'settings.versions-kept-hint' | transloco }}</small>
         </label>
       </div>
 
       <h2>{{ 'settings.display' | transloco }}</h2>
       <div class="grid2">
-        <div class="field">
-          <span>{{ 'settings.theme' | transloco }}</span>
+        <div wyon-field [label]="'settings.theme' | transloco">
           <wyon-select [label]="'settings.theme' | transloco" [options]="themeOptions()" [value]="prefs.prefs().theme" [block]="true" (picked)="setTheme($event)" testId="theme" />
         </div>
-        <div class="field">
-          <span>{{ 'settings.palette' | transloco }}</span>
+        <div wyon-field [label]="'settings.palette' | transloco">
           <wyon-color-select [options]="paletteOptions()" [label]="'settings.palette' | transloco" [theme]="prefs.prefs().theme" [value]="prefs.prefs().palette" (valueChange)="setPalette($any($event))" testId="palette" />
         </div>
       </div>

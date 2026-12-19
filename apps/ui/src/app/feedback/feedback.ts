@@ -8,6 +8,8 @@ import { Select, type SelectOption } from '../shared/ui/select';
 import { formatSavedAt } from '../versions/diff-rows';
 import { FeedbackStore } from './feedback-store';
 import { Button } from '../shared/ui/button';
+import { Field } from '../shared/ui/field';
+import { Checkbox } from '../shared/ui/checkbox';
 
 const KINDS: readonly ('change' | 'comment')[] = ['change', 'comment'];
 const STATUSES: readonly FeedbackStatus[] = ['open', 'accepted', 'refused', 'resolved'];
@@ -22,7 +24,7 @@ export const isChange = (kind: FeedbackKind): boolean => kind !== 'comment';
  */
 @Component({
   selector: 'wyon-feedback',
-  imports: [Button, TranslocoPipe, RouterLink, Select],
+  imports: [Button, TranslocoPipe, RouterLink, Select, Field, Checkbox],
   template: `
     <section class="page feedback" data-testid="feedback">
       <div class="row wrap">
@@ -97,10 +99,7 @@ export const isChange = (kind: FeedbackKind): boolean => kind !== 'comment';
             <span class="small">{{ 'feedback.filter-text' | transloco }}</span>
             <wyon-select [label]="'feedback.filter-text' | transloco" [options]="textOptions()" [value]="store.filter().textId ?? ''" [emptyLabel]="'feedback.all' | transloco" (picked)="store.setFilter({ textId: $event })" testId="filter-text" />
           </div>
-          <label class="row">
-            <input type="checkbox" [checked]="store.filter().unattached === true" (change)="store.setFilter({ unattached: checked($event) })" data-testid="filter-unattached" />
-            <span class="small">{{ 'feedback.filter-unattached' | transloco }}</span>
-          </label>
+          <wyon-checkbox row [checked]="store.filter().unattached === true" (checkedChange)="store.setFilter({ unattached: $event })" testId="filter-unattached"><span class="small">{{ 'feedback.filter-unattached' | transloco }}</span></wyon-checkbox>
         </div>
 
         <div class="split">
@@ -178,8 +177,7 @@ export const isChange = (kind: FeedbackKind): boolean => kind !== 'comment';
                 }
 
                 @if (editing()) {
-                  <label class="field">
-                    <span>{{ 'feedback.modify-label' | transloco }}</span>
+                  <label wyon-field [label]="'feedback.modify-label' | transloco">
                     <textarea rows="3" [value]="editText()" (input)="editText.set(value($event))" data-testid="modify-text"></textarea>
                   </label>
                   <div class="row">
@@ -203,8 +201,7 @@ export const isChange = (kind: FeedbackKind): boolean => kind !== 'comment';
                   }
                 </div>
 
-                <label class="field">
-                  <span>{{ 'feedback.reply' | transloco }}</span>
+                <label wyon-field [label]="'feedback.reply' | transloco">
                   <textarea rows="2" [value]="replyText()" (input)="replyText.set(value($event))" data-testid="reply-text"></textarea>
                 </label>
                 <button type="button" wyon-button [disabled]="replyText().trim() === ''" (click)="sendReply(item)" data-testid="reply-send">{{ 'feedback.reply-send' | transloco }}</button>
@@ -285,10 +282,6 @@ export class Feedback {
 
   protected value(event: Event): string {
     return (event.target as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement).value;
-  }
-
-  protected checked(event: Event): boolean {
-    return (event.target as HTMLInputElement).checked;
   }
 
   protected date(iso: string): string {

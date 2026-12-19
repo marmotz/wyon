@@ -18,13 +18,13 @@
 
 ### Composants d'interface non uniformes, menus déroulants en particulier  ·  [overview](bugs/uniform-ui-components/overview.md)
 
-_tâches créées — voir [technical.md](bugs/uniform-ui-components/technical.md)_ — 9/18 tasks done
+_tâches créées — voir [technical.md](bugs/uniform-ui-components/technical.md)_ — 10/18 tasks done
 
 | Done | Issue | Title | Blocked by |
 |------|-------|-------|------------|
 | [x] | [#68](https://github.com/marmotz/wyon/issues/68) | feat(ui): add wyon-button | — |
 | [x] | [#69](https://github.com/marmotz/wyon/issues/69) | refactor(ui): replace ad hoc buttons with wyon-button | #68 |
-| [ ] | [#70](https://github.com/marmotz/wyon/issues/70) | feat(ui): add wyon-field and wyon-checkbox | #68 |
+| [x] | [#70](https://github.com/marmotz/wyon/issues/70) | feat(ui): add wyon-field and wyon-checkbox | #68 |
 | [ ] | [#71](https://github.com/marmotz/wyon/issues/71) | feat(ui): add wyon-dialog and wyon-confirm | #68 |
 | [ ] | [#72](https://github.com/marmotz/wyon/issues/72) | feat(ui): add wyon-autocomplete | #71 |
 | [ ] | [#73](https://github.com/marmotz/wyon/issues/73) | feat(ui): add wyon-chip and wyon-status-chip | #68 |

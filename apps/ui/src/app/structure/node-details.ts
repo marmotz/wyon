@@ -5,54 +5,46 @@ import { StatusSelect } from '../shared/ui/status-select';
 import { StructureStore } from './structure-store';
 import { arcColor, arcLetter } from './arc-colors';
 import { Button } from '../shared/ui/button';
+import { Field } from '../shared/ui/field';
 
 /** Details of the selected section or text: name, label, summary, notes (structure.md), status, date and arcs. */
 @Component({
   selector: 'wyon-node-details',
-  imports: [Button, TranslocoPipe, StatusSelect],
+  imports: [Button, TranslocoPipe, StatusSelect, Field],
   template: `
     <section class="box node-details" [attr.aria-label]="'structure.details' | transloco" data-testid="node-details">
       @if (section(); as s) {
         <h2>{{ 'structure.section' | transloco }}</h2>
-        <div class="field">
-          <label for="nd-title">{{ 'structure.name' | transloco }}</label>
+        <div wyon-field [label]="'structure.name' | transloco" for="nd-title">
           <input id="nd-title" type="text" [value]="s.title" (change)="store.patchSection(s.id, { title: val($event) })" data-testid="detail-title" />
         </div>
-        <div class="field">
-          <label for="nd-label">{{ 'structure.label' | transloco }}</label>
+        <div wyon-field [label]="'structure.label' | transloco" for="nd-label">
           <input id="nd-label" type="text" [value]="s.label ?? ''" (change)="store.patchSection(s.id, { label: nul($event) })" data-testid="detail-label" />
         </div>
-        <div class="field">
-          <label for="nd-summary">{{ 'structure.summary' | transloco }}</label>
+        <div wyon-field [label]="'structure.summary' | transloco" for="nd-summary">
           <textarea id="nd-summary" rows="3" [value]="s.summary ?? ''" (change)="store.patchSection(s.id, { summary: nul($event) })" data-testid="detail-summary"></textarea>
         </div>
-        <div class="field">
-          <label for="nd-notes">{{ 'structure.notes' | transloco }}</label>
+        <div wyon-field [label]="'structure.notes' | transloco" for="nd-notes">
           <textarea id="nd-notes" rows="3" [value]="s.notes ?? ''" (change)="store.patchSection(s.id, { notes: nul($event) })" data-testid="detail-notes"></textarea>
         </div>
         <button type="button" wyon-button variant="danger" (click)="store.removeSection(s.id)" data-testid="remove-section">{{ 'structure.remove-section' | transloco }}</button>
       } @else if (text(); as t) {
         <h2>{{ 'structure.text' | transloco }}</h2>
-        <div class="field">
-          <label for="nd-title">{{ 'structure.name' | transloco }}</label>
+        <div wyon-field [label]="'structure.name' | transloco" for="nd-title">
           <input id="nd-title" type="text" [value]="t.title" (change)="store.patchText(t.id, { title: val($event) })" data-testid="detail-title" />
         </div>
-        <div class="field">
-          <label for="nd-label">{{ 'structure.label' | transloco }}</label>
+        <div wyon-field [label]="'structure.label' | transloco" for="nd-label">
           <input id="nd-label" type="text" [value]="t.label ?? ''" (change)="store.patchText(t.id, { label: nul($event) })" data-testid="detail-label" />
         </div>
         <div class="row wrap">
-          <div class="field">
-            <label for="nd-status">{{ 'sheet.status' | transloco }}</label>
+          <div wyon-field [label]="'sheet.status' | transloco" for="nd-status">
             <wyon-status-select [value]="t.status" (valueChange)="store.patchText(t.id, { status: $event })" testId="detail-status" />
           </div>
-          <div class="field">
-            <label for="nd-date">{{ 'structure.date' | transloco }}</label>
+          <div wyon-field [label]="'structure.date' | transloco" for="nd-date">
             <input id="nd-date" type="text" placeholder="YYYY-MM-DD" [value]="t.date ?? ''" (change)="store.patchText(t.id, { date: nul($event) })" data-testid="detail-date" />
           </div>
         </div>
-        <div class="field">
-          <label for="nd-summary">{{ 'structure.summary' | transloco }}</label>
+        <div wyon-field [label]="'structure.summary' | transloco" for="nd-summary">
           <textarea id="nd-summary" rows="3" [value]="t.summary ?? ''" (change)="store.patchText(t.id, { summary: nul($event) })" data-testid="detail-summary"></textarea>
         </div>
         <h3>{{ 'structure.arcs' | transloco }}</h3>

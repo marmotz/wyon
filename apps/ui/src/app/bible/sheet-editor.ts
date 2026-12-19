@@ -33,6 +33,8 @@ import { LinksEditor } from './links-editor';
 import { SheetAvatar } from './sheet-avatar';
 import { TagsInput } from './tags-input';
 import { Button } from '../shared/ui/button';
+import { Field } from '../shared/ui/field';
+import { Checkbox } from '../shared/ui/checkbox';
 
 /**
  * Form of one sheet: common fields, the fields suggested by its type (all optional, D10), appearances and
@@ -45,7 +47,7 @@ const AVATAR_DEFAULT = 'default';
 
 @Component({
   selector: 'wyon-sheet-editor',
-  imports: [Button, RouterLink, TranslocoPipe, FieldEditor, LinksEditor, SheetAvatar, TagsInput, StatusSelect, ColorSelect, Select, DeleteButton],
+  imports: [Button, RouterLink, TranslocoPipe, FieldEditor, LinksEditor, SheetAvatar, TagsInput, StatusSelect, ColorSelect, Select, DeleteButton, Field, Checkbox],
   template: `
     <section class="sheet-detail" data-testid="sheet-editor" (focusout)="flush()">
       @if (original(); as sheet) {
@@ -117,16 +119,13 @@ const AVATAR_DEFAULT = 'default';
         </div>
 
         <div class="grid2 meta">
-          <div class="field">
-            <span>{{ 'sheet.type-label' | transloco }}</span>
+          <div wyon-field [label]="'sheet.type-label' | transloco">
             <wyon-select [label]="'sheet.type-label' | transloco" [options]="typeOptions()" [value]="type()" [block]="true" (picked)="type.set($event)" testId="type" />
           </div>
-          <div class="field">
-            <span>{{ 'sheet.status' | transloco }}</span>
+          <div wyon-field [label]="'sheet.status' | transloco">
             <wyon-status-select [value]="status()" (valueChange)="status.set($event ?? '')" testId="status" />
           </div>
-          <div class="field">
-            <span>{{ 'sheet.tags' | transloco }}</span>
+          <div wyon-field [label]="'sheet.tags' | transloco">
             <wyon-tags-input [tags]="tagList()" [suggestions]="allTags()" (tagsChange)="tags.set($event.join(', '))" />
           </div>
         </div>
@@ -151,8 +150,7 @@ const AVATAR_DEFAULT = 'default';
           </p>
         }
 
-        <label class="field">
-          <span>{{ 'sheet.notes' | transloco }}</span>
+        <label wyon-field [label]="'sheet.notes' | transloco">
           <textarea rows="8" [value]="body()" (input)="body.set(value($event))" data-testid="body"></textarea>
         </label>
 
@@ -162,10 +160,7 @@ const AVATAR_DEFAULT = 'default';
             @for (a of appearances(); track a.text) {
               <li class="row deletable">
                 <span class="grow">{{ textTitle(a.text) }}</span>
-                <label class="small">
-                  <input type="checkbox" [checked]="a.planned === true" (change)="togglePlanned(a.text)" data-testid="appearance-planned" />
-                  {{ 'sheet.appearance-planned' | transloco }}
-                </label>
+                <wyon-checkbox small [checked]="a.planned === true" (checkedChange)="togglePlanned(a.text)" testId="appearance-planned">{{ 'sheet.appearance-planned' | transloco }}</wyon-checkbox>
                 <wyon-delete-button [label]="'sheet.link-remove' | transloco" (pressed)="removeAppearance(a.text)" testId="appearance-remove" />
               </li>
             }

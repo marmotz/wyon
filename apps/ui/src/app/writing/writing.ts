@@ -21,6 +21,8 @@ import { sheetIdOfHref } from './format/editor-factory';
 import type { NoteKind } from './format/note-syntax';
 import { WritingService } from './writing.service';
 import { Button } from '../shared/ui/button';
+import { Field } from '../shared/ui/field';
+import { Checkbox } from '../shared/ui/checkbox';
 
 const SAVE_DELAY_MS = 800;
 const CARD_GAP = 76;
@@ -32,7 +34,7 @@ const CARD_GAP = 76;
  */
 @Component({
   selector: 'wyon-writing',
-  imports: [Button, TiptapEditorDirective, TranslocoPipe, Select, TypeSelect],
+  imports: [Button, TiptapEditorDirective, TranslocoPipe, Select, TypeSelect, Field, Checkbox],
   host: { '(window:resize)': 'layoutMargin()', '(window:click)': 'menu.set(null)' },
   template: `
     <section
@@ -94,12 +96,10 @@ const CARD_GAP = 76;
 
       @if (appearanceOpen()) {
         <div class="box appearance row wrap" role="group" [attr.aria-label]="'writing.appearance.title' | transloco" data-testid="appearance">
-          <div class="field">
-            <span>{{ 'writing.appearance.theme' | transloco }}</span>
+          <div wyon-field inline [label]="'writing.appearance.theme' | transloco">
             <wyon-select [label]="'writing.appearance.theme' | transloco" [options]="themeOptions()" [value]="prefs.prefs().theme" (picked)="prefs.set({ theme: $any($event) })" testId="pref-theme" />
           </div>
-          <div class="field">
-            <span>{{ 'writing.appearance.font' | transloco }}</span>
+          <div wyon-field inline [label]="'writing.appearance.font' | transloco">
             <wyon-select [label]="'writing.appearance.font' | transloco" [options]="fontOptions" [value]="prefs.prefs().font" (picked)="prefs.set({ font: $any($event) })" testId="pref-font" />
           </div>
           <label>{{ 'writing.appearance.size' | transloco }}
@@ -108,14 +108,10 @@ const CARD_GAP = 76;
           <label>{{ 'writing.appearance.line' | transloco }}
             <input type="range" [min]="line.min" [max]="line.max" [step]="line.step" [value]="prefs.prefs().lineHeight" (input)="prefs.set({ lineHeight: num($event) })" data-testid="pref-line" />
           </label>
-          <div class="field">
-            <span>{{ 'writing.appearance.width' | transloco }}</span>
+          <div wyon-field inline [label]="'writing.appearance.width' | transloco">
             <wyon-select [label]="'writing.appearance.width' | transloco" [options]="widthOptions()" [value]="prefs.prefs().width" (picked)="prefs.set({ width: $any($event) })" testId="pref-width" />
           </div>
-          <label class="row">
-            <input type="checkbox" [checked]="prefs.prefs().justify" (change)="prefs.set({ justify: checked($event) })" data-testid="pref-justify" />
-            {{ 'writing.appearance.justify' | transloco }}
-          </label>
+          <wyon-checkbox row [checked]="prefs.prefs().justify" (checkedChange)="prefs.set({ justify: $event })" testId="pref-justify">{{ 'writing.appearance.justify' | transloco }}</wyon-checkbox>
         </div>
       }
 
@@ -147,10 +143,7 @@ const CARD_GAP = 76;
                     </button>
                     <span class="grow"></span>
                     @if (item.kind !== 'footnote' && item.kind !== 'comment') {
-                      <label class="row small">
-                        <input type="checkbox" [checked]="item.done" (change)="controller.toggleNoteDone(item.id)" data-testid="margin-done" />
-                        {{ 'writing.note.done' | transloco }}
-                      </label>
+                      <wyon-checkbox row small [checked]="item.done" (checkedChange)="controller.toggleNoteDone(item.id)" testId="margin-done">{{ 'writing.note.done' | transloco }}</wyon-checkbox>
                     }
                     @if (item.kind === 'footnote' || item.kind === 'author') {
                       <button type="button" wyon-button variant="ghost" class="small" (click)="convert(item)" data-testid="margin-convert">
@@ -180,9 +173,9 @@ const CARD_GAP = 76;
           <aside class="assist" [attr.aria-label]="'writing.assist.title' | transloco" data-testid="assist">
             <h2>{{ 'writing.assist.title' | transloco }}</h2>
             <div class="column">
-              <label class="row"><input type="checkbox" [checked]="prefs.prefs().repetitions" (change)="prefs.set({ repetitions: checked($event) })" data-testid="assist-repetitions" /> {{ 'writing.assist.repetitions' | transloco }}</label>
-              <label class="row"><input type="checkbox" [checked]="prefs.prefs().weakWords" (change)="prefs.set({ weakWords: checked($event) })" data-testid="assist-weak" /> {{ 'writing.assist.weak' | transloco }}</label>
-              <label class="row"><input type="checkbox" [checked]="prefs.prefs().tips" (change)="prefs.set({ tips: checked($event) })" data-testid="assist-tips" /> {{ 'writing.assist.tips' | transloco }}</label>
+              <wyon-checkbox row [checked]="prefs.prefs().repetitions" (checkedChange)="prefs.set({ repetitions: $event })" testId="assist-repetitions">{{ 'writing.assist.repetitions' | transloco }}</wyon-checkbox>
+              <wyon-checkbox row [checked]="prefs.prefs().weakWords" (checkedChange)="prefs.set({ weakWords: $event })" testId="assist-weak">{{ 'writing.assist.weak' | transloco }}</wyon-checkbox>
+              <wyon-checkbox row [checked]="prefs.prefs().tips" (checkedChange)="prefs.set({ tips: $event })" testId="assist-tips">{{ 'writing.assist.tips' | transloco }}</wyon-checkbox>
             </div>
             @if (prefs.prefs().repetitions) {
               <h3>{{ 'writing.assist.repetitions' | transloco }}</h3>
@@ -734,9 +727,5 @@ export class Writing implements OnDestroy {
 
   protected num(event: Event): number {
     return Number((event.target as HTMLInputElement).value);
-  }
-
-  protected checked(event: Event): boolean {
-    return (event.target as HTMLInputElement).checked;
   }
 }

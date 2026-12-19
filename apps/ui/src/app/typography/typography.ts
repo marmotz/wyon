@@ -10,6 +10,8 @@ import { Notifier } from '../core/util/notifier';
 import { Select, type SelectOption } from '../shared/ui/select';
 import { LAYOUT_FIELDS, SPACE_KINDS, TEXT_FIELDS, blankProfile, duplicateProfile, getPath, setDialogueDash, setPath, type FieldSpec } from './profile-edit';
 import { Button } from '../shared/ui/button';
+import { Field } from '../shared/ui/field';
+import { Checkbox } from '../shared/ui/checkbox';
 
 export type ProfileOrigin = 'starter' | 'global' | 'project' | 'new';
 
@@ -26,7 +28,7 @@ interface ListItem {
  */
 @Component({
   selector: 'wyon-typography',
-  imports: [Button, TranslocoPipe, NgTemplateOutlet, Select],
+  imports: [Button, TranslocoPipe, NgTemplateOutlet, Select, Field, Checkbox],
   template: `
     <section class="page typography" data-testid="typography">
       <h1>{{ 'nav.typography' | transloco }}</h1>
@@ -78,16 +80,13 @@ interface ListItem {
                 <p class="banner" data-testid="readonly-note">{{ 'typo.readonly' | transloco }}</p>
               }
               <div class="grid2">
-                <label class="field">
-                  <span>{{ 'typo.name' | transloco }}</span>
+                <label wyon-field [label]="'typo.name' | transloco">
                   <input type="text" [value]="d.name" [disabled]="readOnly()" (input)="setName($event)" data-testid="profile-name" />
                 </label>
-                <label class="field">
-                  <span>{{ 'typo.id' | transloco }}</span>
+                <label wyon-field [label]="'typo.id' | transloco">
                   <input type="text" [value]="d.id" [disabled]="origin() !== 'new'" (input)="setId($event)" data-testid="profile-id" />
                 </label>
-                <div class="field">
-                  <span>{{ 'typo.language' | transloco }}</span>
+                <div wyon-field [label]="'typo.language' | transloco">
                   <wyon-select [label]="'typo.language' | transloco" [options]="languageOptions()" [value]="d.language" [block]="true" [disabled]="readOnly()" (picked)="setLanguage($event)" testId="profile-language" />
                 </div>
               </div>
@@ -97,12 +96,10 @@ interface ListItem {
                 @for (field of textFields; track field.labelKey) {
                   <ng-container [ngTemplateOutlet]="fieldTpl" [ngTemplateOutletContext]="{ field }" />
                 }
-                <label class="field">
-                  <span>{{ 'typo.dialogue-dash' | transloco }}</span>
+                <label wyon-field [label]="'typo.dialogue-dash' | transloco">
                   <input type="text" [value]="d.text.dialogueDash?.char ?? ''" [disabled]="readOnly()" (input)="setDash($event, 'char')" data-testid="field-text.dialogueDash.char" />
                 </label>
-                <div class="field">
-                  <span>{{ 'typo.dialogue-space' | transloco }}</span>
+                <div wyon-field [label]="'typo.dialogue-space' | transloco">
                   <wyon-select [label]="'typo.dialogue-space' | transloco" [options]="spaceOptions()" [value]="d.text.dialogueDash?.spaceAfter ?? 'space'" [block]="true" [disabled]="readOnly() || !d.text.dialogueDash" (picked)="setDash($event, 'spaceAfter')" testId="field-text.dialogueDash.spaceAfter" />
                 </div>
               </div>
@@ -134,17 +131,15 @@ interface ListItem {
 
     <ng-template #fieldTpl let-field="field">
       @if (field.kind === 'space') {
-        <div class="field">
-          <span>{{ field.labelKey | transloco }}</span>
+        <div wyon-field [label]="field.labelKey | transloco">
           <wyon-select [label]="field.labelKey | transloco" [options]="spaceOptions()" [value]="$any(value(field)) ?? ''" [block]="true" [disabled]="readOnly()" (picked)="setSpace(field, $event)" [testId]="'field-' + field.path.join('.')" />
         </div>
       } @else {
-        <label class="field" [class.row]="field.kind === 'bool'">
-          <span>{{ field.labelKey | transloco }}</span>
+        @if (field.kind === 'bool') {
+          <wyon-checkbox stacked [checked]="value(field) === true" [disabled]="readOnly()" (checkedChange)="setBool(field, $event)" [testId]="'field-' + field.path.join('.')"><span>{{ field.labelKey | transloco }}</span></wyon-checkbox>
+        } @else {
+        <label wyon-field [label]="field.labelKey | transloco">
           @switch (field.kind) {
-            @case ('bool') {
-              <input type="checkbox" [checked]="value(field) === true" [disabled]="readOnly()" (change)="setBool(field, $event)" [attr.data-testid]="'field-' + field.path.join('.')" />
-            }
             @case ('number') {
               <input type="number" min="0" [value]="value(field)" [disabled]="readOnly()" (input)="setNumber(field, $event)" [attr.data-testid]="'field-' + field.path.join('.')" />
             }
@@ -153,6 +148,7 @@ interface ListItem {
             }
           }
         </label>
+        }
       }
     </ng-template>
   `,
@@ -281,8 +277,7 @@ export class Typography {
     }
   }
 
-  protected setBool(field: FieldSpec, event: Event): void {
-    const on = (event.target as HTMLInputElement).checked;
+  protected setBool(field: FieldSpec, on: boolean): void {
     this.change((d) => setPath(d, field.path, on));
   }
 
