@@ -13,6 +13,7 @@ import { SheetPanel } from './panel/sheet-panel';
 import { SheetPanelService } from './panel/sheet-panel.service';
 import { Button } from '../shared/ui/button';
 import { Callout } from '../shared/ui/callout';
+import { Icon } from '../shared/ui/icon';
 
 /**
  * The single window (screens.md): spaces bar, main zone, sheet panel on the right.
@@ -20,7 +21,7 @@ import { Callout } from '../shared/ui/callout';
  */
 @Component({
   selector: 'wyon-shell',
-  imports: [Callout, Button, RouterOutlet, RouterLink, Nav, SheetPanel, CommandPalette, QuickCapture, TranslocoPipe],
+  imports: [Icon, Callout, Button, RouterOutlet, RouterLink, Nav, SheetPanel, CommandPalette, QuickCapture, TranslocoPipe],
   host: { '(window:keydown)': 'onKey($event)' },
   template: `
     <a class="skip" href="#main">{{ 'shell.skip' | transloco }}</a>
@@ -28,7 +29,7 @@ import { Callout } from '../shared/ui/callout';
       <wyon-nav />
       <div class="center">
         <button type="button" wyon-button icon variant="ghost" class="panel-toggle" [disabled]="!project.isOpen()" [attr.aria-pressed]="panel.visible()" [attr.aria-label]="(panel.visible() ? 'nav.panel.close' : 'nav.panel.open') | transloco" [title]="(panel.visible() ? 'nav.panel.close' : 'nav.panel.open') | transloco" (click)="panel.toggle()" data-testid="panel-button">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" /><path d="M14.5 4.5v15" />@if (panel.visible()) {<rect class="fill" x="14.5" y="4.5" width="6" height="15" rx="2.5" />}</svg>
+          <svg wyon-icon name="panel-right" [shade]="panel.visible() ? 'M14.5 4.5H18a2.5 2.5 0 0 1 2.5 2.5v10a2.5 2.5 0 0 1-2.5 2.5h-3.5z' : ''"></svg>
         </button>
         <main id="main" class="main" tabindex="-1">
           <router-outlet />

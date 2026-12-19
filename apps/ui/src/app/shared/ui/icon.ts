@@ -10,6 +10,7 @@ export const ICONS = {
   'expand-all': 'M7 9l5-5 5 5M7 15l5 5 5-5',
   external: 'M13 5h6v6M19 5l-8 8M17 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h4',
   graph: 'M3.5 7a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M15.5 6a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M9.5 18a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M8 8l3 8M16.5 8l-3.5 8M8.5 7h7',
+  'panel-right': 'M6 4.5h12a2.5 2.5 0 0 1 2.5 2.5v10a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 17V7A2.5 2.5 0 0 1 6 4.5zM14.5 4.5v15',
   map: 'M3 6a2 2 0 1 0 4 0a2 2 0 1 0-4 0M17 6a2 2 0 1 0 4 0a2 2 0 1 0-4 0M10 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0M7 6h10M6.5 7.7l4.5 8.6M17.5 7.7l-4.5 8.6',
   pencil: 'M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4',
   pin: 'M12 17v5M9 3h6l-1 7 3 3v2H7v-2l3-3z',
@@ -26,7 +27,7 @@ export type IconName = keyof typeof ICONS;
  */
 @Component({
   selector: 'svg[wyon-icon]',
-  template: '<svg:path [attr.d]="path()" />',
+  template: '<svg:path [attr.d]="path()" />@if (shade()) {<svg:path class="fill" [attr.d]="shade()" />}',
   host: {
     viewBox: '0 0 24 24',
     fill: 'none',
@@ -41,6 +42,8 @@ export class Icon {
   readonly name = input<IconName | null>(null);
   readonly d = input('');
   readonly stroke = input<number | string>(1.7);
+  /** Part of the shape filled lightly, to show a state (`svg .fill` of the button). */
+  readonly shade = input('');
   protected readonly path = computed(() => {
     const name = this.name();
     return name === null ? this.d() : ICONS[name];
