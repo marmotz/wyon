@@ -25,7 +25,7 @@ describe('StructureStore', () => {
     const { store } = await scene();
     expect(titles(store)).toEqual(['Chapter 1', 'Part', 'Alpha', 'Beta', 'Gamma']);
     expect(store.narrativeIds()).toHaveLength(4);
-    expect(store.timeline()?.columns.flat().length).toBeGreaterThan(0);
+    expect([...store.timeline()!.columns.flat(), ...store.timeline()!.undated]).toHaveLength(4);
     expect(Object.keys(store.details())).toHaveLength(4);
     expect(store.loaded()).toBe(true);
   });
@@ -38,11 +38,11 @@ describe('StructureStore', () => {
     expect(titles(store)).toHaveLength(5);
   });
 
-  it('creates a section and a text where the selection is', async () => {
+  it('creates a section where the selection is, and a text outside the plan', async () => {
     const { store, part, alpha } = await scene();
     store.select(part.id);
-    const inside = await store.createText();
-    expect(store.rows().find((r) => r.node.id === inside)?.parentId).toBe(part.id);
+    const loose = await store.createText();
+    expect(store.plan()!.unplaced.map((t) => t.id)).toContain(loose);
     store.select(alpha.id);
     const next = await store.createSection('Sub');
     const placed = store.rows().find((r) => r.node.id === next)!;

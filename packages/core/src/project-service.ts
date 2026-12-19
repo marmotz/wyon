@@ -948,13 +948,21 @@ export class ProjectService implements ProjectOps {
       const layout = layoutTimeline(entries);
       const textIds = new Set(project.texts.map((t) => t.value.id));
       const byId = new Map(entries.map((e) => [e.id, e]));
+      const item = (id: string) => {
+        const entry = byId.get(id)!;
+        return { id, title: entry.title, kind: textIds.has(id) ? ('text' as const) : ('sheet' as const), ...(entry.date === undefined ? {} : { date: entry.date }) };
+      };
+      // a relation written on one side only still places both ends
+      const related = new Set(
+        entries.flatMap((e) => {
+          const others = [...(e.after ?? []), ...(e.before ?? []), ...(e.sameTime ?? [])];
+          return others.length ? [e.id, ...others] : [];
+        }),
+      );
+      const loose = new Set(entries.filter((e) => e.date === undefined && !related.has(e.id)).map((e) => e.id));
       return {
-        columns: layout.columns.map((ids) =>
-          ids.map((id) => {
-            const entry = byId.get(id)!;
-            return { id, title: entry.title, kind: textIds.has(id) ? ('text' as const) : ('sheet' as const), ...(entry.date === undefined ? {} : { date: entry.date }) };
-          }),
-        ),
+        columns: layout.columns.map((ids) => ids.filter((id) => !loose.has(id)).map(item)).filter((column) => column.length > 0),
+        undated: layout.columns.flat().filter((id) => loose.has(id)).map(item),
         issues: layout.issues,
       };
     });

@@ -27,9 +27,12 @@ export type ListVariant = 'plain' | 'lines' | 'tree';
     .tree-row.selected { background: var(--accent-soft); border-color: transparent; }
     .tree-row.section > .title { font-weight: 700; }
     .tree-row.dragging { opacity: 0.4; }
-    .tree-row.drop-before { box-shadow: 0 -3px 0 var(--accent); }
-    .tree-row.drop-after { box-shadow: 0 3px 0 var(--accent); }
-    .tree-row.drop-inside { outline: 2px dashed var(--accent); }
+    /* A straight line at the depth the node would land; a frame when it goes into a section. */
+    .tree-row.drop-before::before, .tree-row.drop-after::after { content: ''; position: absolute; left: var(--indent, 0.5rem); right: 0.5rem; height: 3px; background: var(--accent); pointer-events: none; }
+    .tree-row.drop-before::before { top: -3px; }
+    .tree-row.drop-after::after { bottom: -3px; }
+    .tree-row.drop-inside { outline: 2px solid var(--accent); outline-offset: -2px; background: var(--accent-soft); }
+    .tree-row.drop-parent { border: 1px dashed var(--accent); background: var(--accent-soft); }
   `,
 })
 export class List {

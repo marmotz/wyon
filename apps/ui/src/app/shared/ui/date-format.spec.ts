@@ -25,6 +25,12 @@ describe('date format', () => {
     expect(parseDate('2026-12-01', 'en-US')).toBe('2026-12-01');
   });
 
+  it('reads a full date typed without separators, in the order of the locale', () => {
+    expect(parseDate('13022026', 'fr')).toBe('2026-02-13');
+    expect(parseDate('02132026', 'en-US')).toBe('2026-02-13');
+    expect(parseDate('32022026', 'fr')).toBe('32022026');
+  });
+
   it('returns unreadable text unchanged, so the consistency check can report it', () => {
     expect(parseDate('soon', 'fr')).toBe('soon');
     expect(parseDate('32/13/2026', 'fr')).toBe('32/13/2026');

@@ -11,6 +11,7 @@ import { StructureStore, type StructureView } from './structure-store';
 import { Button } from '../shared/ui/button';
 import { Tabs, type TabItem } from '../shared/ui/tabs';
 import { PageHeader } from '../shared/ui/page-header';
+import { ToggleAll } from '../shared/ui/toggle-all';
 
 /**
  * Structure space (structure.md): the plan as a tree, the narrative strip and the chronological strip, the two
@@ -18,17 +19,23 @@ import { PageHeader } from '../shared/ui/page-header';
  */
 @Component({
   selector: 'wyon-structure',
-  imports: [PageHeader, Button, Tabs, TranslocoPipe, PlanTree, NarrativeStrip, ChronologyStrip, NodeDetails, ArcsPanel],
+  imports: [ToggleAll, PageHeader, Button, Tabs, TranslocoPipe, PlanTree, NarrativeStrip, ChronologyStrip, NodeDetails, ArcsPanel],
   template: `
     <section class="page structure" data-testid="structure">
-      <wyon-page-header [heading]="'nav.structure' | transloco" actions>
-        <button type="button" wyon-button (click)="store.createSection()" data-testid="new-section">{{ 'structure.new-section' | transloco }}</button>
-        <button type="button" wyon-button variant="primary" (click)="store.createText()" data-testid="new-text">{{ 'structure.new-text' | transloco }}</button>
+      <wyon-page-header [heading]="'nav.structure' | transloco" [hint]="summary()" actions>
+        <button type="button" wyon-button (click)="store.createSection()" data-testid="new-section">+ {{ 'structure.new-section' | transloco }}</button>
+        <button type="button" wyon-button variant="primary" (click)="store.createText()" data-testid="new-text">+ {{ 'structure.new-text' | transloco }}</button>
       </wyon-page-header>
 
-      <wyon-tabs [label]="'structure.views' | transloco" [items]="viewTabs()" [active]="store.view()" (picked)="pickView($event)" />
+      <wyon-tabs class="structure-bar" [label]="'structure.views' | transloco" [items]="viewTabs()" [active]="store.view()" (picked)="pickView($event)" />
 
       <div class="structure-layout">
+        <!-- its own grid row, so that the side column starts level with the tree -->
+        @if (store.view() === 'tree' && store.sectionIds().length) {
+          <div class="tree-tools">
+            <wyon-toggle-all [expanded]="store.anyExpanded()" (toggled)="store.toggleAllCollapsed()" testId="toggle-all-sections" />
+          </div>
+        }
         <div class="structure-main" role="tabpanel">
           @switch (store.view()) {
             @case ('tree') {
@@ -59,6 +66,13 @@ export class Structure {
   protected readonly viewTabs = computed<TabItem[]>(() => {
     this.lang();
     return this.views.map((view) => ({ id: view, label: this.transloco.translate(`structure.view.${view}`), testId: `view-${view}` }));
+  });
+
+  /** Size of the plan, under the title. */
+  protected readonly summary = computed(() => {
+    this.lang();
+    if (!this.store.loaded()) return '';
+    return this.transloco.translate('structure.summary-line', { texts: this.store.narrativeIds().length, sections: this.store.sectionIds().length });
   });
 
   protected pickView(id: string): void {

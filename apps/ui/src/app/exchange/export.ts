@@ -58,6 +58,20 @@ interface Row {
         }
       </ul>
 
+      @if (unplaced().length) {
+        <div wyon-callout variant="warn" data-testid="export-unplaced">
+          <div>
+            <strong>{{ 'export.unplaced' | transloco: { count: unplaced().length } }}</strong>
+            <ul>
+              @for (text of unplaced(); track text.id) {
+                <li>{{ text.title || ('structure.untitled' | transloco) }}</li>
+              }
+            </ul>
+            <a wyon-button size="sm" routerLink="/structure" data-testid="to-structure">{{ 'export.unplaced-action' | transloco }}</a>
+          </div>
+        </div>
+      }
+
       <h2>{{ 'export.notes' | transloco }}</h2>
       <div wyon-field>
         <wyon-select [label]="'export.notes' | transloco" [options]="noteOptions()" [emptyLabel]="notesDefaultLabel()" [value]="store.notes()" [block]="true" (picked)="setNotes($event)" testId="notes" />
@@ -151,6 +165,9 @@ export class Export {
     walk(this.store.plan()?.items ?? [], 0);
     return out;
   });
+
+  /** Texts outside the plan are never exported: say which, so that none is left out unnoticed. */
+  protected readonly unplaced = computed(() => this.store.plan()?.unplaced ?? []);
 
   /** Recipients typed by hand: those not already offered as a known person. */
   protected readonly extraTargets = computed(() => this.store.targets().filter((t) => !this.store.knownPeople().includes(t)));

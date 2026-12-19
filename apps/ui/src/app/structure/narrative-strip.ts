@@ -1,29 +1,30 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { arcSpan } from '@wyon/core';
-import { arcColor, arcLetter } from './arc-colors';
+import { ArcLegend } from './arc-legend';
+import { arcLanes } from './arc-lanes';
 import { sectionPaths } from './plan-tree';
 import { StructureStore } from './structure-store';
-import { Button } from '../shared/ui/button';
-import { Chip } from '../shared/ui/chip';
+import { StatusStore } from '../core/project/status-store';
+import { StatusChip } from '../shared/ui/status-chip';
 import { Empty } from '../shared/ui/empty';
-
-/** One cell of an arc line: the arc is in this text, runs through it, or is not there. */
-export type ArcCell = 'on' | 'through' | 'off';
+import { Card } from '../shared/ui/card';
 
 /**
  * Narrative strip ("frise narrative", T18): the texts in reading order, one block each, reordered by drag and drop
- * (or Alt+Left and Alt+Right), with one line per narrative arc running through the texts it crosses (structure.md).
+ * (or Alt+Up and Alt+Down), from top to bottom, with one line per narrative arc running down through the texts it
+ * crosses (structure.md).
  */
 @Component({
   selector: 'wyon-narrative-strip',
-  imports: [Empty, Chip, Button, TranslocoPipe],
+  imports: [Card, Empty, StatusChip, ArcLegend, TranslocoPipe],
   template: `
-    <div class="strip-scroll" data-testid="narrative">
-      <div class="strip" [style.grid-template-columns]="'9rem repeat(' + blocks().length + ', 9rem)'">
-        <div class="strip-head"></div>
-        @for (block of blocks(); track block.id) {
+    <div wyon-card variant="plain" class="plan-card" data-testid="narrative">
+      @if (lanes().length) {
+        <wyon-arc-legend [lanes]="lanes()" />
+      }
+      <div class="strip" [style.grid-template-columns]="'minmax(0, 1fr)' + ' 2rem'.repeat(lanes().length)">
+        @for (block of blocks(); track block.id; let i = $index) {
           <div
             class="block"
             [class.selected]="block.id === store.selectedId()"
@@ -42,33 +43,24 @@ export type ArcCell = 'on' | 'through' | 'off';
             (dragend)="onDragEnd()"
             data-testid="block"
           >
+            <span class="order">{{ i + 1 }}</span>
+            <strong>{{ block.title || ('structure.untitled' | transloco) }}</strong>
             @if (block.path) {
               <small class="muted">{{ block.path }}</small>
             }
-            <strong>{{ block.title || ('structure.untitled' | transloco) }}</strong>
             @if (block.status) {
-              <span wyon-chip>{{ block.status }}</span>
+              <span wyon-status-chip [color]="statusStore.color(block.status)">{{ statusStore.label(block.status) }}</span>
             }
           </div>
-        }
-        @for (arc of lanes(); track arc.name) {
-          <button
-            type="button"
-            wyon-button variant="ghost" left class="lane-name"
-            [attr.aria-pressed]="store.focusedArc() === arc.name"
-            (click)="store.focusedArc.set(store.focusedArc() === arc.name ? null : arc.name)"
-            data-testid="lane-name"
-          >
-            <span class="arc-dot" [style.background]="arc.color">{{ arc.letter }}</span> {{ arc.name }}
-          </button>
-          @for (cell of arc.cells; track $index) {
+          @for (arc of lanes(); track arc.name) {
             <div
               class="lane-cell"
-              [class.on]="cell === 'on'"
-              [class.through]="cell === 'through'"
+              [class.on]="arc.cells[i] === 'on'"
+              [class.through]="arc.cells[i] === 'through'"
               [class.dim]="store.focusedArc() !== null && store.focusedArc() !== arc.name"
               [style.--arc]="arc.color"
-              [attr.data-cell]="cell"
+              [attr.data-cell]="arc.cells[i]"
+              [attr.title]="arc.name"
               data-testid="lane-cell"
             ></div>
           }
@@ -82,6 +74,7 @@ export type ArcCell = 'on' | 'through' | 'off';
 })
 export class NarrativeStrip {
   protected readonly store = inject(StructureStore);
+  protected readonly statusStore = inject(StatusStore);
   private readonly router = inject(Router);
   protected readonly hint = signal<{ id: string; edge: 'before' | 'after' } | null>(null);
 
@@ -93,14 +86,7 @@ export class NarrativeStrip {
     });
   });
 
-  protected readonly lanes = computed(() => {
-    const order = this.store.narrativeIds();
-    return this.store.arcs().map((arc, index) => {
-      const span = arcSpan(order, arc);
-      const cells: ArcCell[] = order.map((id, i) => (arc.textIds.includes(id) ? 'on' : span && i > span.first && i < span.last ? 'through' : 'off'));
-      return { name: arc.name, color: arcColor(index), letter: arcLetter(index), cells };
-    });
-  });
+  protected readonly lanes = computed(() => arcLanes(this.store.narrativeIds().map((id) => [id]), this.store.arcs()));
 
   protected open(id: string): void {
     void this.router.navigate(['/writing', id]);
@@ -111,7 +97,7 @@ export class NarrativeStrip {
     if (dragged === null || dragged === id) return;
     event.preventDefault();
     const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    this.hint.set({ id, edge: (event.clientX - rect.left) / rect.width < 0.5 ? 'before' : 'after' });
+    this.hint.set({ id, edge: (event.clientY - rect.top) / rect.height < 0.5 ? 'before' : 'after' });
   }
 
   protected async onDrop(event: DragEvent, id: string): Promise<void> {
@@ -128,17 +114,20 @@ export class NarrativeStrip {
   }
 
   protected onKey(event: KeyboardEvent, id: string): void {
-    if (event.altKey && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+    const up = event.key === 'ArrowUp';
+    if (up || event.key === 'ArrowDown') {
       event.preventDefault();
-      void this.store.step(id, event.key === 'ArrowLeft' ? 'up' : 'down');
-    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-      event.preventDefault();
+      if (event.altKey) {
+        void this.store.step(id, up ? 'up' : 'down');
+        return;
+      }
       const order = this.store.narrativeIds();
-      const at = order.indexOf(id) + (event.key === 'ArrowLeft' ? -1 : 1);
-      const next = order[at];
+      const next = order[order.indexOf(id) + (up ? -1 : 1)];
       if (next) {
         this.store.select(next);
-        queueMicrotask(() => (event.currentTarget as HTMLElement).parentElement?.querySelector<HTMLElement>(`[data-id="${next}"]`)?.focus());
+        // read now: `currentTarget` is cleared once the event has been dispatched
+        const strip = (event.currentTarget as HTMLElement).parentElement;
+        queueMicrotask(() => strip?.querySelector<HTMLElement>(`[data-id="${next}"]`)?.focus());
       }
     } else if (event.key === 'Enter') {
       event.preventDefault();

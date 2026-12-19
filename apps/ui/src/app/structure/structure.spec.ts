@@ -1,7 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { describe, expect, it } from 'vitest';
-import { Notifier } from '../core/util/notifier';
 import { allByTestId, byTestId, fill, setupHarness } from '../../testing/harness';
 import { Structure } from './structure';
 import { StructureStore } from './structure-store';
@@ -44,6 +43,28 @@ describe('Structure: plan tree', () => {
     expect(rowOf(el, tree.querySelectorAll('li')[2]!.dataset['id']!).getAttribute('aria-level')).toBe('2');
   });
 
+  it('sums up the plan under the title and folds every section at once', async () => {
+    const { el, settle } = await render();
+    expect(el.textContent).toContain('4 texts · 1 section');
+    // the button has its own grid row above the tree, which pushes the side column down with the tree
+    const toggle = byTestId(el, 'toggle-all-sections');
+    expect(toggle.closest('.plan-card')).toBeNull();
+    const tools = toggle.closest('.tree-tools')!;
+    expect(tools.parentElement!.classList).toContain('structure-layout');
+    expect(tools.nextElementSibling!.classList).toContain('structure-main');
+    byTestId(el, 'view-narrative').click();
+    await settle();
+    expect(el.querySelector('.tree-tools')).toBeNull();
+    byTestId(el, 'view-tree').click();
+    await settle();
+    byTestId(el, 'toggle-all-sections').click();
+    await settle();
+    expect(rowTitles(el)).toEqual(['Chapter 1', 'Part', 'Gamma']);
+    byTestId(el, 'toggle-all-sections').click();
+    await settle();
+    expect(rowTitles(el)).toHaveLength(5);
+  });
+
   it('selects a row, shows its details and edits it', async () => {
     const { el, fixture, store, alpha, settle } = await render();
     rowOf(el, alpha.id).click();
@@ -60,6 +81,27 @@ describe('Structure: plan tree', () => {
     await settle();
     expect(store.details()[alpha.id]?.date).toBe('2024-03-12');
     fixture.detectChanges();
+  });
+
+  it('refuses a date without a year, and never carries what was typed to another text', async () => {
+    const { el, store, alpha, beta, settle } = await render();
+    rowOf(el, alpha.id).click();
+    await settle();
+    fill(byTestId(el, 'detail-date'), '01/01', 'change');
+    await settle();
+    expect(store.details()[alpha.id]?.date).toBeUndefined();
+    expect(byTestId(el, 'field-problem').textContent).toContain('at least the year');
+    rowOf(el, beta.id).click();
+    await settle();
+    expect((byTestId(el, 'detail-date') as HTMLInputElement).value).toBe('');
+    expect(el.querySelector('[data-testid="field-problem"]')).toBeNull();
+  });
+
+  it('creates a text outside the plan', async () => {
+    const { el, store, settle } = await render();
+    byTestId(el, 'new-text').click();
+    await settle();
+    expect(store.plan()!.unplaced.map((t) => t.id)).toContain(store.selectedId());
   });
 
   it('moves a node with Alt+arrows, the keyboard twin of drag and drop', async () => {
@@ -129,6 +171,35 @@ describe('Structure: plan tree', () => {
     expect(el.querySelector('.drop-inside, .drop-before, .drop-after')).toBeNull();
   });
 
+  it('marks the section that receives the node, and moves after the last element', async () => {
+    const { el, store, part, alpha, gamma, settle } = await render();
+    const stub = (row: HTMLElement): void => {
+      row.getBoundingClientRect = () => ({ top: 0, height: 100, left: 0, width: 100, right: 100, bottom: 100, x: 0, y: 0, toJSON: () => ({}) });
+    };
+    stub(rowOf(el, part.id));
+    rowOf(el, gamma.id).dispatchEvent(dragEvent('dragstart', 0));
+    // under the header of an open section: before its first child, inside it
+    rowOf(el, part.id).dispatchEvent(dragEvent('dragover', 90));
+    await settle();
+    expect(rowOf(el, alpha.id).classList).toContain('drop-before');
+    expect(rowOf(el, part.id).classList).toContain('drop-parent');
+    // above the header: outside, no section marked
+    rowOf(el, part.id).dispatchEvent(dragEvent('dragover', 10));
+    await settle();
+    expect(rowOf(el, part.id).classList).toContain('drop-before');
+    expect(el.querySelector('.drop-parent')).toBeNull();
+
+    rowOf(el, alpha.id).dispatchEvent(dragEvent('dragstart', 0));
+    byTestId(el, 'tree-root-drop').dispatchEvent(dragEvent('dragover', 0));
+    await settle();
+    expect(byTestId(el, 'tree-root-drop').classList).toContain('over');
+    byTestId(el, 'tree-root-drop').dispatchEvent(dragEvent('drop', 0));
+    await settle();
+    expect(rowTitles(el).at(-1)).toBe('Alpha');
+    expect(store.rows().at(-1)?.depth).toBe(0);
+    expect(byTestId(el, 'tree-root-drop').classList).not.toContain('over');
+  });
+
   it('opens a text in the writing space on double click', async () => {
     const { el, alpha } = await render();
     rowOf(el, alpha.id).dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
@@ -143,7 +214,8 @@ describe('Structure: plan tree', () => {
     expect(rowTitles(el)).toContain('New section');
     byTestId(el, 'new-text').click();
     await settle();
-    expect(allByTestId(el, 'tree-row')).toHaveLength(7);
+    expect(allByTestId(el, 'tree-row')).toHaveLength(6);
+    expect(allByTestId(el, 'unplaced-row')).toHaveLength(1);
   });
 
   it('lists a text outside the plan and puts it in the plan', async () => {
@@ -157,6 +229,58 @@ describe('Structure: plan tree', () => {
     await settle();
     expect(allByTestId(el, 'unplaced-row')).toHaveLength(0);
     expect(rowTitles(el)).toContain('Alpha');
+  });
+});
+
+describe('Structure: texts outside the plan', () => {
+  const drag = async (from: HTMLElement, to: HTMLElement, settle: () => Promise<void>): Promise<void> => {
+    to.getBoundingClientRect = () => ({ top: 0, height: 100, left: 0, width: 100, right: 100, bottom: 100, x: 0, y: 0, toJSON: () => ({}) });
+    from.dispatchEvent(dragEvent('dragstart', 0));
+    to.dispatchEvent(dragEvent('dragover', 50));
+    to.dispatchEvent(dragEvent('drop', 50));
+    await settle();
+    await settle();
+  };
+
+  it('keeps the block when it is empty and names it in the singular or plural', async () => {
+    const { el, api, alpha, beta, settle } = await render();
+    expect(byTestId(el, 'unplaced-empty').textContent).toContain('No text outside the plan');
+    await api.detachText(alpha.id);
+    await TestBed.inject(StructureStore).load();
+    await settle();
+    expect(byTestId(el, 'unplaced-title').textContent!.trim()).toBe('Text outside the plan');
+    await api.detachText(beta.id);
+    await TestBed.inject(StructureStore).load();
+    await settle();
+    expect(byTestId(el, 'unplaced-title').textContent!.trim()).toBe('Texts outside the plan');
+  });
+
+  it('takes a text out of the plan by dropping it on the block, and puts it back into a section', async () => {
+    const { el, store, part, alpha, settle } = await render();
+    await drag(rowOf(el, alpha.id), byTestId(el, 'unplaced-drop'), settle);
+    expect(rowTitles(el)).not.toContain('Alpha');
+    expect(allByTestId(el, 'unplaced-row')).toHaveLength(1);
+
+    await drag(allByTestId(el, 'unplaced-row')[0]!, rowOf(el, part.id), settle);
+    expect(allByTestId(el, 'unplaced-row')).toHaveLength(0);
+    expect(store.rows().find((r) => r.node.id === alpha.id)?.parentId).toBe(part.id);
+  });
+
+  it('places a text before a row by drag and drop, and refuses a section on the block', async () => {
+    const { el, store, part, alpha, gamma, settle } = await render();
+    await drag(rowOf(el, part.id), byTestId(el, 'unplaced-drop'), settle);
+    expect(rowTitles(el)).toContain('Part');
+    await drag(rowOf(el, alpha.id), byTestId(el, 'unplaced-drop'), settle);
+    const target = rowOf(el, gamma.id);
+    target.getBoundingClientRect = () => ({ top: 0, height: 100, left: 0, width: 100, right: 100, bottom: 100, x: 0, y: 0, toJSON: () => ({}) });
+    allByTestId(el, 'unplaced-row')[0]!.dispatchEvent(dragEvent('dragstart', 0));
+    target.dispatchEvent(dragEvent('dragover', 10));
+    target.dispatchEvent(dragEvent('drop', 10));
+    await settle();
+    await settle();
+    const titles = rowTitles(el);
+    expect(titles.indexOf('Alpha')).toBe(titles.indexOf('Gamma') - 1);
+    expect(store.dragId()).toBeNull();
   });
 });
 
@@ -178,21 +302,20 @@ describe('Structure: arcs and strips', () => {
     await settle();
     expect(allByTestId(el, 'block').map((b) => b.querySelector('strong')!.textContent)).toEqual(['Chapter 1', 'Alpha', 'Beta', 'Gamma']);
     expect(allByTestId(el, 'lane-name')).toHaveLength(1);
+    await store.patchText(alpha.id, { status: 'draft' });
+    await settle();
+    expect(allByTestId(el, 'block')[1]!.querySelector('.chip.status')).not.toBeNull();
     expect(allByTestId(el, 'lane-cell').map((c) => c.dataset['cell'])).toEqual(['off', 'on', 'through', 'on']);
   });
 
-  it('creates an arc for the selected text only, with a hint otherwise', async () => {
+  it('shows the list of all arcs only once one exists, without a second way to create one', async () => {
     const { el, store, beta, settle } = await render();
-    fill(byTestId(el, 'arc-new-name'), 'Quest');
-    byTestId(el, 'arc-new').click();
+    expect(el.querySelector('[data-testid="arcs"]')).toBeNull();
+    await store.addToArc(beta.id, 'Quest');
     await settle();
-    expect(store.arcs()).toEqual([]);
-    expect(TestBed.inject(Notifier).notices().map((n) => n.key)).toEqual(['structure.arc.select-first']);
-    store.select(beta.id);
-    await settle();
-    byTestId(el, 'arc-new').click();
-    await settle();
-    expect(store.arcs()).toEqual([{ name: 'Quest', textIds: [beta.id] }]);
+    const panel = byTestId(el, 'arcs');
+    expect(panel.querySelector('h2')!.textContent).toBe('All arcs');
+    expect(panel.querySelector('input, form')).toBeNull();
   });
 
   it('renames and deletes an arc from the panel, and stresses one line', async () => {
@@ -219,16 +342,96 @@ describe('Structure: arcs and strips', () => {
     await settle();
     const block = (id: string): HTMLElement => el.querySelector<HTMLElement>(`[data-testid="block"][data-id="${id}"]`)!;
     block(gamma.id).dispatchEvent(dragEvent('dragstart', 0));
-    block(alpha.id).getBoundingClientRect = () => ({ top: 0, height: 10, left: 0, width: 100, right: 100, bottom: 10, x: 0, y: 0, toJSON: () => ({}) });
-    block(alpha.id).dispatchEvent(Object.assign(new MouseEvent('dragover', { bubbles: true, cancelable: true, clientX: 10 })));
+    block(alpha.id).getBoundingClientRect = () => ({ top: 0, height: 100, left: 0, width: 100, right: 100, bottom: 10, x: 0, y: 0, toJSON: () => ({}) });
+    block(alpha.id).dispatchEvent(Object.assign(new MouseEvent('dragover', { bubbles: true, cancelable: true, clientY: 10 })));
     await settle();
     expect(block(alpha.id).classList).toContain('drop-before');
-    block(alpha.id).dispatchEvent(new MouseEvent('drop', { bubbles: true, cancelable: true, clientX: 10 }));
+    block(alpha.id).dispatchEvent(new MouseEvent('drop', { bubbles: true, cancelable: true, clientY: 10 }));
     await settle();
     expect(store.narrativeIds().slice(-3)).toEqual([gamma.id, alpha.id, store.narrativeIds().at(-1)!]);
-    block(gamma.id).dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', altKey: true, bubbles: true }));
+    block(gamma.id).dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true }));
     await settle();
     expect(store.rows().find((r) => r.node.id === gamma.id)?.index).toBeGreaterThanOrEqual(0);
+  });
+
+  it('explains that the chronology needs dates instead of one meaningless column', async () => {
+    const { el, api, store, alpha, settle } = await render();
+    byTestId(el, 'view-chronology').click();
+    await settle();
+    expect(byTestId(el, 'chrono-undated').textContent).toContain('No dates yet');
+    const loose = allByTestId(el, 'undated-row').length;
+    allByTestId(el, 'undated-row')[0]!.click();
+    expect(store.selectedId()).not.toBeNull();
+    expect(el.querySelector('[data-testid="chronology"]')).toBeNull();
+    await api.updateText(alpha.id, { date: '2026-01-01' });
+    await store.load();
+    await settle();
+    expect(el.querySelector('[data-testid="chrono-undated"]')).toBeNull();
+    expect(allByTestId(el, 'chrono-item').length).toBe(1);
+    expect(allByTestId(el, 'undated-row').length).toBe(loose - 1);
+  });
+
+  it('draws the arc lines on the chronology too, and marks the entries of a shared moment', async () => {
+    const { el, api, store, alpha, beta, gamma, settle } = await render();
+    await api.updateText(alpha.id, { date: '2026-01-01' });
+    await api.updateText(beta.id, { date: '2026-02-01' });
+    await api.updateText(gamma.id, { date: '2026-03-01' });
+    for (const text of [alpha, gamma]) {
+      store.select(text.id);
+      await settle();
+      fill(byTestId(el, 'arc-name'), 'Revenge');
+      byTestId(el, 'arc-join').click();
+      await settle();
+    }
+    await store.load();
+    byTestId(el, 'view-chronology').click();
+    await settle();
+    expect(allByTestId(el, 'lane-cell').map((c) => c.dataset['cell'])).toEqual(['on', 'through', 'on']);
+    expect(el.querySelectorAll('.lane-gap.through')).toHaveLength(2);
+    expect(allByTestId(el, 'item-arc')).toHaveLength(0);
+
+    await api.updateText(beta.id, { date: '2026-01-01' });
+    await store.load();
+    await settle();
+    expect(allByTestId(el, 'item-arc')).toHaveLength(1);
+  });
+
+  it('keeps the arcs of texts outside the plan, drawn only where the text is shown', async () => {
+    const { el, api, store, alpha, settle } = await render();
+    await api.detachText(alpha.id);
+    await api.updateText(alpha.id, { date: '2026-01-01' });
+    await store.load();
+    store.select(alpha.id);
+    await settle();
+    await store.addToArc(alpha.id, 'Revenge');
+    await settle();
+    expect(store.arcs().map((a) => a.name)).toEqual(['Revenge']);
+    byTestId(el, 'view-chronology').click();
+    await settle();
+    expect(allByTestId(el, 'lane-name')).toHaveLength(1);
+    byTestId(el, 'view-narrative').click();
+    await settle();
+    expect(allByTestId(el, 'lane-name')).toHaveLength(0);
+  });
+
+  it('walks both strips with Up and Down, and writes dates the usual way', async () => {
+    const { el, api, store, alpha, beta, settle } = await render();
+    byTestId(el, 'view-narrative').click();
+    await settle();
+    const node = (testId: string, id: string): HTMLElement => el.querySelector<HTMLElement>(`[data-testid="${testId}"][data-id="${id}"]`)!;
+    node('block', alpha.id).dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    await settle();
+    expect(store.selectedId()).toBe(beta.id);
+
+    await api.updateText(alpha.id, { date: '2026-01-02' });
+    await api.updateText(beta.id, { date: '2026-03-04' });
+    await store.load();
+    byTestId(el, 'view-chronology').click();
+    await settle();
+    expect(node('chrono-item', alpha.id).textContent).toContain('02/01/2026');
+    node('chrono-item', alpha.id).dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    await settle();
+    expect(store.selectedId()).toBe(beta.id);
   });
 
   it('draws the chronological strip in columns and places by drop', async () => {
@@ -273,14 +476,14 @@ describe('Structure: arcs and strips', () => {
     byTestId(el, 'view-chronology').click();
     await settle();
     const item = (id: string): HTMLElement => el.querySelector<HTMLElement>(`[data-testid="chrono-item"][data-id="${id}"]`)!;
-    item(beta.id).dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', altKey: true, bubbles: true }));
+    item(beta.id).dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', altKey: true, bubbles: true }));
     await settle();
     const flat = store.timeline()!.columns.flat().map((i) => i.id);
     expect(flat.indexOf(beta.id)).toBeLessThan(flat.indexOf(alpha.id));
 
     // Problems found by the core are listed, never blocking (D55).
     const columns = store.timeline()!.columns;
-    store.timeline.set({ columns, issues: [{ kind: 'cycle', ids: [alpha.id, beta.id] }] });
+    store.timeline.set({ columns, undated: [], issues: [{ kind: 'cycle', ids: [alpha.id, beta.id] }] });
     await settle();
     const issue = byTestId(el, 'chrono-issue');
     expect(issue.textContent).toContain('Cycle in the order');

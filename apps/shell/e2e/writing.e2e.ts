@@ -13,6 +13,8 @@ test('writes a text with French typography and finds it on disk as Markdown', as
     const folder = await createProject(session, 'Roman', 'fr');
     await page.getByTestId('nav-writing').click();
     await page.getByTestId('new-text').first().click();
+    // the editor takes the focus once loaded: a title typed earlier would land in the body
+    await expect(page.getByTestId('editor')).toHaveAttribute('data-loaded', 'true');
     await page.getByTestId('text-title').fill('Chapitre un');
     await page.getByTestId('text-title').press('Enter');
     await expect(page.getByTestId('editor')).toHaveAttribute('data-loaded', 'true');
@@ -46,10 +48,12 @@ test('reorders the plan and the order is written to plan.yaml', async () => {
   try {
     const folder = await createProject(session, 'Roman');
     await page.getByTestId('nav-structure').click();
-    await page.getByTestId('new-text').click();
-    await expect(page.getByTestId('tree-row')).toHaveCount(1);
-    await page.getByTestId('new-text').click();
-    await expect(page.getByTestId('tree-row')).toHaveCount(2);
+    // a new text starts outside the plan: put it in
+    for (const count of [1, 2]) {
+      await page.getByTestId('new-text').click();
+      await page.getByTestId('unplaced-place').click();
+      await expect(page.getByTestId('tree-row')).toHaveCount(count);
+    }
     const titles = async (): Promise<string[]> => page.getByTestId('tree-row').locator('.title').allInnerTexts();
     // rename through the details panel
     const rename = async (index: number, title: string): Promise<void> => {
@@ -100,6 +104,10 @@ test('exports the selected texts as Markdown to the file the author chose', asyn
 
     const out = join(await mkdtemp(join(tmpdir(), 'wyon-e2e-export-')), 'roman.md');
     await chooseSaveFile(session.app, out);
+    // only the texts of the plan are exported
+    await page.getByTestId('nav-structure').click();
+    await page.getByTestId('unplaced-place').click();
+    await expect(page.getByTestId('tree-row')).toHaveCount(1);
     await page.getByTestId('nav-export').click();
     await page.getByTestId('format-markdown').click();
     await page.getByTestId('export-run').click();
@@ -112,6 +120,33 @@ test('exports the selected texts as Markdown to the file the author chose', asyn
     await chooseSaveFile(session.app, null);
     await page.getByTestId('export-run').click();
     await expect(page.getByTestId('export-cancelled')).toBeVisible();
+    noErrors(session);
+  } finally {
+    await session.close();
+  }
+});
+
+test('drags a text out of the plan and back into a section', async () => {
+  const session = await launch();
+  const { page } = session;
+  try {
+    await createProject(session, 'Roman', 'fr');
+    await page.getByTestId('nav-structure').click();
+    await page.getByTestId('new-text').click();
+    await page.getByTestId('unplaced-place').click();
+    await expect(page.getByTestId('tree-row')).toHaveCount(1);
+    await page.getByTestId('new-section').click();
+    await expect(page.getByTestId('tree-row')).toHaveCount(2);
+    const text = page.getByTestId('tree-row').filter({ hasNot: page.getByTestId('fold') });
+    const section = page.getByTestId('tree-row').filter({ has: page.getByTestId('fold') });
+
+    await text.dragTo(page.getByTestId('unplaced-drop'));
+    await expect(page.getByTestId('tree-row')).toHaveCount(1);
+    await expect(page.getByTestId('unplaced-row')).toHaveCount(1);
+
+    await page.getByTestId('unplaced-row').dragTo(section);
+    await expect(page.getByTestId('unplaced-row')).toHaveCount(0);
+    await expect(page.getByTestId('tree-row').nth(1)).toHaveAttribute('aria-level', '2');
     noErrors(session);
   } finally {
     await session.close();

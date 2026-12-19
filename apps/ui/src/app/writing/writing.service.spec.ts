@@ -59,22 +59,13 @@ describe('WritingService: tabs (D69)', () => {
     expect(service.tabs().find((t) => t.id === b.id)?.title).toBe('Beta');
   });
 
-  it('creates a new text in the same section, right after the current one, and opens it', async () => {
-    const { service, api, a, b } = await scene();
+  it('creates a new text outside the plan, whatever is open, and opens it', async () => {
+    const { service, api, a } = await scene();
     await service.open(a.id);
     const id = await service.newText();
     expect(id).not.toBeNull();
     expect(service.activeId()).toBe(id);
-    const plan = await api.getPlan();
-    const section = plan.items.find((n) => n.kind === 'section')!;
-    expect(section.kind === 'section' && section.children.map((n) => n.id)).toEqual([a.id, id, b.id]);
-  });
-
-  it('creates the new text at the end of the plan when none is open', async () => {
-    const { service, api } = await scene();
-    const id = await service.newText();
-    const plan = await api.getPlan();
-    expect(plan.items.at(-1)?.id).toBe(id);
+    expect((await api.getPlan()).unplaced.map((t) => t.id)).toContain(id);
   });
 
   it('forgets the open texts when the project changes', async () => {
