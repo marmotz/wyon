@@ -18,7 +18,7 @@
 
 ### Composants d'interface non uniformes, menus déroulants en particulier  ·  [overview](bugs/uniform-ui-components/overview.md)
 
-_tâches créées — voir [technical.md](bugs/uniform-ui-components/technical.md)_ — 17/18 tasks done
+_terminé — voir [technical.md](bugs/uniform-ui-components/technical.md)_ — 18/18 tasks done
 
 | Done | Issue | Title | Blocked by |
 |------|-------|-------|------------|
@@ -32,7 +32,7 @@ _tâches créées — voir [technical.md](bugs/uniform-ui-components/technical.m
 | [x] | [#75](https://github.com/marmotz/wyon/issues/75) | feat(ui): add wyon-card | — |
 | [x] | [#76](https://github.com/marmotz/wyon/issues/76) | feat(ui): add wyon-callout | — |
 | [x] | [#77](https://github.com/marmotz/wyon/issues/77) | feat(ui): add wyon-list and wyon-table | #68 |
-| [ ] | [#78](https://github.com/marmotz/wyon/issues/78) | chore(ui): remove dead component styles and complete the catalogue in CLAUDE.md | #69, #70, #71, #72, #73, #74, #75, #76, #77 |
+| [x] | [#78](https://github.com/marmotz/wyon/issues/78) | chore(ui): remove dead component styles and complete the catalogue in CLAUDE.md | #69, #70, #71, #72, #73, #74, #75, #76, #77 |
 | [x] | [#59](https://github.com/marmotz/wyon/issues/59) | feat(ui): add the select shell and wyon-select with keyboard and popover list | — |
 | [x] | [#60](https://github.com/marmotz/wyon/issues/60) | docs: inventory buttons, fields, cards and lists to define the shared component catalogue | — |
 | [x] | [#61](https://github.com/marmotz/wyon/issues/61) | refactor(ui): rebuild multi, type, status and color selects on the select shell | #59 |

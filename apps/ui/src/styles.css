@@ -35,7 +35,6 @@
 :root:not([data-palette]) { --bg: #f7f2e7; --side: #efe6d0; --surface: #fffcf4; --surface-2: #f4ebd3; --text: #2e2616; --muted: #6f6140; --border: #e6d9b8; --accent: #9a6408; --accent-text: #ffffff; --accent-soft: #f8e7b8; --focus: var(--accent); --shadow: 0 1px 2px rgba(60, 40, 10, 0.08), 0 8px 24px rgba(60, 40, 10, 0.12); }
 :root:not([data-palette])[data-theme='dark'] { --bg: #1d1a12; --side: #171510; --surface: #27231a; --surface-2: #2f2a1e; --text: #efe7d2; --muted: #a1946f; --border: #3d3727; --accent: #e8b43c; --accent-text: #1d1a12; --accent-soft: #40351a; --shadow: 0 8px 30px rgba(0, 0, 0, 0.6); }
 html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text); }
-*:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 h1 { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; margin: 0 0 1rem; }
 h2 { font-size: 1.2rem; font-weight: 650; letter-spacing: -0.01em; margin: 1.75rem 0 0.6rem; }
 h3 { font-size: 0.78rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 1.5rem 0 0.6rem; }
@@ -111,13 +110,8 @@ wyon-delete-button { display: inline-flex; }
 .capture-area { min-height: 40vh; font-size: 1.05rem; }
 .notices { position: fixed; right: 1rem; bottom: 1rem; display: flex; flex-direction: column; gap: 0.4rem; z-index: 60; }
 
-/* Inbox */
+/* Two columns: list and detail */
 .split { display: grid; grid-template-columns: minmax(14rem, 22rem) 1fr; gap: 1rem; margin-top: 0.75rem; }
-.note-area { min-height: 16rem; }
-.dropzones { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
-.dropzones p { flex-basis: 100%; margin: 0; }
-.dropzone { padding: 0.5rem 0.8rem; border: 2px dashed var(--border); border-radius: var(--radius); }
-.dropzone.over { border-color: var(--accent); background: var(--surface-2); }
 
 /* Sheet panel */
 .sheet-panel { padding: 0.75rem; }
@@ -381,7 +375,6 @@ wyon-color-select, wyon-status-select, wyon-type-select { display: block; }
 .sheet-detail { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; max-width: none; margin: 0; padding: 0; }
 .detail-head { flex: none; overflow-y: hidden; scrollbar-gutter: stable; padding: 1.1rem max(2.5rem, calc((100% - 52rem) / 2)) 0.6rem; border-bottom: 1px solid var(--border); background: var(--bg); }
 .detail-head .title-input { margin-bottom: 0; }
-.dirty-note { margin: 0.2rem 0 0; }
 .detail-body { flex: 1 1 auto; min-height: 0; overflow: auto; scrollbar-gutter: stable; padding: 1.25rem max(2.5rem, calc((100% - 52rem) / 2)) 4rem; }
 .side { overflow-x: hidden; }
 .sheet-panel { min-width: 0; }
