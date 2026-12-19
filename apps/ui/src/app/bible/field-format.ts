@@ -1,5 +1,5 @@
 import { SHEET_FIELDS, isSheetType, type FieldDef, type Sheet } from '@wyon/core';
-import { formatDate } from './date-format';
+import { formatDate } from '../shared/ui/date-format';
 
 export interface DisplayField {
   readonly def: FieldDef;

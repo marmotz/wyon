@@ -2,16 +2,14 @@ import { Component, computed, inject, input, output } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import type { FieldDef, SheetSummary, TextSummary } from '@wyon/core';
-import { LanguageService } from '../core/i18n/i18n';
 import { DeleteButton } from '../shared/ui/delete-button';
 import { Select, type SelectOption } from '../shared/ui/select';
-import { datePlaceholder, formatDate, parseDate } from './date-format';
+import { DateField } from '../shared/ui/date-field';
 import { Button } from '../shared/ui/button';
 import { Field } from '../shared/ui/field';
 import { Chip } from '../shared/ui/chip';
 import { Card } from '../shared/ui/card';
 import { List } from '../shared/ui/list';
-import { Icon } from '../shared/ui/icon';
 
 interface Nickname {
   name: string;
@@ -38,7 +36,7 @@ const clean = <T extends object>(obj: T): T => Object.fromEntries(Object.entries
  */
 @Component({
   selector: 'wyon-field-editor',
-  imports: [Icon, List, Card, Chip, Button, TranslocoPipe, Select, DeleteButton, Field],
+  imports: [DateField, List, Card, Chip, Button, TranslocoPipe, Select, DeleteButton, Field],
   template: `
     <div wyon-field spaced [label]="'sheet.field.' + def().name | transloco" [for]="'f-' + def().name" [error]="problem()" [attr.data-testid]="'field-' + def().name">
       @switch (def().kind) {
@@ -46,13 +44,7 @@ const clean = <T extends object>(obj: T): T => Object.fromEntries(Object.entries
           <textarea [id]="'f-' + def().name" rows="2" [value]="asText()" (input)="emitText($event)"></textarea>
         }
         @case ('date') {
-          <div class="date-field">
-            <input [id]="'f-' + def().name" type="text" [placeholder]="placeholder()" [value]="shownDate()" (input)="emitDate($event)" />
-            <button type="button" wyon-button icon class="date-pick" [attr.aria-label]="'sheet.pick-date' | transloco" (click)="openPicker(picker)" data-testid="date-pick">
-              <svg wyon-icon name="calendar"></svg>
-            </button>
-            <input #picker class="date-native" type="date" tabindex="-1" aria-hidden="true" [value]="fullDate()" (change)="pickDate($event)" data-testid="date-native" />
-          </div>
+          <wyon-date-field [inputId]="'f-' + def().name" [value]="asText()" (valueChange)="emitId($event)" />
         }
         @case ('enum') {
           <wyon-select [label]="'sheet.field.' + def().name | transloco" [inputId]="'f-' + def().name" [invalid]="!!problem()" [block]="true" [options]="enumOptions()" emptyLabel="" [value]="asText()" (picked)="emitId($event)" [testId]="'f-' + def().name" />
@@ -132,41 +124,11 @@ export class FieldEditor {
   });
   protected readonly identities = computed<Identity[]>(() => (Array.isArray(this.value()) ? (this.value() as Identity[]) : []));
 
-  private readonly language = inject(LanguageService);
   private readonly transloco = inject(TranslocoService);
   private readonly lang = toSignal(this.transloco.langChanges$);
-  protected readonly placeholder = computed(() => datePlaceholder(this.language.active()));
-
-  /** The stored date written the way the interface language does. */
-  protected shownDate(): string {
-    return formatDate(this.asText(), this.language.active());
-  }
-
-  protected emitDate(event: Event): void {
-    const text = parseDate((event.target as HTMLInputElement).value, this.language.active());
-    this.valueChange.emit(text === '' ? undefined : text);
-  }
 
   protected asText(): string {
     return typeof this.value() === 'string' ? (this.value() as string) : '';
-  }
-
-  /** The value when it is a full date (the native picker only knows those). */
-  protected fullDate(): string {
-    return /^\d{4}-\d{2}-\d{2}$/.test(this.asText()) ? this.asText() : '';
-  }
-
-  protected openPicker(picker: HTMLInputElement): void {
-    if (typeof picker.showPicker === 'function') {
-      picker.showPicker();
-    } else {
-      picker.focus();
-    }
-  }
-
-  protected pickDate(event: Event): void {
-    const text = (event.target as HTMLInputElement).value;
-    this.valueChange.emit(text === '' ? undefined : text);
   }
 
   protected asList(): string[] {

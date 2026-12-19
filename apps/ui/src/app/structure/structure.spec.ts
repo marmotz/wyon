@@ -56,6 +56,9 @@ describe('Structure: plan tree', () => {
     fill(byTestId(el, 'detail-title'), 'Prologue', 'change');
     await settle();
     expect(rowTitles(el)).toContain('Prologue');
+    fill(byTestId(el, 'detail-date'), '12/03/2024', 'change');
+    await settle();
+    expect(store.details()[alpha.id]?.date).toBe('2024-03-12');
     fixture.detectChanges();
   });
 

@@ -257,6 +257,7 @@
   "progress.gauge-reached": "{done} / {target} mots",
   "progress.goal-daily": "Objectif du jour",
   "progress.goal-invalid": "Un objectif est un nombre entier de mots, supérieur à zéro.",
+  "progress.date-invalid": "La date du projet doit être complète : jour, mois et année.",
   "progress.goal-project": "Objectif du projet",
   "progress.goal-project-date": "Échéance du projet (facultative)",
   "progress.goal-session": "Objectif de la session",

@@ -70,6 +70,17 @@ describe('Progress', () => {
     expect(el.querySelector('[data-testid="gauge-daily"]')).toBeNull();
   });
 
+  it('refuses a project date that is not a full day', async () => {
+    const { api, el, fixture } = await render();
+    fill(byTestId(el, 'goal-project'), '80000');
+    fill(byTestId(el, 'goal-date'), '2027-06');
+    byTestId(el, 'goals-form').dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    await wait();
+    fixture.detectChanges();
+    expect(textOf(el, '[data-testid="goals-invalid"]')).toContain('day, a month and a year');
+    expect((await api.getProgressGoals()).project).toBeUndefined();
+  });
+
   it('refuses a goal that is not a whole number of words', async () => {
     const { api, el, fixture } = await render();
     fill(byTestId(el, 'goal-session'), '-4');

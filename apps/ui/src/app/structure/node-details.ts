@@ -9,11 +9,12 @@ import { Field } from '../shared/ui/field';
 import { Chip } from '../shared/ui/chip';
 import { Card } from '../shared/ui/card';
 import { Suggest } from '../shared/ui/suggest';
+import { DateField } from '../shared/ui/date-field';
 
 /** Details of the selected section or text: name, label, summary, notes (structure.md), status, date and arcs. */
 @Component({
   selector: 'wyon-node-details',
-  imports: [Card, Chip, Button, TranslocoPipe, StatusSelect, Field, Suggest],
+  imports: [Card, Chip, Button, TranslocoPipe, StatusSelect, Field, Suggest, DateField],
   template: `
     <section wyon-card class="node-details" [attr.aria-label]="'structure.details' | transloco" data-testid="node-details">
       @if (section(); as s) {
@@ -44,7 +45,7 @@ import { Suggest } from '../shared/ui/suggest';
             <wyon-status-select [value]="t.status" (valueChange)="store.patchText(t.id, { status: $event })" testId="detail-status" />
           </div>
           <div wyon-field [label]="'structure.date' | transloco" for="nd-date">
-            <input id="nd-date" type="text" placeholder="YYYY-MM-DD" [value]="t.date ?? ''" (change)="store.patchText(t.id, { date: nul($event) })" data-testid="detail-date" />
+            <wyon-date-field inputId="nd-date" testId="detail-date" [value]="t.date ?? ''" (committed)="store.patchText(t.id, { date: $event || null })" />
           </div>
         </div>
         <div wyon-field [label]="'structure.summary' | transloco" for="nd-summary">

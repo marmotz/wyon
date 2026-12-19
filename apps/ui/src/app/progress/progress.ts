@@ -12,6 +12,7 @@ import { Checkbox } from '../shared/ui/checkbox';
 import { StatusChip } from '../shared/ui/status-chip';
 import { Card } from '../shared/ui/card';
 import { List } from '../shared/ui/list';
+import { DateField } from '../shared/ui/date-field';
 
 interface StatusRow {
   readonly id: string;
@@ -35,7 +36,7 @@ export function parseGoal(raw: string): number | null {
  */
 @Component({
   selector: 'wyon-progress',
-  imports: [List, Card, StatusChip, TranslocoPipe, WritingCalendar, Field, Checkbox],
+  imports: [List, Card, StatusChip, TranslocoPipe, WritingCalendar, Field, Checkbox, DateField],
   template: `
     <section class="page" data-testid="progress">
       <h1>{{ 'nav.progress' | transloco }}</h1>
@@ -92,16 +93,16 @@ export function parseGoal(raw: string): number | null {
           <label wyon-field [label]="'progress.goal-project' | transloco">
             <input type="number" min="1" [value]="draft().project" (input)="edit('project', $event)" data-testid="goal-project" />
           </label>
-          <label wyon-field [label]="'progress.goal-project-date' | transloco">
-            <input type="date" [value]="draft().date" (input)="edit('date', $event)" data-testid="goal-date" />
-          </label>
+          <div wyon-field [label]="'progress.goal-project-date' | transloco" for="goal-date">
+            <wyon-date-field inputId="goal-date" testId="goal-date" [value]="draft().date" (valueChange)="setDate($event)" (committed)="saveGoals()" />
+          </div>
           <div wyon-field>
             <wyon-checkbox row [checked]="draft().counter" (checkedChange)="toggle('counter', $event)" testId="show-counter">{{ 'progress.show-counter' | transloco }}</wyon-checkbox>
             <wyon-checkbox row [checked]="draft().streak" (checkedChange)="toggle('streak', $event)" testId="show-streak">{{ 'progress.show-streak' | transloco }}</wyon-checkbox>
           </div>
         </form>
-        @if (invalid()) {
-          <p class="error small" role="alert" data-testid="goals-invalid">{{ 'progress.goal-invalid' | transloco }}</p>
+        @if (invalid(); as problem) {
+          <p class="error small" role="alert" data-testid="goals-invalid">{{ problem | transloco }}</p>
         }
 
         <h2>{{ 'progress.calendar' | transloco }}</h2>
@@ -162,7 +163,8 @@ export class Progress {
 
   protected readonly view = signal<ProgressView | null>(null);
   protected readonly calendar = signal<readonly DayEntry[]>([]);
-  protected readonly invalid = signal(false);
+  /** Translation key of the reason why the goals are not saved. */
+  protected readonly invalid = signal<string | null>(null);
   protected readonly draft = signal({ daily: '', session: '', project: '', date: '', counter: true, streak: true });
 
   protected readonly statusRows = computed<readonly StatusRow[]>(() => {
@@ -244,9 +246,13 @@ export class Progress {
     });
   }
 
-  protected edit(key: 'daily' | 'session' | 'project' | 'date', event: Event): void {
+  protected edit(key: 'daily' | 'session' | 'project', event: Event): void {
     const value = (event.target as HTMLInputElement).value;
     this.draft.update((d) => ({ ...d, [key]: value }));
+  }
+
+  protected setDate(date: string): void {
+    this.draft.update((d) => ({ ...d, date }));
   }
 
   protected toggle(key: 'counter' | 'streak', checked: boolean): void {
@@ -260,10 +266,14 @@ export class Progress {
     const session = parseGoal(d.session);
     const project = parseGoal(d.project);
     if ([daily, session, project].some((n) => Number.isNaN(n))) {
-      this.invalid.set(true);
+      this.invalid.set('progress.goal-invalid');
       return;
     }
-    this.invalid.set(false);
+    if (project !== null && d.date !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(d.date)) {
+      this.invalid.set('progress.date-invalid');
+      return;
+    }
+    this.invalid.set(null);
     const patch: GoalsPatch = {
       daily,
       session,
