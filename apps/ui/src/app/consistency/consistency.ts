@@ -6,6 +6,7 @@ import { BibleStore } from '../bible/bible-store';
 import { ProjectState } from '../core/project/project-state';
 import { Button } from '../shared/ui/button';
 import { Chip } from '../shared/ui/chip';
+import { Callout } from '../shared/ui/callout';
 
 /**
  * Consistency check (consistency-check.md): problems are reported, tools are offered, the author decides.
@@ -13,7 +14,7 @@ import { Chip } from '../shared/ui/chip';
  */
 @Component({
   selector: 'wyon-consistency',
-  imports: [Chip, Button, RouterLink, TranslocoPipe],
+  imports: [Callout, Chip, Button, RouterLink, TranslocoPipe],
   template: `
     <section class="page" data-testid="consistency">
       <div class="row wrap">
@@ -25,11 +26,11 @@ import { Chip } from '../shared/ui/chip';
       </div>
 
       @if (done() !== null) {
-        <p class="banner" role="status" data-testid="repaired">{{ 'consistency.repaired' | transloco: { count: done() } }}</p>
+        <p wyon-callout role="status" data-testid="repaired">{{ 'consistency.repaired' | transloco: { count: done() } }}</p>
       }
 
       @if (unreadable().length) {
-        <div class="banner warn" role="alert" data-testid="unreadable">
+        <div wyon-callout variant="warn" role="alert" data-testid="unreadable">
           <p>{{ 'consistency.unreadable' | transloco }}</p>
           <ul>
             @for (u of unreadable(); track u.path) {

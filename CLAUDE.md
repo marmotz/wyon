@@ -48,6 +48,7 @@
 | Component | Use |
 |-----------|-----|
 | `wyon-card` | Attribute for every bordered surface. `variant`: `box` (default, padded block), `plain` (frame only, the context sets the padding), `interactive` (large choice or shortcut on a `<a>` or `<button>`). |
+| `wyon-callout` | Attribute for every message block. `variant`: `info` (default), `warn`, `toast` (floating notice), `error` (notice in the danger colour). |
 
 ### Button catalogue
 

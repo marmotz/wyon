@@ -12,6 +12,7 @@ import { Field } from '../shared/ui/field';
 import { Checkbox } from '../shared/ui/checkbox';
 import { Chip } from '../shared/ui/chip';
 import { Card } from '../shared/ui/card';
+import { Callout } from '../shared/ui/callout';
 
 const KINDS: readonly ('change' | 'comment')[] = ['change', 'comment'];
 const STATUSES: readonly FeedbackStatus[] = ['open', 'accepted', 'refused', 'resolved'];
@@ -26,7 +27,7 @@ export const isChange = (kind: FeedbackKind): boolean => kind !== 'comment';
  */
 @Component({
   selector: 'wyon-feedback',
-  imports: [Card, Chip, Button, TranslocoPipe, RouterLink, Select, Field, Checkbox],
+  imports: [Callout, Card, Chip, Button, TranslocoPipe, RouterLink, Select, Field, Checkbox],
   template: `
     <section class="page feedback" data-testid="feedback">
       <div class="row wrap">
@@ -160,7 +161,7 @@ export const isChange = (kind: FeedbackKind): boolean => kind !== 'comment';
                 }
 
                 @if (store.conflicts().has(item.id)) {
-                  <div class="banner warn" role="alert" data-testid="item-conflict">{{ 'feedback.conflict' | transloco }}</div>
+                  <div wyon-callout variant="warn" role="alert" data-testid="item-conflict">{{ 'feedback.conflict' | transloco }}</div>
                 }
 
                 @if (item.replies.length > 0) {

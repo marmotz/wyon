@@ -12,6 +12,7 @@ import { CommandPalette } from './palette/command-palette';
 import { SheetPanel } from './panel/sheet-panel';
 import { SheetPanelService } from './panel/sheet-panel.service';
 import { Button } from '../shared/ui/button';
+import { Callout } from '../shared/ui/callout';
 
 /**
  * The single window (screens.md): spaces bar, main zone, sheet panel on the right.
@@ -19,7 +20,7 @@ import { Button } from '../shared/ui/button';
  */
 @Component({
   selector: 'wyon-shell',
-  imports: [Button, RouterOutlet, RouterLink, Nav, SheetPanel, CommandPalette, QuickCapture, TranslocoPipe],
+  imports: [Callout, Button, RouterOutlet, RouterLink, Nav, SheetPanel, CommandPalette, QuickCapture, TranslocoPipe],
   host: { '(window:keydown)': 'onKey($event)' },
   template: `
     <a class="skip" href="#main">{{ 'shell.skip' | transloco }}</a>
@@ -41,7 +42,7 @@ import { Button } from '../shared/ui/button';
     <wyon-quick-capture />
     <div class="notices" role="status" aria-live="polite" data-testid="notices">
       @for (n of notifier.notices(); track n.id) {
-        <div class="notice" [class.error]="n.kind === 'error'" data-testid="notice">
+        <div wyon-callout [variant]="n.kind === 'error' ? 'error' : 'toast'" data-testid="notice">
           <span>{{ n.key | transloco: n.params }} @if (n.detail) { <span class="muted small">({{ n.detail }})</span> }</span>
           @if (n.link; as link) {
             <a wyon-button size="sm" [routerLink]="link.url" (click)="notifier.dismiss(n.id)" data-testid="notice-link">{{ link.labelKey | transloco }}</a>

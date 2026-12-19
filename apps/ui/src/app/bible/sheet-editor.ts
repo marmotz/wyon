@@ -36,6 +36,7 @@ import { Button } from '../shared/ui/button';
 import { Field } from '../shared/ui/field';
 import { Checkbox } from '../shared/ui/checkbox';
 import { Confirm } from '../shared/ui/confirm';
+import { Callout } from '../shared/ui/callout';
 
 /**
  * Form of one sheet: common fields, the fields suggested by its type (all optional, D10), appearances and
@@ -48,7 +49,7 @@ const AVATAR_DEFAULT = 'default';
 
 @Component({
   selector: 'wyon-sheet-editor',
-  imports: [Confirm, Button, RouterLink, TranslocoPipe, FieldEditor, LinksEditor, SheetAvatar, TagsInput, StatusSelect, ColorSelect, Select, DeleteButton, Field, Checkbox],
+  imports: [Callout, Confirm, Button, RouterLink, TranslocoPipe, FieldEditor, LinksEditor, SheetAvatar, TagsInput, StatusSelect, ColorSelect, Select, DeleteButton, Field, Checkbox],
   template: `
     <section class="sheet-detail" data-testid="sheet-editor" (focusout)="flush()">
       @if (original(); as sheet) {
@@ -93,7 +94,7 @@ const AVATAR_DEFAULT = 'default';
         <div class="detail-body">
 
         @if (sheetProblems().length) {
-          <ul class="plain banner warn column" role="alert" data-testid="sheet-problems">
+          <ul wyon-callout variant="warn" class="plain column" role="alert" data-testid="sheet-problems">
             @for (p of sheetProblems(); track $index) {
               <li>{{ p.message }}</li>
             }

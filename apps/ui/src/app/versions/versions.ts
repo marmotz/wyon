@@ -8,6 +8,7 @@ import { Select, type SelectOption } from '../shared/ui/select';
 import { buildDiffRows, formatSavedAt, type DiffRow } from './diff-rows';
 import { Button } from '../shared/ui/button';
 import { Checkbox } from '../shared/ui/checkbox';
+import { Callout } from '../shared/ui/callout';
 
 export type DiffMode = 'side' | 'inline';
 
@@ -28,7 +29,7 @@ function readMode(): DiffMode {
  */
 @Component({
   selector: 'wyon-versions',
-  imports: [Button, TranslocoPipe, RouterLink, Select, Checkbox],
+  imports: [Callout, Button, TranslocoPipe, RouterLink, Select, Checkbox],
   template: `
     <section class="page versions" data-testid="versions">
       <div class="row wrap">
@@ -65,7 +66,7 @@ function readMode(): DiffMode {
 
           <div>
             @if (conflict()) {
-              <div class="banner warn" role="alert" data-testid="versions-conflict">{{ 'versions.conflict' | transloco }}</div>
+              <div wyon-callout variant="warn" role="alert" data-testid="versions-conflict">{{ 'versions.conflict' | transloco }}</div>
             }
             @if (comparison(); as c) {
               <div class="row wrap">

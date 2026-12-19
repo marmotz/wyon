@@ -4,6 +4,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { chronologyGaps, columnOf } from './chronology';
 import { StructureStore } from './structure-store';
 import { Chip } from '../shared/ui/chip';
+import { Callout } from '../shared/ui/callout';
 
 /**
  * Chronological strip ("frise chronologique", T17): the columns computed by the core from relations and dates.
@@ -12,7 +13,7 @@ import { Chip } from '../shared/ui/chip';
  */
 @Component({
   selector: 'wyon-chronology-strip',
-  imports: [Chip, TranslocoPipe],
+  imports: [Callout, Chip, TranslocoPipe],
   template: `
     <div class="strip-scroll" data-testid="chronology">
       <div class="chrono">
@@ -65,7 +66,7 @@ import { Chip } from '../shared/ui/chip';
       <h2>{{ 'structure.chrono.issues' | transloco }}</h2>
       <ul class="plain" data-testid="chrono-issues">
         @for (issue of issues(); track $index) {
-          <li class="banner warn" data-testid="chrono-issue">
+          <li wyon-callout variant="warn" data-testid="chrono-issue">
             <strong>{{ 'timeline.issue.' + issue.kind | transloco }}</strong>
             <span>{{ issue.titles }}</span>
           </li>

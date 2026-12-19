@@ -10,6 +10,7 @@ import { Button } from '../shared/ui/button';
 import { Field } from '../shared/ui/field';
 import { Checkbox } from '../shared/ui/checkbox';
 import { Chip } from '../shared/ui/chip';
+import { Callout } from '../shared/ui/callout';
 
 interface Row {
   readonly node: PlanViewNode;
@@ -24,7 +25,7 @@ interface Row {
  */
 @Component({
   selector: 'wyon-export',
-  imports: [Chip, Button, TranslocoPipe, RouterLink, Select, Field, Checkbox],
+  imports: [Callout, Chip, Button, TranslocoPipe, RouterLink, Select, Field, Checkbox],
   template: `
     <section class="page export" data-testid="export">
       <h1>{{ 'nav.export' | transloco }}</h1>
@@ -100,7 +101,7 @@ interface Row {
       </div>
 
       @if (store.result(); as r) {
-        <p class="banner" role="status" data-testid="export-done">{{ 'export.done' | transloco: { path: r.path, bytes: r.bytes, texts: r.texts } }}</p>
+        <p wyon-callout role="status" data-testid="export-done">{{ 'export.done' | transloco: { path: r.path, bytes: r.bytes, texts: r.texts } }}</p>
         @if (r.format === 'docx') {
           <p class="muted small" data-testid="export-word-hint">{{ 'export.word-hint' | transloco }}</p>
         }

@@ -14,6 +14,7 @@ import { Field } from '../shared/ui/field';
 import { Checkbox } from '../shared/ui/checkbox';
 import { Chip } from '../shared/ui/chip';
 import { Card } from '../shared/ui/card';
+import { Callout } from '../shared/ui/callout';
 
 export type ProfileOrigin = 'starter' | 'global' | 'project' | 'new';
 
@@ -30,7 +31,7 @@ interface ListItem {
  */
 @Component({
   selector: 'wyon-typography',
-  imports: [Card, Chip, Button, TranslocoPipe, NgTemplateOutlet, Select, Field, Checkbox],
+  imports: [Callout, Card, Chip, Button, TranslocoPipe, NgTemplateOutlet, Select, Field, Checkbox],
   template: `
     <section class="page typography" data-testid="typography">
       <h1>{{ 'nav.typography' | transloco }}</h1>
@@ -79,7 +80,7 @@ interface ListItem {
             <form wyon-card (submit)="$event.preventDefault()" (focusout)="autosave()" data-testid="profile-form">
               <h2>{{ title() }}</h2>
               @if (readOnly()) {
-                <p class="banner" data-testid="readonly-note">{{ 'typo.readonly' | transloco }}</p>
+                <p wyon-callout data-testid="readonly-note">{{ 'typo.readonly' | transloco }}</p>
               }
               <div class="grid2">
                 <label wyon-field [label]="'typo.name' | transloco">

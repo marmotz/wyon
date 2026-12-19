@@ -7,18 +7,19 @@ import { ProjectSettingsForm } from './project-settings-form';
 import { StatusEditor } from './status-editor';
 import { Button } from '../shared/ui/button';
 import { Card } from '../shared/ui/card';
+import { Callout } from '../shared/ui/callout';
 
 /** Entry page of a project (D61): overview and quick access. The opening report is shown, never blocking (D55). */
 @Component({
   selector: 'wyon-project-home',
-  imports: [Card, Button, RouterLink, TranslocoPipe, ProjectSettingsForm, StatusEditor],
+  imports: [Callout, Card, Button, RouterLink, TranslocoPipe, ProjectSettingsForm, StatusEditor],
   template: `
     @if (project.project(); as p) {
       <section class="page" data-testid="project-home">
         <h1>{{ p.meta.title }}</h1>
 
         @if (showReport()) {
-          <div class="banner warn" role="alert" data-testid="report-banner">
+          <div wyon-callout variant="warn" role="alert" data-testid="report-banner">
             <span class="grow">{{ 'home.report' | transloco: { count: project.problemCount() } }}</span>
             <a wyon-button routerLink="/consistency" data-testid="report-review">{{ 'home.report-review' | transloco }}</a>
             <button type="button" wyon-button variant="ghost" (click)="project.reportDismissed.set(true)" data-testid="report-dismiss">
