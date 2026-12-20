@@ -1,0 +1,9 @@
+type = "feature"
+
+en = """
+Writing space with per-language typography, footnotes, margin notes, editor themes and a panel of linked sheets
+"""
+
+fr = """
+Espace d'écriture avec typographie par langue, notes de bas de page, notes en marge, thèmes d'éditeur et panneau des fiches liées
+"""

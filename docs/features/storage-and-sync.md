@@ -1,35 +1,35 @@
-# Stockage et synchronisation (vue utilisateur)
+# Storage and synchronisation (user view)
 
-Approche fonctionnelle uniquement : ce que cela change pour l'auteur.
+Functional approach only: what it changes for the author.
 
-## Fichiers locaux, lisibles
+## Local, readable files
 
-- Les données du projet sont des **fichiers locaux** que l'auteur possède et maîtrise.
-- Format **texte lisible** plutôt que binaire opaque. Avantages voulus :
-  - sauvegardes simples, à la façon de l'auteur ;
-  - synchronisation avec l'outil de son choix s'il le souhaite ;
-  - lisibilité par un humain ou par une IA externe de son choix (voir [ai-integration.md](ai-integration.md)) ;
-  - aucun enfermement (voir [export.md](export.md)).
-- Lecture tolérante : un fichier imparfait ne doit pas devenir illisible.
+- Project data are **local files** that the author owns and controls.
+- **Readable text** format rather than opaque binary. Intended benefits:
+  - simple backups, the author's own way;
+  - synchronisation with the tool of their choice if they wish;
+  - readability by a human or by an external AI of their choice (see [ai-integration.md](ai-integration.md));
+  - no lock-in (see [export.md](export.md)).
+- Tolerant reading: an imperfect file must not become unreadable.
 
 ## Synchronisation
 
-Cas d'usage :
-- Un seul auteur sur plusieurs ordinateurs : une modification sur A se retrouve sur B.
-- Plusieurs co-auteurs (voir [collaboration.md](collaboration.md)) : les modifications des uns arrivent chez les autres, avec gestion des conflits.
+Use cases:
+- A single author on several computers: a change on A shows up on B.
+- Several co-authors (see [collaboration.md](collaboration.md)): each one's changes reach the others, with conflict handling.
 
-Règles :
-- **Pas prioritaire** pour un auteur seul : il peut synchroniser ses fichiers avec ses propres outils.
-- **Requise dès qu'on propose le travail à plusieurs co-auteurs** : la fusion et la gestion des conflits en dépendent.
-- Ni "en ligne obligatoire", ni "hors ligne obligatoire" : option, jamais contrainte.
+Rules:
+- **Not a priority** for a solo author: they can synchronise their files with their own tools.
+- **Required as soon as working with several co-authors is offered**: merging and conflict handling depend on it.
+- Neither "online required" nor "offline required": an option, never a constraint.
 
-## Serveur de synchronisation (D96)
+## Synchronisation server (D96)
 
-WYON propose son **propre serveur de synchronisation** : se connecter avec un compte suffit pour retrouver son projet sur plusieurs ordinateurs ou le partager avec un co-auteur, sans configurer d'outil tiers. Il reste **optionnel** (règle ci-dessus) : l'auteur qui préfère synchroniser ses fichiers lui-même continue de le pouvoir. Ce service est **payant** et **exploité par WYON** (D97) : il n'est pas auto-hébergeable et son protocole n'est pas publié. Les manuscrits y sont **chiffrés de bout en bout** : WYON ne peut pas les lire, et un mot de passe perdu se rattrape par une **clé de récupération** remise à l'auteur. Ce n'est pas un site web : l'application reste desktop unique (D27).
+WYON offers its **own synchronisation server**: signing in with an account is enough to find your project on several computers or share it with a co-author, without configuring a third-party tool. It stays **optional** (rule above): an author who prefers to synchronise their files themselves can still do so. This service is **paid** and **operated by WYON** (D97): it cannot be self-hosted and its protocol is not published. Manuscripts on it are **end-to-end encrypted**: WYON cannot read them, and a lost password is recovered with a **recovery key** given to the author. It is not a website: the application remains desktop only (D27).
 
-Points ouverts, à traiter à part dans la phase technique : hébergement, comptes, confidentialité des manuscrits (chiffrement), coût, disponibilité.
+Open points, to be handled separately in the technical phase: hosting, accounts, confidentiality of manuscripts (encryption), cost, availability.
 
-## Unité de travail
+## Unit of work
 
-- Un **projet par oeuvre** (une nouvelle, un roman, etc.).
-- À garder en tête : une **bibliothèque partageable entre projets** pour les sagas et univers communs. Pas pour la première version, mais rien ne doit l'empêcher.
+- One **project per work** (a short story, a novel, etc.).
+- To keep in mind: a **library shareable between projects** for sagas and common universes. Not for the first version, but nothing must prevent it.

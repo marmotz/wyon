@@ -1,0 +1,9 @@
+type = "feature"
+
+en = """
+Text versions, to compare and restore earlier states
+"""
+
+fr = """
+Versions des textes, pour comparer et restaurer des états antérieurs
+"""

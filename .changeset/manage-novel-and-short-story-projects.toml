@@ -1,0 +1,9 @@
+type = "feature"
+
+en = """
+Manage novel and short story projects stored as plain local files, readable without the application
+"""
+
+fr = """
+Gestion de projets de romans et de nouvelles, stockés en fichiers locaux lisibles sans l'application
+"""

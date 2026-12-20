@@ -1,60 +1,61 @@
 # WYON - Documentation
 
-WYON (Write Your Own Novel) est un outil clé en main pour écrire des nouvelles, des romans, etc., et pour organiser les idées qui y mènent.
+WYON (Write Your Own Novel) is a turnkey tool for writing short stories, novels and so on, and for organising the ideas that lead to them.
 
-Phase actuelle : phase fonctionnelle et phase technique closes ; la phase 1 (auteur seul), la phase 1 bis (retours Word, exports) et la phase 1 ter (ouverture aux IA externes) sont implémentées. Voir l'état ci-dessous. Installation et commandes : [../README.md](../README.md).
+Current phase: the functional and technical phases are closed; phase 1 (solo author), phase 1 bis (Word feedback, exports) and phase 1 ter (opening up to external AIs) are implemented. See the status below. Installation and commands: [../README.md](../README.md).
 
-## État de l'implémentation
+## Implementation status
 
-| Phase de la [feuille de route](roadmap.md) | État | Où |
+| Phase of the [roadmap](roadmap.md) | Status | Where |
 |---|---|---|
-| 1 : socle d'un auteur seul | Implémentée : accueil et projets, note rapide, bible et carte de liens, plan, frises et arcs, éditeur Tiptap avec typographie par langue, notes en marge, panneau de fiches, versions, progression, typographie, cohérence, réglages | `packages/core`, `apps/ui`, `apps/shell` |
-| 1 bis : retours Word, exports | Implémentée : export Word, Markdown, texte brut, ePub et PDF ; import du Word annoté ; écran Retours | `packages/exchange`, `apps/ui/src/app/feedback`, `apps/ui/src/app/exchange` |
-| 1 ter : IA externes | Implémentée : documentation du format, skills d'action et de cohérence, générées depuis le code ([ai/README.md](ai/README.md)) ; aucune IA ni serveur dans WYON | `packages/core/src/ai-docs.ts`, `docs/ai/` |
-| 2 : co-écriture, synchronisation | Non commencée dans l'application ; prototypes et études seulement ([technical/sync.md](technical/sync.md), [technical/sync-server.md](technical/sync-server.md)) | |
+| 1: foundation for a solo author | Implemented: home and projects, quick note, story bible and link map, plan, timelines and arcs, Tiptap editor with per-language typography, margin notes, sheet panel, versions, progress, typography, consistency, settings | `packages/core`, `apps/ui`, `apps/shell` |
+| 1 bis: Word feedback, exports | Implemented: Word, Markdown, plain text, ePub and PDF export; import of annotated Word files; Feedback screen | `packages/exchange`, `apps/ui/src/app/feedback`, `apps/ui/src/app/exchange` |
+| 1 ter: external AIs | Implemented: documentation of the format, action and consistency skills, generated from the code ([ai/README.md](ai/README.md)); no AI and no server in WYON | `packages/core/src/ai-docs.ts`, `docs/ai/` |
+| 2: co-writing, synchronisation | Not started in the application; prototypes and studies only ([technical/sync.md](technical/sync.md), [technical/sync-server.md](technical/sync-server.md)) | |
 
-Vérifié : tests unitaires (`npm test`), types, frontières d'architecture, et tests de bout en bout sur l'application Electron réelle, lancée sans affichage (Playwright). Parcours couverts : création de projet, capture et classement d'une note, fiche et lien, écriture d'un texte (Markdown et caractères typographiques sur le disque), réordonnancement du plan, export Markdown vers un fichier, changement de langue, isolation (ni `require`, ni `process`, ni `ipcRenderer`), rechargement.
+Verified: unit tests (`npm test`), types, architecture boundaries, and end-to-end tests on the real Electron application, run headless (Playwright). Journeys covered: project creation, capture and classification of a note, sheet and link, writing a text (Markdown and typographic characters on disk), reordering the plan, Markdown export to a file, language change, isolation (no `require`, no `process`, no `ipcRenderer`), reload.
 
-Non vérifié ou à faire : Windows et macOS (aucun paquet construit), signature de code, mises à jour automatiques, intégration continue, rpm (outil absent de la machine de construction), accessibilité au lecteur d'écran, projet fermé dans l'interface après un rechargement de la fenêtre (rouvrir depuis les projets récents).
+Not verified or still to do: Windows and macOS (no package built), code signing, automatic updates, continuous integration, rpm (tool missing on the build machine), screen reader accessibility, project closed in the interface after a window reload (reopen it from the recent projects).
 
 ## Index
 
-| Fichier | Contenu |
+| File | Content |
 |---|---|
-| [synthesis.md](synthesis.md) | **Synthèse fonctionnelle** : point d'entrée pour comprendre WYON |
-| [vision.md](vision.md) | Vision, public cible, principes directeurs |
-| [ux-principles.md](ux-principles.md) | Principes d'ergonomie (souris vs clavier, adaptabilité) |
-| [features/quick-capture.md](features/quick-capture.md) | Capture d'inspiration hors cadre, classée en fiche ou en texte à la fermeture |
-| [features/world-building.md](features/world-building.md) | Bible : personnages, lieux, objets, idées, liens |
-| [features/structure.md](features/structure.md) | Structure de l'oeuvre, plan, arcs narratifs |
-| [features/writing.md](features/writing.md) | Expérience d'écriture, styles, raccourcis, versions |
-| [features/progress.md](features/progress.md) | Suivi de progression, objectifs, statuts |
-| [features/assistance.md](features/assistance.md) | Aides à l'écriture sans IA |
-| [features/ai-integration.md](features/ai-integration.md) | Intégration d'une IA externe : format lisible, skills, tolérance |
-| [ai/README.md](ai/README.md) | Documentation du format et skills pour une IA externe (générés depuis le code, en anglais) |
-| [features/annotations.md](features/annotations.md) | Notes de bas de page, notes d'auteur, commentaires |
-| [features/versions.md](features/versions.md) | Historique, différences, restauration fine |
-| [features/editor-appearance.md](features/editor-appearance.md) | Mise en page, thèmes, polices |
-| [research/typography-and-fonts.md](research/typography-and-fonts.md) | Recherche : typographie des dialogues et polices |
-| [features/typography-profiles.md](features/typography-profiles.md) | Profils de typographie globaux et réutilisables |
-| [features/export.md](features/export.md) | Formats d'export |
-| [features/collaboration.md](features/collaboration.md) | Co-auteurs, relecteurs, éditeur, propositions, conflits |
-| [features/word-exchange.md](features/word-exchange.md) | Export et import Word en détail (proposition) |
-| [features/storage-and-sync.md](features/storage-and-sync.md) | Fichiers locaux, synchronisation, projets et bibliothèque |
-| [features/localization.md](features/localization.md) | Langues de l'interface et typographie de l'oeuvre |
-| [features/sheet-types.md](features/sheet-types.md) | Types de fiches et champs conseillés (proposition) |
-| [ux/screens.md](ux/screens.md) | Écrans et navigation (proposition) |
-| [features/sheet-panel.md](features/sheet-panel.md) | Panneau de fiches automatique et manuel |
-| [features/consistency-check.md](features/consistency-check.md) | Vérification de cohérence des fichiers, non bloquante |
-| [features/settings.md](features/settings.md) | Réglages globaux et par projet |
-| [roadmap.md](roadmap.md) | Feuille de route fonctionnelle par phases |
-| [research/editor-workflow-market.md](research/editor-workflow-market.md) | État des lieux : échanges avec éditeurs et relecteurs |
-| [technical/README.md](technical/README.md) | Phase technique : plan des sujets, coque desktop, décisions techniques |
-| [decisions.md](decisions.md) | Journal des décisions prises |
-| [open-questions.md](open-questions.md) | Questions encore ouvertes |
+| [synthesis.md](synthesis.md) | **Functional synthesis**: entry point to understand WYON |
+| [vision.md](vision.md) | Vision, target audience, guiding principles |
+| [ux-principles.md](ux-principles.md) | Interaction design principles (mouse vs keyboard, adaptability) |
+| [features/quick-capture.md](features/quick-capture.md) | Capture of inspiration outside any framework, classified as a sheet or a text on closing |
+| [features/world-building.md](features/world-building.md) | Story bible: characters, places, objects, ideas, links |
+| [features/structure.md](features/structure.md) | Structure of the work, plan, narrative arcs |
+| [features/writing.md](features/writing.md) | Writing experience, styles, shortcuts, versions |
+| [features/progress.md](features/progress.md) | Progress tracking, goals, statuses |
+| [features/assistance.md](features/assistance.md) | Writing aids without AI |
+| [features/ai-integration.md](features/ai-integration.md) | Integration of an external AI: readable format, skills, tolerance |
+| [ai/README.md](ai/README.md) | Documentation of the format and skills for an external AI (generated from the code, in English) |
+| [features/annotations.md](features/annotations.md) | Footnotes, author notes, comments |
+| [features/versions.md](features/versions.md) | History, differences, fine-grained restore |
+| [features/editor-appearance.md](features/editor-appearance.md) | Layout, themes, fonts |
+| [research/typography-and-fonts.md](research/typography-and-fonts.md) | Research: dialogue typography and fonts |
+| [features/typography-profiles.md](features/typography-profiles.md) | Global, reusable typography profiles |
+| [features/export.md](features/export.md) | Export formats |
+| [features/collaboration.md](features/collaboration.md) | Co-authors, reviewers, editor, suggestions, conflicts |
+| [features/word-exchange.md](features/word-exchange.md) | Word export and import in detail (proposal) |
+| [features/storage-and-sync.md](features/storage-and-sync.md) | Local files, synchronisation, projects and library |
+| [features/localization.md](features/localization.md) | Interface languages and typography of the work |
+| [features/sheet-types.md](features/sheet-types.md) | Sheet types and suggested fields (proposal) |
+| [ux/screens.md](ux/screens.md) | Screens and navigation (proposal) |
+| [features/sheet-panel.md](features/sheet-panel.md) | Automatic and manual sheet panel |
+| [features/consistency-check.md](features/consistency-check.md) | Non-blocking consistency check of the files |
+| [features/settings.md](features/settings.md) | Global and per-project settings |
+| [roadmap.md](roadmap.md) | Functional roadmap by phases |
+| [release.md](release.md) | Release procedure |
+| [research/editor-workflow-market.md](research/editor-workflow-market.md) | State of the art: exchanges with editors and reviewers |
+| [technical/README.md](technical/README.md) | Technical phase: topic plan, desktop shell, technical decisions |
+| [decisions.md](decisions.md) | Log of the decisions taken |
+| [open-questions.md](open-questions.md) | Questions still open |
 
 ## Conventions
 
-- Documentation rédigée en français, noms de fichiers en anglais.
-- Un fichier par sujet, rester court ; découper dès qu'un fichier grossit.
-- Toute décision validée est reportée dans [decisions.md](decisions.md).
+- Documentation written in English, file names in English.
+- One file per topic, keep it short; split as soon as a file grows.
+- Every validated decision is recorded in [decisions.md](decisions.md).

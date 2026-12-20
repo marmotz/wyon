@@ -2,6 +2,12 @@ import { Component, computed, input } from '@angular/core';
 
 /** Shapes drawn in more than one place or belonging to no domain list, as path data on a 24x24 grid. */
 export const ICONS = {
+  bolt: 'M13 3 5 14h6l-1 7 8-11h-6z',
+  clock: 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 7v5l3 2',
+  refresh: 'M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5',
+  shield: 'M12 3l7 3v5c0 4.5-3 8.500-7 10-4-1.500-7-5.500-7-10V6z',
+  sparkle: 'M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z',
+  warning: 'M12 4 2.5 20h19zM12 10v4M12 17h.01',
   calendar: 'M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M9 3v4M15 3v4',
   check: 'M5 12.5l4.5 4.5L19 7.5',
   'chevron-down': 'M6 9l6 6 6-6',

@@ -1,99 +1,99 @@
-# Choix du framework d'interface
+# Choice of the UI framework
 
-Sujet 2 bis du [plan technique](README.md).
+Topic 2 bis of the [technical plan](README.md).
 
-**Décision (T6) : Angular. Décision (T7) : Foblex Flow pour la carte de liens**, après le prototype ci-dessous (code dans `prototypes/link-map/`).
+**Decision (T6): Angular. Decision (T7): Foblex Flow for the link map**, after the prototype below (code in `prototypes/link-map/`).
 
 ## Question
 
-L'auteur connaît bien plus Angular que les autres frameworks. React a l'avantage d'un écosystème plus riche, notamment React Flow pour la carte de liens (D60). Existe-t-il en Angular un équivalent suffisant ?
+The author knows Angular much better than the other frameworks. React has the advantage of a richer ecosystem, notably React Flow for the link map (D60). Is there a sufficient equivalent in Angular?
 
-## Ce qui compte
+## What matters
 
-- **L'éditeur de texte** (D69 à D77) : Tiptap, construit sur ProseMirror, est « headless » et sert avec tout framework. Des liaisons Angular communautaires existent (ngx-tiptap, pour Tiptap 3, qui permettent d'afficher des composants Angular dans l'éditeur). Pas de différence majeure entre React et Angular ici.
-- **La carte de liens** (D60, D65) : liens tracés à la souris entre fiches, filtres, centaines de cartes. C'est le point qui distingue WYON des logiciels à formulaires.
+- **The text editor** (D69 to D77): Tiptap, built on ProseMirror, is "headless" and works with any framework. Community Angular bindings exist (ngx-tiptap, for Tiptap 3, which allows displaying Angular components in the editor). No major difference between React and Angular here.
+- **The link map** (D60, D65): links drawn with the mouse between sheets, filters, hundreds of cards. This is what distinguishes WYON from form-based software.
 
-## Équivalents Angular de React Flow
+## Angular equivalents of React Flow
 
-Deux bibliothèques Angular sérieuses ressortent (recherche du 2026-12-15, fonctions vérifiées dans leur documentation).
+Two serious Angular libraries stand out (research of 2026-12-15, features checked in their documentation).
 
 ### Foblex Flow (MIT)
 
-- Bibliothèque **native Angular** (composants standalone, compatible zoneless et rendu serveur).
-- Noeuds entièrement modelés par des templates Angular ; connecteurs posés sur le noeud lui-même ou sur un de ses éléments.
-- Création de connexion par glisser, par clic ou au clavier ; réaffectation d'une connexion ; points de passage ; redimensionnement ; guides d'alignement.
-- Navigation : déplacement, zoom (molette, pincement), mini-carte, ajustement à l'écran ; sélection au rectangle et multiple.
-- **Échelle** : virtualisation des noeuds, mise en cache du rendu, calculs en tâche de fond (optionnels).
-- Disposition automatique (Dagre, ELK), annulation et rétablissement (mode optionnel), accessibilité clavier optionnelle.
-- Ton état à toi : l'application possède les données du graphe.
-- Réserve : écosystème plus petit que celui de React Flow, d'après la comparaison publiée par son propre éditeur.
+- **Native Angular** library (standalone components, compatible with zoneless and server rendering).
+- Nodes entirely modelled by Angular templates; connectors placed on the node itself or on one of its elements.
+- Connection creation by drag, by click or with the keyboard; reassigning a connection; waypoints; resizing; alignment guides.
+- Navigation: panning, zoom (wheel, pinch), minimap, fit to screen; rectangle and multiple selection.
+- **Scale**: node virtualisation, render caching, background computations (optional).
+- Automatic layout (Dagre, ELK), undo and redo (optional mode), optional keyboard accessibility.
+- Your own state: the application owns the graph data.
+- Reservation: smaller ecosystem than React Flow's, according to the comparison published by its own vendor.
 
 ### ng-diagram (Synergy Codes)
 
-- Bibliothèque Angular fondée sur les signaux. Noeuds en composants Angular, ports par côté, connexions par glisser.
-- **Virtualisation** pour de grands diagrammes (depuis la version 1.0.0), mini-carte, sélection au rectangle.
-- Recommandations de performance documentées (mises à jour par lots, composants légers en OnPush).
-- Licence Apache-2.0 (vérifiée dans le paquet installé, version 1.4.0).
+- Angular library based on signals. Nodes as Angular components, ports per side, connections by drag.
+- **Virtualisation** for large diagrams (since version 1.0.0), minimap, rectangle selection.
+- Documented performance recommendations (batched updates, lightweight OnPush components).
+- Apache-2.0 licence (checked in the installed package, version 1.4.0).
 
-### Autres
+### Others
 
-- **ngx-graph** (Swimlane) : plutôt de la **visualisation** avec disposition automatique que de l'édition ; compatibilité Angular et activité du dépôt à vérifier.
-- **rete.js** et d'autres : non évalués.
+- **ngx-graph** (Swimlane): rather **visualisation** with automatic layout than editing; Angular compatibility and repository activity to be checked.
+- **rete.js** and others: not evaluated.
 
-## Constat
+## Finding
 
-L'écart avec React Flow est **plus étroit** que ce que j'avais supposé : mon avis précédent venait d'une recherche incomplète. Le besoin central (noeuds en composants, liens tracés à la souris, zoom, sélection, grands graphes, mini-carte) est couvert en Angular par au moins deux bibliothèques maintenues.
+The gap with React Flow is **narrower** than I had assumed: my previous opinion came from incomplete research. The central need (component nodes, links drawn with the mouse, zoom, selection, large graphs, minimap) is covered in Angular by at least two maintained libraries.
 
-Les sources principales sont la documentation de chaque bibliothèque et un comparatif publié par l'éditeur de Foblex Flow, qui n'est pas indépendant.
+The main sources are each library's documentation and a comparison published by the Foblex Flow vendor, which is not independent.
 
-## Points à vérifier par un test (résultats dans la section suivante)
+## Points to check by testing (results in the next section)
 
-- **Lien de carte à carte** : WYON relie des cartes entières entre elles, pas des ports précis. Les deux bibliothèques fonctionnent par connecteurs ou ports ; il faut confirmer qu'un connecteur posé sur toute la carte rend l'usage naturel (tracer depuis n'importe quel point de la carte).
-- **Centaines de cartes** : fluidité réelle avec virtualisation.
-- **Filtres** : masquage et réaffichage de cartes selon un type, un texte ou une fiche liée.
-- **Mémorisation des positions** des cartes dans les fichiers du projet.
+- **Card-to-card link**: WYON links whole cards together, not specific ports. Both libraries work through connectors or ports; it must be confirmed that a connector placed on the whole card makes usage natural (drawing from any point of the card).
+- **Hundreds of cards**: actual fluidity with virtualisation.
+- **Filters**: hiding and showing cards according to a type, a text or a linked sheet.
+- **Saving card positions** in the project files.
 
-## Résultats du prototype
+## Prototype results
 
-Application Angular 22 (`prototypes/link-map/`), deux routes sur les mêmes données : 200 cartes de 6 types, 300 liens, un store commun à signaux (filtres, positions enregistrées dans le stockage local en attendant les fichiers du projet). Versions testées : @foblex/flow 19.5.0 (MIT), ng-diagram 1.4.0 (Apache-2.0). Mesures dans le navigateur intégré, écran à 120 Hz, une seule exécution : à prendre comme un ordre de grandeur.
+Angular 22 application (`prototypes/link-map/`), two routes on the same data: 200 cards of 6 types, 300 links, a shared signal store (filters, positions saved in local storage until the project files exist). Versions tested: @foblex/flow 19.5.0 (MIT), ng-diagram 1.4.0 (Apache-2.0). Measurements in the built-in browser, 120 Hz screen, a single run: to be taken as an order of magnitude.
 
 | Point | Foblex Flow | ng-diagram |
 |---|---|---|
-| Lien depuis toute la carte | Oui : le corps de la carte est le connecteur (type source-target), le titre sert de poignée de déplacement. Lien créé en glissant d'une carte à l'autre (200 puis 201 liens). | Oui : un port étiré sur tout le corps de la carte, arêtes sans port (flottantes). Lien créé en glissant (300 puis 301). |
-| 200 cartes, 300 liens | 198 ms au premier affichage ; zoom molette : images à 8,3 ms (médiane), 8,5 ms (95e centile), 9,4 ms (max), 200 cartes dans le DOM. | 227 ms au premier affichage ; déplacement : 8,3 ms (médiane), 9,2 ms (95e centile), 21 ms (max), environ 130 cartes dans le DOM (virtualisation). |
-| Filtres type, texte, fiche liée | Oui : les cartes filtrées sortent du modèle, les liens suivent. 7/200 cartes affichées pour une fiche liée. | Oui : drapeau `hidden` posé sur les noeuds, les arêtes suivent. 34/200 pour le type lieu. |
-| Positions mémorisées | Oui, via l'événement de fin de déplacement. | Oui, via `nodeDragEnded`. |
-| Ajustement à l'écran | Fonctionne (`fitToScreen`). | **Désactivé quand la virtualisation est active** (avertissement de la bibliothèque) : il faut choisir entre les deux. |
-| Source de vérité | Une seule : le gabarit se construit depuis le store de l'application. | Deux : le modèle de la bibliothèque et le store, à garder synchronisés (création de liens, filtres). |
+| Link from the whole card | Yes: the card body is the connector (source-target type), the title serves as the move handle. Link created by dragging from one card to another (200 then 201 links). | Yes: a port stretched over the whole card body, edges without port (floating). Link created by dragging (300 then 301). |
+| 200 cards, 300 links | 198 ms on first display; wheel zoom: frames at 8.3 ms (median), 8.5 ms (95th percentile), 9.4 ms (max), 200 cards in the DOM. | 227 ms on first display; panning: 8.3 ms (median), 9.2 ms (95th percentile), 21 ms (max), about 130 cards in the DOM (virtualisation). |
+| Filters by type, text, linked sheet | Yes: filtered cards leave the model, links follow. 7/200 cards shown for a linked sheet. | Yes: `hidden` flag set on the nodes, edges follow. 34/200 for the place type. |
+| Saved positions | Yes, through the move-end event. | Yes, through `nodeDragEnded`. |
+| Fit to screen | Works (`fitToScreen`). | **Disabled when virtualisation is active** (library warning): you have to choose between the two. |
+| Source of truth | A single one: the template is built from the application store. | Two: the library model and the store, to be kept in sync (link creation, filters). |
 
-### Pièges rencontrés
+### Pitfalls encountered
 
-- **Foblex** : `<f-connection-for-create />` est **obligatoire** pour créer un lien en glissant (sans lui, aucun événement, aucune erreur), alors que la documentation le donne pour optionnel. Le thème par défaut dessine les connecteurs en pastille de 20 px : à surcharger en CSS pour que tout le corps de la carte soit actif.
-- **ng-diagram** : le style des ports impose une pastille de 4 px sur un côté : il faut le surcharger (`!important`) pour couvrir la carte. Avertissement de mesure des ports au démarrage (tous attendus, 0 mesurés) : probablement dû à mon port étiré et transparent, non confirmé ; il coïncide avec le délai de premier affichage à 1000 cartes. Le défilement à la molette déplace la vue au lieu de zoomer. Un déplacement près du bord haut provoque un défilement automatique.
-- Non vérifié : au-delà de 1000 cartes, tracé à la main sur écran tactile, réaffectation d'un lien existant, lien créé à 1000 cartes (testé à 200 seulement).
+- **Foblex**: `<f-connection-for-create />` is **mandatory** to create a link by dragging (without it, no event, no error), although the documentation presents it as optional. The default theme draws connectors as a 20 px dot: to be overridden in CSS so that the whole card body is active.
+- **ng-diagram**: the port style imposes a 4 px dot on one side: it must be overridden (`!important`) to cover the card. Port measurement warning at start-up (all expected, 0 measured): probably due to my stretched and transparent port, not confirmed; it coincides with the first display delay at 1000 cards. Wheel scrolling moves the view instead of zooming. Dragging near the top edge triggers automatic scrolling.
+- Not verified: beyond 1000 cards, hand drawing on a touch screen, reassigning an existing link, link created at 1000 cards (tested at 200 only).
 
-### Limite de la vérification
+### Limit of the verification
 
-Le lien et le déplacement ont été testés avec la souris réelle du navigateur intégré, sans test automatisé de bout en bout : les composants des deux cartes n'ont pas de tests (le rendu dépend de la mise en page du navigateur). Les tests unitaires couvrent le store, les filtres et la mémorisation des positions (14 tests).
+Link and move were tested with the real mouse of the built-in browser, without automated end-to-end tests: the components of both maps have no tests (rendering depends on the browser layout). Unit tests cover the store, the filters and the saving of positions (14 tests).
 
-### Test à 1000 cartes (1500 liens)
+### Test with 1000 cards (1500 links)
 
-Même application, `?cards=1000`. Même méthode, une seule exécution, mesures indicatives.
+Same application, `?cards=1000`. Same method, a single run, indicative measurements.
 
-| Mesure | Foblex Flow | ng-diagram |
+| Measurement | Foblex Flow | ng-diagram |
 |---|---|---|
-| Premier affichage | 438 ms | 4 257 ms (délai de mesure des ports, voir pièges) |
-| Zoom ou déplacement : image (médiane / 95e centile / max) | 8,4 / 9,1 / 20,8 ms | 8,3 / 9,2 / 96 ms |
-| Cartes dans le DOM | 1000 (tout est rendu) | environ 250 à 330 (virtualisation) |
-| Filtre « lieu » (167 cartes, 51 liens) | 67 ms jusqu'à l'image suivante | 28 ms |
+| First display | 438 ms | 4,257 ms (port measurement delay, see pitfalls) |
+| Zoom or pan: frame (median / 95th percentile / max) | 8.4 / 9.1 / 20.8 ms | 8.3 / 9.2 / 96 ms |
+| Cards in the DOM | 1000 (everything is rendered) | about 250 to 330 (virtualisation) |
+| "place" filter (167 cards, 51 links) | 67 ms to the next frame | 28 ms |
 
-À 1000 cartes, Foblex reste fluide sans virtualisation de cartes (seuls les liens sont limités à la zone visible, option activée) ; ng-diagram a un premier affichage lent et un pic de 96 ms au déplacement. Non mesuré : zoom avant très fort avec 1000 cartes dans le DOM côté Foblex, mémoire utilisée.
+At 1000 cards, Foblex stays fluid without card virtualisation (only links are limited to the visible area, option enabled); ng-diagram has a slow first display and a 96 ms spike when panning. Not measured: very strong zoom-in with 1000 cards in the DOM on the Foblex side, memory used.
 
-## Recommandation
+## Recommendation
 
-**Angular confirmé, Foblex Flow retenu** pour la carte de liens :
+**Angular confirmed, Foblex Flow retained** for the link map:
 
-1. Les deux bibliothèques passent les quatre points du prototype avec la même fluidité à 200 cartes.
-2. Foblex garde l'application propriétaire des données (une seule source de vérité), ce qui correspond à des fichiers de projet lisibles (stockage local, lisible) ; ng-diagram impose de synchroniser deux états.
-3. Foblex permet l'ajustement à l'écran avec tout le graphe rendu ; ng-diagram oblige à renoncer à la virtualisation pour cela.
-4. Le test à 1000 cartes confirme le choix : Foblex garde 8,4 ms par image et s'affiche en 438 ms. ng-diagram reste le plan B ; au-delà de 1000 cartes, il faudra vérifier Foblex à nouveau (il rend toutes les cartes).
+1. Both libraries pass the four points of the prototype with the same fluidity at 200 cards.
+2. Foblex keeps the application as the owner of the data (a single source of truth), which matches readable project files (local, readable storage); ng-diagram requires synchronising two states.
+3. Foblex allows fit to screen with the whole graph rendered; ng-diagram forces giving up virtualisation for that.
+4. The 1000-card test confirms the choice: Foblex keeps 8.4 ms per frame and displays in 438 ms. ng-diagram remains plan B; beyond 1000 cards, Foblex will need to be checked again (it renders all the cards).

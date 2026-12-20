@@ -100,8 +100,8 @@ describe('Nav', () => {
     ]);
     expect(byTestId(el, 'nav-group-create').textContent?.trim()).toBeTruthy();
     expect(byTestId(el, 'nav-project').textContent?.trim()).not.toBe('');
-    // export, typography and settings sit at the bottom
-    expect([...el.querySelectorAll('.nav-footer a')].map((a) => (a as HTMLElement).dataset['testid'])).toEqual(['nav-export', 'nav-typography', 'nav-settings']);
+    // export, typography, the changelog and settings sit at the bottom
+    expect([...el.querySelectorAll('.nav-footer a')].map((a) => (a as HTMLElement).dataset['testid'])).toEqual(['nav-export', 'nav-typography', 'nav-changelog', 'nav-settings']);
     // every link has an icon
     expect(el.querySelectorAll('.nav a:not(.nav-icon) svg.nav-icon').length).toBe(el.querySelectorAll('.nav li > a').length);
   });

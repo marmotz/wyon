@@ -1,60 +1,60 @@
-# Synthèse fonctionnelle de WYON
+# Functional synthesis of WYON
 
-Clôture de la phase de discussion fonctionnelle. Ce document résume ce que WYON propose ; le détail est dans les fichiers liés et chaque choix est tracé dans [decisions.md](decisions.md).
+Closing of the functional discussion phase. This document summarises what WYON offers; the detail is in the linked files and every choice is traced in [decisions.md](decisions.md).
 
-## En une phrase
+## In one sentence
 
-Une **application desktop** qui permet à un auteur de **noter ses idées, construire son univers, structurer et écrire son oeuvre, suivre sa progression et échanger avec ses relecteurs**, sans jamais lui imposer de méthode.
+A **desktop application** that lets an author **note ideas, build their world, structure and write their work, track progress and exchange with reviewers**, without ever imposing a method.
 
-## Principes directeurs
+## Guiding principles
 
-- **Le logiciel s'adapte à l'auteur** (architecte, jardinier, inspiré) et **la liberté est le maître mot** : rien d'obligatoire, tout complétable plus tard ([vision.md](vision.md)).
-- **Souris pour organiser** (glisser-déposer, liens tracés, carte de liens), **clavier pour écrire** ; toute action souris a un équivalent dans la palette et un raccourci paramétrable ([ux-principles.md](ux-principles.md)).
-- **Fichiers locaux, texte lisible**, lecture tolérante, aucune IA dans WYON mais des skills pour l'IA externe de l'auteur.
-- Synchronisation et co-écriture : **plus tard**, jamais obligatoires.
+- **The software adapts to the author** (architect, gardener, inspired) and **freedom is the key word**: nothing mandatory, everything can be completed later ([vision.md](vision.md)).
+- **Mouse to organise** (drag and drop, drawn links, link map), **keyboard to write**; every mouse action has an equivalent in the palette and a configurable shortcut ([ux-principles.md](ux-principles.md)).
+- **Local files, readable text**, tolerant reading, no AI in WYON but skills for the author's external AI.
+- Synchronisation and co-writing: **later**, never mandatory.
 
-## Ce que fait WYON
+## What WYON does
 
-| Domaine | Contenu | Détail |
+| Area | Content | Detail |
 |---|---|---|
-| Capture | Note libre ouverte en un geste, classée en fiche ou en texte dès sa fermeture | [quick-capture.md](features/quick-capture.md) |
-| Bible | Fiches (personnage à identités multiples, lieu, objet, organisation, événement, idée, environnement, documentation avec médias), liens, carte de liens filtrable | [sheet-types.md](features/sheet-types.md), [world-building.md](features/world-building.md) |
-| Structure | Sections (groupes) et textes (contenu), étiquettes libres, deux ordres (chronologique, narratif), ordre relatif, frises, arcs | [structure.md](features/structure.md) |
-| Écriture | Un texte à la fois avec onglets, styles littéraires, panneau de fiches automatique, actions sur sélection, notes dans la marge, versions fines | [writing.md](features/writing.md), [sheet-panel.md](features/sheet-panel.md), [annotations.md](features/annotations.md), [versions.md](features/versions.md) |
-| Apparence et typographie | Texte centré justifié, thèmes clairs et sombres, polices lisibles, profils de typographie et de mise en page | [editor-appearance.md](features/editor-appearance.md), [typography-profiles.md](features/typography-profiles.md) |
-| Progression | Comptage, objectifs, statuts modifiables, série et calendrier d'écriture | [progress.md](features/progress.md) |
-| Retours éditoriaux | Export Word, import du Word annoté, traitement des propositions, réponses | [word-exchange.md](features/word-exchange.md), [collaboration.md](features/collaboration.md) |
-| Cohérence | Vérification des fichiers à l'ouverture, non bloquante ; contrôles du récit par skills pour IA externe | [consistency-check.md](features/consistency-check.md), [ai-integration.md](features/ai-integration.md) |
-| Navigation | Une fenêtre, espaces, palette d'actions, accueil du projet, démarrage paramétrable | [ux/screens.md](ux/screens.md) |
-| Réglages | Globaux (langue, historique, raccourcis, statuts, profils, polices, démarrage) et par projet | [settings.md](features/settings.md) |
-| Langues | Interface et oeuvre en français, anglais, américain | [localization.md](features/localization.md) |
+| Capture | Free note opened in one gesture, classified as a sheet or a text as soon as it is closed | [quick-capture.md](features/quick-capture.md) |
+| Story bible | Sheets (character with multiple identities, place, object, organisation, event, idea, environment, documentation with media), links, filterable link map | [sheet-types.md](features/sheet-types.md), [world-building.md](features/world-building.md) |
+| Structure | Sections (groups) and texts (content), free labels, two orders (chronological, narrative), relative order, timelines, arcs | [structure.md](features/structure.md) |
+| Writing | One text at a time with tabs, literary styles, automatic sheet panel, actions on a selection, notes in the margin, fine-grained versions | [writing.md](features/writing.md), [sheet-panel.md](features/sheet-panel.md), [annotations.md](features/annotations.md), [versions.md](features/versions.md) |
+| Appearance and typography | Centred, justified text, light and dark themes, readable fonts, typography and layout profiles | [editor-appearance.md](features/editor-appearance.md), [typography-profiles.md](features/typography-profiles.md) |
+| Progress | Counting, goals, editable statuses, writing streak and calendar | [progress.md](features/progress.md) |
+| Editorial feedback | Word export, import of the annotated Word file, processing of suggestions, replies | [word-exchange.md](features/word-exchange.md), [collaboration.md](features/collaboration.md) |
+| Consistency | Non-blocking check of the files on opening; story checks through skills for an external AI | [consistency-check.md](features/consistency-check.md), [ai-integration.md](features/ai-integration.md) |
+| Navigation | One window, areas, action palette, project home, configurable start-up | [ux/screens.md](ux/screens.md) |
+| Settings | Global (language, history, shortcuts, statuses, profiles, fonts, start-up) and per project | [settings.md](features/settings.md) |
+| Languages | Interface and work in French, British English, American English | [localization.md](features/localization.md) |
 
-## Les trois profils d'auteur servis
+## The three author profiles served
 
-- **Architecte** : Bible et Plan d'abord, apparitions prévues, panneau de fiches qui s'ouvre tout seul à l'écriture.
-- **Jardinier** : écrit tout de suite, crée fiches et liens depuis le texte sélectionné.
-- **Inspiré** : note rapide, classement quand il veut.
+- **Architect**: story bible and plan first, planned appearances, sheet panel opening by itself while writing.
+- **Gardener**: writes right away, creates sheets and links from the selected text.
+- **Inspired**: quick note, classifies whenever they want.
 
-## Feuille de route
+## Roadmap
 
-Voir [roadmap.md](roadmap.md).
+See [roadmap.md](roadmap.md).
 
-## Points laissés à vérifier ou à préciser
+## Points left to check or clarify
 
-- **Typographie** : confirmer les règles de départ (français, anglais, américain) auprès d'une référence typographique fiable ([research/typography-and-fonts.md](research/typography-and-fonts.md)).
-- **Polices** : licence et rendu de chaque police candidate (seule Atkinson Hyperlegible Next a été vérifiée) ([features/editor-appearance.md](features/editor-appearance.md)).
-- **Aides à l'écriture sans IA** (répétitions, conseils intégrés) : principe retenu, mais listes de mots, seuils de détection et contenu des conseils non détaillés ([features/assistance.md](features/assistance.md)).
-- **Skills pour IA externe** : familles retenues (action et cohérence), mais contenu précis non détaillé ([features/ai-integration.md](features/ai-integration.md)).
-- **Étude de marché** : aucune donnée trouvée sur les pratiques des maisons d'édition françaises ([research/editor-workflow-market.md](research/editor-workflow-market.md)).
+- **Typography**: confirm the starting rules (French, British English, American English) against a reliable typographic reference ([research/typography-and-fonts.md](research/typography-and-fonts.md)).
+- **Fonts**: licence and rendering of each candidate font (only Atkinson Hyperlegible Next has been checked) ([features/editor-appearance.md](features/editor-appearance.md)).
+- **Writing aids without AI** (repetitions, built-in advice): principle retained, but word lists, detection thresholds and content of the advice not detailed ([features/assistance.md](features/assistance.md)).
+- **Skills for an external AI**: families retained (action and consistency), but precise content not detailed ([features/ai-integration.md](features/ai-integration.md)).
+- **Market study**: no data found on the practices of French publishing houses ([research/editor-workflow-market.md](research/editor-workflow-market.md)).
 
-## Implications à discuter dans la phase technique
+## Implications to discuss in the technical phase
 
-Sans rien décider, voici ce que les besoins fonctionnels imposeront d'examiner :
-- format de fichiers texte lisible, **lecture tolérante** et vérification de cohérence à l'ouverture ;
-- lecture et écriture de **.docx** avec modifications suivies, commentaires et repères invisibles ;
-- **comparaison de textes** (versions, import Word sans suivi) ;
-- **carte de liens** fluide avec des centaines de fiches ;
-- éditeur de texte riche piloté au clavier, avec notes en marge ;
-- lecture de médias (images, sons, vidéos) intégrés ;
-- internationalisation et profils de typographie ;
-- application desktop, fichiers locaux, synchronisation et co-écriture à anticiper pour plus tard.
+Without deciding anything, here is what the functional needs will require examining:
+- readable text file format, **tolerant reading** and consistency check on opening;
+- reading and writing **.docx** with tracked changes, comments and invisible anchors;
+- **text comparison** (versions, Word import without tracked changes);
+- **link map** that stays fluid with hundreds of sheets;
+- keyboard-driven rich text editor, with margin notes;
+- playback of embedded media (images, sounds, videos);
+- internationalisation and typography profiles;
+- desktop application, local files, synchronisation and co-writing to be anticipated for later.

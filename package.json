@@ -1,6 +1,16 @@
 {
   "name": "wyon",
+  "version": "0.0.0",
   "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/marmotz/wyon.git"
+  },
+  "homepage": "https://github.com/marmotz/wyon",
+  "bugs": {
+    "url": "https://github.com/marmotz/wyon/issues"
+  },
+  "license": "GPL-3.0-or-later",
   "workspaces": [
     "packages/*",
     "apps/*"
@@ -8,6 +18,7 @@
   "scripts": {
     "test": "npm test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
+    "test:scripts": "node --test scripts/*.spec.mjs",
     "boundaries": "depcruise --config .dependency-cruiser.cjs packages apps/shell/src apps/ui/src",
     "build": "npm run build -w @wyon/ui && npm run build -w @wyon/shell",
     "e2e": "npm run build && npm run e2e:run -w @wyon/shell",

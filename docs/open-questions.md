@@ -1,22 +1,22 @@
-# Questions ouvertes
+# Open questions
 
-La phase fonctionnelle est close (D95). Restent des points à vérifier ou à détailler plus tard, listés dans [synthesis.md](synthesis.md) :
+The functional phase is closed (D95). Some points remain to be checked or detailed later, listed in [synthesis.md](synthesis.md):
 
-1. **Typographie** : confirmer les règles de départ de chaque langue auprès d'une référence fiable.
-2. **Polices** : vérifier la licence et le rendu de chaque police candidate.
-3. **Aides à l'écriture sans IA** : listes de mots, seuils de détection, contenu des conseils intégrés.
-4. **Skills pour IA externe** : contenu précis des skills d'action et de cohérence.
-5. **Pratiques éditoriales françaises** : peu documentées, à compléter si possible.
-6. **Phase technique** : à ouvrir, en partant des implications listées dans la synthèse.
+1. **Typography**: confirm the starting rules of each language against a reliable reference.
+2. **Fonts**: check the licence and rendering of each candidate font.
+3. **Writing aids without AI**: word lists, detection thresholds, content of the built-in advice.
+4. **Skills for an external AI**: precise content of the action and consistency skills.
+5. **French publishing practices**: poorly documented, to be completed if possible.
+6. **Technical phase**: to be opened, starting from the implications listed in the synthesis.
 
-## Résolues
+## Resolved
 
-- Unité de travail : D11. Données structurées : D10. Langues : D13, D38, D46. Stockage : D14, D15, D57.
-- Capture et classement : D17, D91, D92. Accès par rôle : D18, D19, D45. Conflits : D20, D21.
-- IA externe : D22 à D24, D28, D29. Vérification de cohérence : D50, D55.
-- Échange éditeurs : D25 à D27, D34, D36, D93, D94. Export : D35, D44, D86.
-- Historique : D30, D37, D72 à D74, D80. Fiches : D31, D32, D39 à D42, D52. Ordres : D33, D43, D49.
-- Médias : D48, D57. Réglages : D51. Panneau de fiches : D47, D53, D54.
-- Écrans : D58 à D61, D63. Palette et raccourcis : D59, D64, D83. Carte de liens : D60, D65.
-- Vocabulaire : D62, D67, D68. Éditeur : D69, D70, D75 à D77, D81, D89. Notes : D71, D78, D79.
-- Typographie : D77, D82, D86, D87, D90. Progression : D66, D84, D85, D88.
+- Unit of work: D11. Structured data: D10. Languages: D13, D38, D46. Storage: D14, D15, D57.
+- Capture and classification: D17, D91, D92. Role-based access: D18, D19, D45. Conflicts: D20, D21.
+- External AI: D22 to D24, D28, D29. Consistency check: D50, D55.
+- Exchange with editors: D25 to D27, D34, D36, D93, D94. Export: D35, D44, D86.
+- History: D30, D37, D72 to D74, D80. Sheets: D31, D32, D39 to D42, D52. Orders: D33, D43, D49.
+- Media: D48, D57. Settings: D51. Sheet panel: D47, D53, D54.
+- Screens: D58 to D61, D63. Palette and shortcuts: D59, D64, D83. Link map: D60, D65.
+- Vocabulary: D62, D67, D68. Editor: D69, D70, D75 to D77, D81, D89. Notes: D71, D78, D79.
+- Typography: D77, D82, D86, D87, D90. Progress: D66, D84, D85, D88.

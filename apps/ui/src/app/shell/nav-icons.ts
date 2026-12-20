@@ -11,6 +11,7 @@ export const NAV_ICONS: Readonly<Record<string, string>> = {
   versions: 'M12 7v5l3 2M3 12a9 9 0 1 0 3-6.7M3 4v4h4',
   export: 'M12 15V3M7 8l5-5 5 5M4 15v5h16v-5',
   typography: 'M5 6V4h14v2M12 4v16M9 20h6',
+  changelog: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
   settings: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M6 15v4',
 };
 export const hrProbeXyz = 1;

@@ -1,31 +1,31 @@
-# Principes d'ergonomie
+# Interaction design principles
 
-## Deux modes d'interaction complémentaires
+## Two complementary interaction modes
 
-| Contexte | Mode privilégié | Pourquoi |
+| Context | Preferred mode | Why |
 |---|---|---|
-| Organiser, relier, restructurer (bible, plan, arcs) | Souris | Manipulation directe, rapide, visuelle |
-| Écrire | Clavier | Ne jamais interrompre le flux d'écriture |
+| Organising, connecting, restructuring (story bible, plan, arcs) | Mouse | Direct, fast, visual manipulation |
+| Writing | Keyboard | Never interrupt the writing flow |
 
-## Organisation : souris d'abord
+## Organising: mouse first
 
-- Glisser-déposer pour réordonner, déplacer, classer.
-- Tracer un trait entre deux éléments pour créer un lien (personnage vers lieu, texte vers personnage, etc.).
-- Éviter le "formulaire à cases" comme seul moyen d'éditer une information.
-- Une information doit pouvoir être modifiée là où elle est affichée.
+- Drag and drop to reorder, move and classify.
+- Draw a line between two elements to create a link (character to place, text to character, etc.).
+- Avoid the "form with boxes" as the only way to edit a piece of information.
+- A piece of information must be editable where it is displayed.
 
-## Écriture : clavier d'abord
+## Writing: keyboard first
 
-- Tout style nécessaire accessible par raccourci clavier.
-- Aucun besoin de la souris pour écrire, formater, naviguer, consulter une fiche.
-- Voir [features/writing.md](features/writing.md).
+- Every needed style is reachable with a keyboard shortcut.
+- No need for the mouse to write, format, navigate or consult a sheet.
+- See [features/writing.md](features/writing.md).
 
-## Un équivalent clavier à chaque action souris
+## A keyboard equivalent for every mouse action
 
-Toute action faisable à la souris a son pendant dans la **palette d'actions** et un **raccourci clavier paramétrable** (D64). Voir [ux/screens.md](ux/screens.md).
+Every action doable with the mouse has its counterpart in the **action palette** and a **configurable keyboard shortcut** (D64). See [ux/screens.md](ux/screens.md).
 
-## Adaptabilité
+## Adaptability
 
-- Aucun parcours imposé (voir [vision.md](vision.md)).
-- Tout est optionnel et complétable plus tard.
-- L'interface ne montre que ce qui sert au moment présent ; le reste reste accessible.
+- No imposed path (see [vision.md](vision.md)).
+- Everything is optional and can be completed later.
+- The interface shows only what is useful right now; the rest stays accessible.

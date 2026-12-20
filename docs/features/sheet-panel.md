@@ -1,23 +1,23 @@
-# Panneau de fiches
+# Sheet panel
 
-Zone de l'écran qui affiche des fiches pendant l'écriture ou la navigation. Voir [writing.md](writing.md) et [world-building.md](world-building.md).
+Area of the screen that shows sheets while writing or browsing. See [writing.md](writing.md) and [world-building.md](world-building.md).
 
-## Ouverture automatique
+## Automatic opening
 
-Quand l'auteur ouvre un texte pour l'écrire, **tout ce qui est lié à ce texte apparaît immédiatement et automatiquement** (D53) : personnages, lieux, objets, etc., apparitions prévues comprises. L'auteur voit d'un coup d'oeil ce qu'il est censé avoir dans ce texte.
+When the author opens a text to write it, **everything linked to that text appears immediately and automatically** (D53): characters, places, objects, etc., planned appearances included. The author sees at a glance what they are supposed to have in this text.
 
-## Gestion manuelle
+## Manual management
 
-L'auteur garde la main sur le panneau (D54) :
-- ouvrir une fiche à la main, par recherche ou depuis un lien ;
-- **fermer** n'importe quelle fiche, y compris celles ouvertes automatiquement ;
-- **suivre les liens** de fiche en fiche (une fiche contient des liens vers d'autres fiches) ;
-- **replier et déplier** chaque fiche ;
-- **réordonner** les fiches par glisser/déposer sur l'en-tête de la carte (une barre d'accent indique l'emplacement, avant ou après la carte survolée) ; pas de réordonnancement au clavier ;
-- **épingler** une fiche pour qu'elle reste ouverte quand on change de texte.
+The author stays in control of the panel (D54):
+- open a sheet by hand, by search or from a link;
+- **close** any sheet, including those opened automatically;
+- **follow the links** from sheet to sheet (a sheet contains links to other sheets);
+- **collapse and expand** each sheet;
+- **reorder** sheets by dragging the card header (an accent bar shows the location, before or after the hovered card); no keyboard reordering;
+- **pin** a sheet so that it stays open when switching texts.
 
-Résultat : une bibliothèque de fiches ouvertes que l'auteur organise comme il veut. Une fiche ouverte automatiquement ne se distingue plus visuellement d'une fiche ouverte à la main.
+Result: a library of open sheets that the author organises as they wish. A sheet opened automatically is no longer visually distinct from a sheet opened by hand.
 
-## Principe
+## Principle
 
-L'automatique propose, l'auteur dispose (D1) : rien n'est imposé, tout se ferme.
+Automation proposes, the author disposes (D1): nothing is imposed, everything can be closed.

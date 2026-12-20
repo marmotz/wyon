@@ -111,6 +111,17 @@ describe('Settings', () => {
     expect(TestBed.inject(CommandRegistry).shortcutOf('capture.open')).toBe('Alt+N');
   });
 
+  it('turns the changelog page after an update off, and links to it', async () => {
+    const { api, fixture, el } = await render();
+    const box = byTestId<HTMLInputElement>(el, 'show-changelog');
+    expect(box.checked).toBe(true);
+    box.click();
+    await wait();
+    await fixture.whenStable();
+    expect((await api.getSettings()).showChangelog).toBe(false);
+    expect(byTestId(el, 'changelog-link').getAttribute('href')).toBe('/changelog');
+  });
+
   it('leaves the project settings to the project home', async () => {
     const { el } = await render(true);
     expect(el.querySelector('[data-testid="project-settings"]')).toBeNull();

@@ -1,66 +1,66 @@
-# Écrans et navigation
+# Screens and navigation
 
-Organisation validée dans ses grandes lignes (D58), avec les ajustements ci-dessous.
+Organisation validated in broad outline (D58), with the adjustments below.
 
-## Idée générale
+## General idea
 
-Une seule fenêtre. Un **projet** ouvert se compose d'**espaces** entre lesquels l'auteur passe librement, dans n'importe quel ordre (D1). Un panneau de fiches (voir [../features/sheet-panel.md](../features/sheet-panel.md)), la capture rapide et la palette d'actions sont disponibles **partout**.
+A single window. An open **project** is made of **areas** between which the author moves freely, in any order (D1). A sheet panel (see [../features/sheet-panel.md](../features/sheet-panel.md)), quick capture and the action palette are available **everywhere**.
 
-## Les espaces
+## The areas
 
-| Espace | Rôle | Interaction dominante |
+| Area | Role | Dominant interaction |
 |---|---|---|
-| Accueil du projet | Vue d'ensemble et statistiques du projet | Consultation |
-| Bible | Fiches, et **vue en carte de liens** | Souris : tracer des liens, glisser-déposer |
-| Plan | Structure, frises chronologique et narrative | Souris : réordonner, relier |
-| Écriture | Éditeur du texte | Clavier |
-| Retours | Propositions importées du Word, réponses | Souris et clavier |
-| Progression | Objectifs, statuts, statistiques | Consultation |
+| Project home | Overview and statistics of the project | Consultation |
+| Story bible | Sheets, and **link map view** | Mouse: draw links, drag and drop |
+| Plan | Structure, chronological and narrative timelines | Mouse: reorder, connect |
+| Writing | Text editor | Keyboard |
+| Feedback | Suggestions imported from Word, replies | Mouse and keyboard |
+| Progress | Goals, statuses, statistics | Consultation |
 
-## Palette d'actions
+## Action palette
 
-Un raccourci clavier ouvre une **palette** (D59) : on tape quelques lettres pour aller **immédiatement** vers un espace, une fiche, un texte, ou lancer une action (nouvelle note de capture, importer un Word, exporter, etc.). C'est la voie rapide au clavier ; elle complète la navigation à la souris.
+A keyboard shortcut opens a **palette** (D59): you type a few letters to go **immediately** to an area, a sheet, a text, or run an action (new capture note, import a Word file, export, etc.). It is the fast keyboard path; it complements mouse navigation.
 
-**Règle** (D64) : toute action faisable à la souris a son équivalent dans la palette **et** un raccourci clavier. Les raccourcis sont **paramétrables** dans les réglages de l'application (voir [../features/settings.md](../features/settings.md)).
+**Rule** (D64): every action doable with the mouse has its equivalent in the palette **and** a keyboard shortcut. Shortcuts are **configurable** in the application settings (see [../features/settings.md](../features/settings.md)).
 
-## Vue en carte de liens
+## Link map view
 
-Vue "carte mentale" (mind map) (D60) : **toutes les fiches sous forme de cartes reliées entre elles par des traits**. C'est l'outil central pour créer des liens à la souris : on trace un trait d'une carte à une autre. Voir [../features/world-building.md](../features/world-building.md).
-- **Tout est affiché par défaut** (D65). Des **filtres** réduisent la vue : par type de fiche, par recherche de texte, par fiche liée (n'afficher que ce qui est relié à une fiche choisie).
-- Déplacement libre des cartes, regroupement visuel.
-- Création, modification et suppression de liens directement dans la vue.
+"Mind map" view (D60): **all sheets as cards connected by lines**. It is the central tool for creating links with the mouse: you draw a line from one card to another. See [../features/world-building.md](../features/world-building.md).
+- **Everything is shown by default** (D65). **Filters** narrow the view: by sheet type, by text search, by linked sheet (show only what is connected to a chosen sheet).
+- Free movement of cards, visual grouping.
+- Creating, editing and deleting links directly in the view.
 
-## Écran de démarrage de WYON
+## WYON start-up screen
 
-Au lancement, le comportement est **paramétrable** (D61, voir [../features/settings.md](../features/settings.md)) :
-- **Écran d'accueil** : liste des projets créés, le dernier ouvert en premier ;
-- **ou ouverture immédiate** du dernier projet ouvert.
+At launch, the behaviour is **configurable** (D61, see [../features/settings.md](../features/settings.md)):
+- **Welcome screen**: list of created projects, last opened first;
+- **or immediate opening** of the last opened project.
 
-## Accueil du projet
+## Project home
 
-Page d'entrée de chaque projet (D61) : quelques **statistiques** (mots écrits, avancement par statut, objectifs, activité récente) et accès rapides (continuer à écrire, bible). Un **bloc Cohérence** y liste les problèmes en attente, avec les outils de correction (au-delà de 5, la liste est repliée).
+Entry page of each project (D61): a few **statistics** (words written, progress by status, goals, recent activity) and quick access (continue writing, story bible). A **Consistency block** lists the pending problems there, with the fixing tools (beyond 5, the list is collapsed).
 
-## Éléments présents partout
+## Elements present everywhere
 
-- **Note rapide** : un raccourci ouvre une page vierge quel que soit l'espace, sans perdre sa place (D5).
-- **Panneau de fiches** : à droite ; ouverture automatique en Écriture, gestion manuelle ailleurs.
-- **Palette d'actions** et **recherche globale**.
-- **Indicateur discret** de problèmes de cohérence sur l'entrée Accueil (voir [../features/consistency-check.md](../features/consistency-check.md)).
+- **Quick note**: a shortcut opens a blank page in any area, without losing your place (D5).
+- **Sheet panel**: on the right; automatic opening in Writing, manual management elsewhere.
+- **Action palette** and **global search**.
+- **Discreet indicator** of consistency problems on the Home entry (see [../features/consistency-check.md](../features/consistency-check.md)).
 
-## Disposition type
+## Typical layout
 
 ```
 +----------+------------------------------+----------------+
-| Espaces  |  Zone principale             | Panneau        |
-| (barre)  |  (éditeur, plan, carte...)   | de fiches      |
-|          |                              | (auto + manuel)|
+| Areas    |  Main area                   | Sheet          |
+| (bar)    |  (editor, plan, map...)      | panel          |
+|          |                              | (auto + manual)|
 +----------+------------------------------+----------------+
 ```
 
-## Pour s'adapter aux trois profils
+## Adapting to the three profiles
 
-- **Architecte** : ouvre Bible et Plan en premier.
-- **Jardinier** : ouvre directement Écriture ; les fiches se créent depuis le texte.
-- **Inspiré** : ouvre la note rapide ; le classement vient après.
+- **Architect**: opens Story bible and Plan first.
+- **Gardener**: opens Writing directly; sheets are created from the text.
+- **Inspired**: opens the quick note; classification comes later.
 
-Un auteur n'a jamais à passer par un espace dont il n'a pas besoin.
+An author never has to go through an area they do not need.

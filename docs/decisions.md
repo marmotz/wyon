@@ -1,125 +1,125 @@
-# Décisions
+# Decisions
 
-Journal des décisions fonctionnelles validées.
+Log of the validated functional decisions.
 
-| # | Décision | Source |
+| # | Decision | Source |
 |---|---|---|
-| D1 | Le logiciel s'adapte à l'auteur, pas l'inverse (architecte, jardinier, inspiré) | Discussion 1 |
-| D2 | Pilier "Idées et univers" : capital | Discussion 1 |
-| D3 | Pilier "Structure" : capital ; organisation à la souris (glisser-déposer, liens tracés) | Discussion 1 |
-| D4 | Pilier "Écriture" : entièrement au clavier, styles littéraires de base, retrait automatique | Discussion 1 |
-| D5 | Capture rapide : page libre sans cadre, catégorisée a posteriori | Discussion 1 |
-| D6 | Suivi de progression : validé | Discussion 1 |
-| D7 | Export vers tous les formats usuels | Discussion 1 |
-| D8 | Aides à l'écriture : socle sans IA, pas d'IA intégrée à WYON | Discussion 1, précisé en 3 |
-| D9 | Maître mot : **liberté**. Rien n'est obligatoire (champs, ordre, mode en ligne ou hors ligne) | Discussion 2 |
-| D10 | Aucune donnée obligatoire dans les fiches ; les contrôles de cohérence travaillent avec ce qui existe, sinon ne contrôlent pas. Informations utiles conseillées, jamais imposées | Discussion 2 |
-| D11 | Un projet par oeuvre au départ ; bibliothèque partageable entre projets (sagas) à garder en tête | Discussion 2 |
-| D12 | Travail collaboratif dans le périmètre, par petites briques | Discussion 2 |
-| D13 | Multilingue : interface et typographie de l'oeuvre ; français et anglais au départ | Discussion 2 |
-| D14 | Fichiers locaux au format texte lisible, maîtrisés par l'auteur | Discussion 2 |
-| D15 | Synchronisation : jamais en ligne ni hors ligne obligatoire | Discussion 2 |
-| D17 | Une note de capture catégorisée devient directement l'élément visé ; la note de capture n'existe plus | Discussion 3 |
-| D18 | Co-auteur : utilise WYON, accès à tout le projet, fusion automatique des modifications | Discussion 3 |
-| D19 | Relecteur et éditeur : accès à l'oeuvre seule, lecture seule ; leurs modifications sont des **propositions** que les auteurs valident, refusent ou modifient, avec discussion possible | Discussion 3 |
-| D20 | Conflits de co-écriture : fusion intelligente si possible, sinon écran de comparaison avec choix | Discussion 3 |
-| D21 | Synchronisation non prioritaire pour un auteur seul, **requise** dès qu'on propose la co-écriture | Discussion 3 |
-| D22 | Pas d'IA dans WYON. IA externe choisie et lancée par l'utilisateur ; WYON fournit documentation du format et skills | Discussion 3 |
-| D23 | Lecture tolérante des fichiers : un fichier imparfait ne devient jamais illisible, rien n'est perdu | Discussion 3 |
-| D24 | Contrôles de cohérence sur texte libre : skills pour IA externe, hors de WYON | Discussion 3 |
-| D25 | Échange avec éditeurs et relecteurs : export Word annoté et import des retours dans WYON | Discussion 4 |
-| D26 | Première brique collaborative : **uniquement la gestion Word**. Co-écriture et synchronisation après, sans urgence | Discussion 4 |
-| D27 | Application **desktop unique** au départ ; pas de site web ni d'accès web de lecture pour l'instant | Discussion 4 |
-| D28 | Skills IA de cohérence, par priorité : cohérence globale de l'histoire, physique des personnages, chronologie, décors et lieux | Discussion 4 |
-| D29 | Skills IA d'action : créer une fiche vierge, modifier des champs, etc. Pas de serveur MCP : l'IA utilise des skills pour produire des fichiers compatibles | Discussion 4 |
-| D30 | Historique des versions **configurable** : par nombre (jusqu'à illimité) et/ou par durée | Discussion 4 |
-| D31 | Types de fiches : personnage, lieu, objet, organisation, événement, scène, idée, environnement, documentation. Pas de fiche personnalisée pour le moment | Discussion 5 |
-| D32 | Une même entité qui diffère selon l'époque ou l'univers = plusieurs fiches liées entre elles, pas de champs évolutifs | Discussion 5 |
-| D33 | Les scènes ont deux ordres : chronologique et narratif | Discussion 5 |
-| D34 | À l'import Word, les retours restent visibles et rattachés au passage même si le texte a été modifié depuis l'export | Discussion 5 |
-| D35 | Export = version comme finie (titre, chapitres, texte, notes de bas de page). Notes de bas de page faciles à ajouter dans l'éditeur | Discussion 5 |
-| D36 | Retours importés attribués à une personne désignée à l'import ; réponses des auteurs dans WYON ; à l'export, choix des interlocuteurs cibles dont retours et réponses sont inclus dans le Word | Discussion 5 |
-| D37 | Historique : 10 versions par défaut, pas de durée par défaut, configurable | Discussion 5 |
-| D38 | Modèles de manuscrit : anglais, américain et français | Discussion 5 |
-| D39 | Statut d'avancement, liens et apparitions dans les scènes : communs à **toutes** les fiches | Discussion 5 |
-| D40 | Personnage : une ou plusieurs identités, chacune avec prénom, nom et surnoms contextuels | Discussion 5 |
+| D1 | The software adapts to the author, not the other way round (architect, gardener, inspired) | Discussion 1 |
+| D2 | "Ideas and world" pillar: essential | Discussion 1 |
+| D3 | "Structure" pillar: essential; organising with the mouse (drag and drop, drawn links) | Discussion 1 |
+| D4 | "Writing" pillar: entirely with the keyboard, basic literary styles, automatic indent | Discussion 1 |
+| D5 | Quick capture: free page without a framework, categorised afterwards | Discussion 1 |
+| D6 | Progress tracking: validated | Discussion 1 |
+| D7 | Export to all common formats | Discussion 1 |
+| D8 | Writing aids: foundation without AI, no AI built into WYON | Discussion 1, clarified in 3 |
+| D9 | Key word: **freedom**. Nothing is mandatory (fields, order, online or offline mode) | Discussion 2 |
+| D10 | No mandatory data in sheets; consistency checks work with what exists, otherwise they do not check. Useful information is suggested, never imposed | Discussion 2 |
+| D11 | One project per work at first; keep in mind a library shareable between projects (sagas) | Discussion 2 |
+| D12 | Collaborative work in scope, built in small bricks | Discussion 2 |
+| D13 | Multilingual: interface and typography of the work; French and English at first | Discussion 2 |
+| D14 | Local files in readable text format, controlled by the author | Discussion 2 |
+| D15 | Synchronisation: neither online nor offline is ever mandatory | Discussion 2 |
+| D17 | A categorised capture note becomes the target element directly; the capture note no longer exists | Discussion 3 |
+| D18 | Co-author: uses WYON, access to the whole project, automatic merge of changes | Discussion 3 |
+| D19 | Reviewer and editor: access to the work only, read-only; their changes are **suggestions** that the authors accept, refuse or modify, with possible discussion | Discussion 3 |
+| D20 | Co-writing conflicts: smart merge if possible, otherwise comparison screen with a choice | Discussion 3 |
+| D21 | Synchronisation is not a priority for a solo author, **required** as soon as co-writing is offered | Discussion 3 |
+| D22 | No AI in WYON. External AI chosen and run by the user; WYON provides format documentation and skills | Discussion 3 |
+| D23 | Tolerant reading of files: an imperfect file never becomes unreadable, nothing is lost | Discussion 3 |
+| D24 | Consistency checks on free text: skills for an external AI, outside WYON | Discussion 3 |
+| D25 | Exchange with editors and reviewers: annotated Word export and import of the feedback into WYON | Discussion 4 |
+| D26 | First collaborative brick: **Word handling only**. Co-writing and synchronisation afterwards, without urgency | Discussion 4 |
+| D27 | **Single desktop application** at first; no website and no web reading access for now | Discussion 4 |
+| D28 | AI consistency skills, by priority: overall story consistency, physical description of characters, chronology, settings and places | Discussion 4 |
+| D29 | AI action skills: create a blank sheet, edit fields, etc. No MCP server: the AI uses skills to produce compatible files | Discussion 4 |
+| D30 | **Configurable** version history: by number (up to unlimited) and/or by duration | Discussion 4 |
+| D31 | Sheet types: character, place, object, organisation, event, scene, idea, environment, documentation. No custom sheet for the moment | Discussion 5 |
+| D32 | The same entity that differs by period or universe = several sheets linked together, no evolving fields | Discussion 5 |
+| D33 | Scenes have two orders: chronological and narrative | Discussion 5 |
+| D34 | On Word import, feedback stays visible and attached to the passage even if the text has changed since the export | Discussion 5 |
+| D35 | Export = version as if finished (title, chapters, text, footnotes). Footnotes easy to add in the editor | Discussion 5 |
+| D36 | Imported feedback is attributed to a person designated at import; authors reply in WYON; on export, choice of the target people whose feedback and replies are included in the Word file | Discussion 5 |
+| D37 | History: 10 versions by default, no default duration, configurable | Discussion 5 |
+| D38 | Manuscript templates: British English, American English and French | Discussion 5 |
+| D39 | Progress status, links and appearances in scenes: common to **all** sheets | Discussion 5 |
+| D40 | Character: one or several identities, each with first name, last name and contextual nicknames | Discussion 5 |
 
-| D41 | Apparitions saisissables à l'avance (liste ou glisser vers une scène), même si la scène n'est pas écrite. Documentation : URL, images, sons, vidéos, consultables dans WYON | Discussion 6 |
-| D42 | Un lien vers un personnage à plusieurs identités permet de choisir l'identité | Discussion 6 |
-| D43 | Chronologie en ordre relatif (avant, après, en même temps), sans dates obligatoires | Discussion 6 |
-| D44 | Notes de bas de page : réglage par projet, notes de bas de page par défaut | Discussion 6 |
-| D45 | Personnes (relecteurs, éditeurs) propres à chaque projet | Discussion 6 |
-| D46 | Anglais et américain distincts, y compris dans l'interface, chacun avec sa localisation | Discussion 6 |
+| D41 | Appearances can be entered in advance (list or drag to a scene), even if the scene is not written. Documentation: URL, images, sounds, videos, viewable in WYON | Discussion 6 |
+| D42 | A link to a character with several identities lets you choose the identity | Discussion 6 |
+| D43 | Chronology in relative order (before, after, at the same time), without mandatory dates | Discussion 6 |
+| D44 | Footnotes: per-project setting, footnotes by default | Discussion 6 |
+| D45 | People (reviewers, editors) specific to each project | Discussion 6 |
+| D46 | British and American English are distinct, including in the interface, each with its own localisation | Discussion 6 |
 
-| D47 | Pendant l'écriture d'une scène, les fiches liées (dont apparitions prévues) s'affichent automatiquement dans un panneau consultable | Discussion 7 |
-| D48 | Médias de la documentation intégrés au projet | Discussion 7 |
-| D49 | Relations d'ordre symétriques et cohérentes par construction ; deux frises (chronologique et narrative) ; aucun conflit possible depuis l'interface | Discussion 7 |
-| D50 | À l'ouverture du projet, vérification de cohérence des fichiers ; les problèmes (éditions manuelles ou IA) sont signalés sans bloquer ni corriger seuls | Discussion 7 |
-| D51 | Réglages globaux : langue de l'application, historique. Réglages par projet : notes de bas de page, langue de l'oeuvre, modèle de manuscrit | Discussion 7 |
-| D52 | Champs conseillés des types de fiches : validés | Discussion 7 |
+| D47 | While writing a scene, the linked sheets (including planned appearances) are shown automatically in a consultable panel | Discussion 7 |
+| D48 | Documentation media embedded in the project | Discussion 7 |
+| D49 | Order relations symmetrical and consistent by construction; two timelines (chronological and narrative); no conflict possible from the interface | Discussion 7 |
+| D50 | On opening the project, consistency check of the files; problems (manual or AI edits) are reported without blocking or being fixed on their own | Discussion 7 |
+| D51 | Global settings: application language, history. Per-project settings: footnotes, language of the work, manuscript template | Discussion 7 |
+| D52 | Suggested fields of the sheet types: validated | Discussion 7 |
 
-| D53 | Fiches liées à une scène : ouvertes immédiatement et automatiquement dans le panneau pendant l'écriture | Discussion 8 |
-| D54 | Panneau de fiches : ouverture manuelle, fermeture (même des fiches automatiques), navigation par liens, repli, réordonnancement, épinglage | Discussion 8 |
-| D55 | À l'ouverture : fenêtre listant les erreurs de cohérence avec outils de correction ; jamais bloquant. Erreurs : ordre contradictoire, lien vers fiche inexistante, champ inexistant, format non autorisé. Problèmes ré-affichés sur la fiche concernée (champ en rouge). Fiche entièrement illisible : l'auteur est averti | Discussion 8 |
-| D56 | Thème suivant : l'UX (écrans et navigation), à partir d'une proposition en [ux/screens.md](ux/screens.md) | Discussion 8 |
-| D57 | Aucune limite de taille pour les médias intégrés. La synchronisation n'est pas fournie au départ (requise seulement pour la co-écriture, phase 2) : l'auteur synchronise ses fichiers avec ses propres outils | Discussion 8 |
+| D53 | Sheets linked to a scene: opened immediately and automatically in the panel while writing | Discussion 8 |
+| D54 | Sheet panel: manual opening, closing (even of automatic sheets), navigation by links, collapsing, reordering, pinning | Discussion 8 |
+| D55 | On opening: a window listing consistency errors with tools to fix them; never blocking. Errors: contradictory order, link to a non-existent sheet, non-existent field, unauthorised format. Problems shown again on the sheet concerned (field in red). Sheet entirely unreadable: the author is warned | Discussion 8 |
+| D56 | Next topic: the UX (screens and navigation), starting from a proposal in [ux/screens.md](ux/screens.md) | Discussion 8 |
+| D57 | No size limit for embedded media. Synchronisation is not provided at first (required only for co-writing, phase 2): the author synchronises their files with their own tools | Discussion 8 |
 
-| D58 | Organisation des écrans validée : une fenêtre, espaces (accueil du projet, boîte de réception, bible, plan, écriture, retours, progression), panneau de fiches et capture rapide partout | Discussion 9 |
-| D59 | Palette d'actions accessible par raccourci : accès immédiat à un espace, une fiche, une action | Discussion 9 |
-| D60 | Vue en carte de liens (mind map) de toutes les fiches, outil principal pour créer des liens à la souris | Discussion 9 |
-| D61 | Démarrage paramétrable (liste des projets ou ouverture du dernier projet) ; chaque projet a une page d'accueil avec statistiques | Discussion 9 |
-| D62 | Le contenant de texte est libre : une oeuvre peut tenir en un seul contenant (poème, article, nouvelle) ou en avoir plusieurs, sur autant de niveaux que voulu. Le terme "scène" est à remplacer par un terme neutre | Discussion 9 |
-| D63 | Vues du plan indispensables au départ : arborescence, cartes, frise chronologique, frise narrative | Discussion 9 |
+| D58 | Screen organisation validated: one window, areas (project home, inbox, story bible, plan, writing, feedback, progress), sheet panel and quick capture everywhere | Discussion 9 |
+| D59 | Action palette reachable by shortcut: immediate access to an area, a sheet, an action | Discussion 9 |
+| D60 | Link map view (mind map) of all sheets, the main tool for creating links with the mouse | Discussion 9 |
+| D61 | Configurable start-up (project list or opening the last project); each project has a home page with statistics | Discussion 9 |
+| D62 | The text container is free: a work can fit in a single container (poem, article, short story) or have several, at as many levels as wanted. The term "scene" is to be replaced with a neutral term | Discussion 9 |
+| D63 | Plan views essential at first: tree, cards, chronological timeline, narrative timeline | Discussion 9 |
 
-| D64 | Toute action faisable à la souris a son équivalent dans la palette d'actions et un raccourci clavier, paramétrable dans les réglages de l'application | Discussion 10 |
-| D65 | Carte de liens : tout affiché par défaut, filtres par type, par recherche de texte, par fiche liée | Discussion 10 |
-| D66 | Statistiques de l'accueil du projet validées : mots écrits, avancement par statut, objectifs, activité récente, problèmes en attente | Discussion 10 |
+| D64 | Every action doable with the mouse has its equivalent in the action palette and a keyboard shortcut, configurable in the application settings | Discussion 10 |
+| D65 | Link map: everything shown by default, filters by type, by text search, by linked sheet | Discussion 10 |
+| D66 | Project home statistics validated: words written, progress by status, goals, recent activity, pending problems | Discussion 10 |
 
-| D67 | Vocabulaire : **Section** = groupe (contient des sections et des textes, s'imbrique) ; **Texte** = contenu écrit, feuille de l'arbre. Remplace "scène" : le type de fiche "Scène" devient "Texte (et Section)" | Discussion 11 |
-| D68 | Une section ou un texte peut recevoir une étiquette libre ("partie", "chapitre", "scène", "poème") sans que cela change son comportement | Discussion 11 |
+| D67 | Vocabulary: **Section** = group (contains sections and texts, can be nested); **Text** = written content, leaf of the tree. Replaces "scene": the sheet type "Scene" becomes "Text (and Section)" | Discussion 11 |
+| D68 | A section or a text can receive a free label ("part", "chapter", "scene", "poem") without changing its behaviour | Discussion 11 |
 
-| D69 | Éditeur : un seul texte à la fois, onglets pour passer d'un texte à l'autre, panneau de fiches à côté ; raccourci pour créer un nouveau texte (hors du plan : l'auteur le place ensuite) | Discussion 12 |
-| D70 | Actions sur texte sélectionné (raccourci, palette, clic droit) : lier à une fiche, créer une fiche depuis le texte (choix du type, fiche ouverte sur le côté, à remplir maintenant ou plus tard), ajouter une note | Discussion 12 |
-| D71 | Notes : création par raccourci, bouton, palette ou clic droit ; pastille en exposant ; distinction visuelle entre notes de bas de page et notes d'auteur ; commentaires affichés en marge ; liste des notes par texte, section ou oeuvre | Discussion 12 |
-| D72 | Versions : une version est enregistrée quand l'auteur quitte le texte ; entre-temps il modifie la prochaine version | Discussion 12 |
-| D73 | Liste des versions : date, heure, nombre d'ajouts et de suppressions ; un clic affiche la différence avec la version courante | Discussion 12 |
-| D74 | Restauration fine : appliquer une modification de l'ancienne version à la version courante, ou modifier directement la version courante depuis l'écran de différence | Discussion 12 |
-| D75 | Apparence : texte centré et justifié, pas de mode sans distraction pour le moment, plusieurs thèmes (clairs privilégiés, sombres aussi) | Discussion 12 |
-| D76 | Polices : critère principal la facilité de lecture, puis l'esthétique ; liste à établir après recherche | Discussion 12 |
-| D77 | Styles de base et conventions de dialogue selon la langue de l'oeuvre (français, anglais, américain), à vérifier auprès d'une référence typographique ; raccourcis par défaut décidés action par action (seulement pour les actions fréquentes) | Discussion 12 |
+| D69 | Editor: one text at a time, tabs to switch between texts, sheet panel alongside; shortcut to create a new text (outside the plan: the author places it afterwards) | Discussion 12 |
+| D70 | Actions on selected text (shortcut, palette, right-click): link to a sheet, create a sheet from the text (choice of type, sheet opened on the side, to be filled in now or later), add a note | Discussion 12 |
+| D71 | Notes: created by shortcut, button, palette or right-click; superscript marker; visual distinction between footnotes and author notes; comments shown in the margin; list of notes per text, section or work | Discussion 12 |
+| D72 | Versions: a version is recorded when the author leaves the text; meanwhile they are editing the next version | Discussion 12 |
+| D73 | Version list: date, time, number of additions and deletions; a click shows the difference from the current version | Discussion 12 |
+| D74 | Fine-grained restore: apply a change from the old version to the current one, or edit the current version directly from the difference screen | Discussion 12 |
+| D75 | Appearance: centred and justified text, no distraction-free mode for the moment, several themes (light preferred, dark too) | Discussion 12 |
+| D76 | Fonts: main criterion readability, then aesthetics; list to be established after research | Discussion 12 |
+| D77 | Basic styles and dialogue conventions according to the language of the work (French, British English, American English), to be checked against a typographic reference; default shortcuts decided action by action (only for frequent actions) | Discussion 12 |
 
-| D78 | Toutes les notes (bas de page, auteur, retours) s'affichent dans la marge, distinguées par icône et couleur ; un seul mode d'affichage | Discussion 13 |
-| D79 | Notes d'auteur : état traité (case à cocher) ; liaison possible à une fiche, pas à un champ | Discussion 13 |
-| D80 | Différence entre versions : affichage côte à côte ou intégré, au choix ; mise en évidence à la façon de Git, clarté pour l'auteur avant tout | Discussion 13 |
-| D81 | Polices de départ : sans empattement, modernes et jolies | Discussion 13 |
-| D82 | Typographie : profils globaux réutilisables dans les oeuvres, partis d'une norme trouvée, modifiables et multipliables (même plusieurs par langue) ; tout est paramétrable (tirets, espaces, césure, retraits, interlignes, espacement des paragraphes, etc.) | Discussion 13 |
-| D83 | Raccourcis : toutes les actions en reçoivent un au départ ; on en retire si trop nombreux | Discussion 13 |
+| D78 | All notes (footnotes, author notes, feedback) are shown in the margin, distinguished by icon and colour; a single display mode | Discussion 13 |
+| D79 | Author notes: resolved state (checkbox); linking possible to a sheet, not to a field | Discussion 13 |
+| D80 | Difference between versions: side-by-side or inline display, as chosen; Git-like highlighting, clarity for the author above all | Discussion 13 |
+| D81 | Starting fonts: sans-serif, modern and pretty | Discussion 13 |
+| D82 | Typography: global profiles reusable across works, starting from an established standard, editable and multipliable (even several per language); everything is configurable (dashes, spaces, hyphenation, indents, line spacing, paragraph spacing, etc.) | Discussion 13 |
+| D83 | Shortcuts: every action gets one at first; remove some if there are too many | Discussion 13 |
 
-| D84 | Statuts de départ : "À compléter" et "Fait", pas de "final" ; liste modifiable par l'auteur dans les réglages de l'application | Discussion 14 |
-| D85 | Suivi de progression validé : comptage (manuscrit, notes de bas de page comprises, total et net du jour), objectifs (jour, calculé depuis l'échéance ou saisi, projet avec date possible, section ou texte) | Discussion 14 |
-| D86 | Le modèle de manuscrit est fusionné dans le profil de typographie : un seul concept "profil de typographie et de mise en page", en deux parties (règles de texte, mise en page) | Discussion 14 |
-| D87 | Profils de départ (français, anglais, américain) basés sur les résultats de la recherche, à confirmer auprès d'une référence | Discussion 14 |
+| D84 | Starting statuses: "To complete" and "Done", no "final"; list editable by the author in the application settings | Discussion 14 |
+| D85 | Progress tracking validated: counting (manuscript, footnotes included, total and net of the day), goals (day, computed from the deadline or entered; project with a possible date; section or text) | Discussion 14 |
+| D86 | The manuscript template is merged into the typography profile: a single concept "typography and layout profile", in two parts (text rules, layout) | Discussion 14 |
+| D87 | Starting profiles (French, British English, American English) based on the research results, to be confirmed against a reference | Discussion 14 |
 
-| D88 | Série d'écriture retenue (optionnelle) ; calendrier d'écriture à la façon des contributions GitHub, couleur selon la quantité écrite par jour | Discussion 15 |
-| D89 | Polices : toutes les candidates proposées, Atkinson Hyperlegible Next par défaut, choix dans les réglages de l'application | Discussion 15 |
-| D90 | Profil de typographie et de mise en page : découpage en deux parties validé ; règles de départ à vérifier auprès d'une référence fiable avant implémentation | Discussion 15 |
+| D88 | Writing streak retained (optional); writing calendar in the style of GitHub contributions, colour according to the quantity written per day | Discussion 15 |
+| D89 | Fonts: all candidates offered, Atkinson Hyperlegible Next by default, choice in the application settings | Discussion 15 |
+| D90 | Typography and layout profile: two-part split validated; starting rules to be checked against a reliable reference before implementation | Discussion 15 |
 
-| D91 | Boîte de réception validée : classement vers nouvelle fiche, nouveau texte dans le plan ou ajout à une fiche existante ; scission d'une note par sélection ; corbeille récupérable ; compteur sans relance ; capture rapide seulement quand WYON est ouvert (pas de raccourci global) | Discussion 16 |
+| D91 | Inbox validated: classification into a new sheet, a new text in the plan or addition to an existing sheet; splitting a note by selection; recoverable trash; counter without reminders; quick capture only while WYON is open (no global shortcut) | Discussion 16 |
 
-| D92 | Correction de D91 : une note de capture devient une nouvelle fiche ou un nouveau texte ; elle ne s'ajoute **pas** à une fiche existante | Discussion 17 |
-| D93 | Échange Word validé : repères invisibles dans l'export (comparaison de texte en secours), un fichier peut contenir les annotations de plusieurs personnes (séparation automatique par nom d'auteur Word, association à des personnes du projet), changements de simple mise en forme ignorés au départ, réexport avec retours précédents et leur statut | Discussion 17 |
+| D92 | Correction of D91: a capture note becomes a new sheet or a new text; it is **not** added to an existing sheet | Discussion 17 |
+| D93 | Word exchange validated: invisible anchors in the export (text comparison as a fallback), one file can contain the annotations of several people (automatic separation by Word author name, association with people of the project), pure formatting changes ignored at first, re-export with previous feedback and its status | Discussion 17 |
 
-| D94 | Texte modifié sans suivi dans Word : WYON compare le fichier reçu à la version exportée et en tire des propositions | Discussion 18 |
-| D95 | Fin de la phase fonctionnelle : synthèse dans [synthesis.md](synthesis.md) ; la phase technique suivra, découlant des besoins | Discussion 18 |
-| D96 | La synchronisation passe par un **serveur géré par WYON** (compte, connexion simple), **optionnel** : un auteur seul ou qui préfère ses propres outils n'en a pas besoin. Un abonnement est une piste, pas une décision. Précise D21 et D27 : c'est un service de synchronisation, sans interface web | Technique 10 |
-| D97 | Le serveur est un **service payant (SaaS) opéré par WYON** : pas d'auto-hébergement, protocole non publié ni documenté publiquement. Les données y sont **chiffrées de bout en bout** : le serveur ne lit jamais les manuscrits. Précise D96 (l'abonnement paie le service, jamais l'accès aux données) | Technique 11 |
-| D98 | Interface : police **Inter** (embarquée) pour l'application et l'éditeur par défaut, 5 palettes de couleurs chaleureuses (Miel par défaut, Terracotta, Sauge, Prune, Rose poudré), chacune en clair et en sombre, au choix dans les réglages de l'application. Remplace Atkinson Hyperlegible Next comme défaut de D89 (toujours proposée) | Retour utilisateur sur l'UI |
-| D99 | La boîte de réception disparaît, ce qui complète D91 et D92 : la capture rapide demande le classement tout de suite (Texte à la racine du plan, ou un type de fiche, dernier choix préselectionné) et crée directement l'élément. Plus de scission d'une note ni de corbeille de notes ; les notes restantes deviennent des fiches idée à l'ouverture du projet | Retour utilisateur sur l'UI |
+| D94 | Text edited without tracked changes in Word: WYON compares the received file with the exported version and derives suggestions from it | Discussion 18 |
+| D95 | End of the functional phase: synthesis in [synthesis.md](synthesis.md); the technical phase will follow, derived from the needs | Discussion 18 |
+| D96 | Synchronisation goes through a **server managed by WYON** (account, simple connection), **optional**: an author who is alone or prefers their own tools does not need it. A subscription is a lead, not a decision. Clarifies D21 and D27: it is a synchronisation service, without a web interface | Technical 10 |
+| D97 | The server is a **paid service (SaaS) operated by WYON**: no self-hosting, protocol neither published nor publicly documented. Data on it is **end-to-end encrypted**: the server never reads the manuscripts. Clarifies D96 (the subscription pays for the service, never for access to the data) | Technical 11 |
+| D98 | Interface: **Inter** font (embedded) for the application and the editor by default, 5 warm colour palettes (Honey by default, Terracotta, Sage, Plum, Powder pink), each in light and dark, selectable in the application settings. Replaces Atkinson Hyperlegible Next as the default of D89 (still offered) | User feedback on the UI |
+| D99 | The inbox disappears, which completes D91 and D92: quick capture asks for classification right away (Text at the root of the plan, or a sheet type, last choice preselected) and creates the element directly. No more note splitting or note trash; remaining notes become idea sheets when the project opens | User feedback on the UI |
 
-Note : dans les lignes D31, D33, D39, D41, D47, D53 et D62 ci-dessus, "scène" est le mot d'origine ; il se lit désormais "texte" (voir D67).
+Note: in rows D31, D33, D39, D41, D47, D53 and D62 above, "scene" is the original word; it now reads "text" (see D67).
 
-D16 (IA optionnelle sur les fichiers) est remplacée par D22.
+D16 (optional AI on files) is replaced by D22.
 
-D96 précise D27 : l'application reste desktop unique, sans site web ; le serveur ne fait que synchroniser.
+D96 clarifies D27: the application remains desktop only, without a website; the server only synchronises.
 
-D99 complète D91 et D92 : la boîte de réception n'existe plus.
+D99 completes D91 and D92: the inbox no longer exists.

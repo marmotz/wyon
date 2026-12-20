@@ -1,25 +1,25 @@
-# Structure de l'oeuvre
+# Structure of the work
 
-Pilier jugé **capital**, avec une ergonomie souris privilégiée.
+Pillar considered **essential**, with mouse-first interaction.
 
-## Éléments
+## Elements
 
-- **Section et Texte** (D62, D67) : une **section** est un groupe (elle contient des sections et des textes, s'imbrique sans limite) ; un **texte** est le contenu écrit, feuille de l'arbre. L'auteur écrit ce qu'il veut, où il veut : une oeuvre peut tenir en un seul texte (poème, article, nouvelle) ou en avoir beaucoup.
-- **Étiquette libre** (D68) : une section ou un texte peut recevoir une étiquette ("partie", "chapitre", "scène", "poème") qui n'en change pas le comportement.
-- Hiérarchie libre : aucun niveau obligatoire ; s'il en veut (parties, chapitres), l'auteur les crée avec des sections.
-- Plan réorganisable par glisser-déposer.
-- Modèles de structure proposés (3 actes, voyage du héros, etc.), jamais imposés.
-- Arcs narratifs et intrigues parallèles.
-- Notes attachées à chaque section et chaque texte.
+- **Section and Text** (D62, D67): a **section** is a group (it contains sections and texts, nested without limit); a **text** is the written content, a leaf of the tree. The author writes what they want, where they want: a work can fit in a single text (poem, article, short story) or have many.
+- **Free label** (D68): a section or a text can receive a label ("part", "chapter", "scene", "poem") which does not change its behaviour.
+- Free hierarchy: no mandatory level; if the author wants some (parts, chapters), they create them with sections.
+- Plan reorganisable by drag and drop.
+- Suggested structure templates (3 acts, hero's journey, etc.), never imposed.
+- Narrative arcs and parallel plots.
+- Notes attached to each section and each text.
 
-## Principes
+## Principles
 
-- Le plan est modifiable à tout moment, avant ou après l'écriture.
-- Un texte peut exister sans être rattaché au plan (voir [quick-capture.md](quick-capture.md)).
-- Les textes sont liés aux éléments de la [bible](world-building.md) par des traits tracés à la souris.
-- Les arcs narratifs sont visualisables sur le plan (par exemple en lignes de couleur traversant les textes).
-- Plusieurs vues du même plan : arborescence, tableau de cartes, frise chronologique.
-- **Deux ordres** pour les textes : l'**ordre chronologique** (quand cela se passe dans l'histoire) et l'**ordre narratif** (où cela apparaît dans le récit), car une histoire n'est pas toujours racontée dans l'ordre. L'auteur peut passer de l'un à l'autre.
-- **Chronologie en ordre relatif** (D43) : pas besoin de dates. L'auteur place un texte ou un événement par rapport à d'autres ("avant", "après", "en même temps que"), à la souris par glisser-déposer ou lien tracé. Une date peut s'ajouter si l'auteur le souhaite, et l'ordre peut alors être **calculé à partir des dates** (précision du 2026-12-15), seule ou combinée aux relations.
-- **Cohérence par construction** (D49) : les relations d'ordre sont toujours symétriques. Si A est avant B, la fiche de B indique qu'elle est après A. Deux écrans : une **frise chronologique** et une **frise narrative** ; placer un élément avant un autre dans l'un ou l'autre met à jour les fiches. Aucun conflit n'est possible depuis l'interface.
-- Un conflit d'ordre ne peut venir que d'une modification manuelle ou par une IA des fichiers : il est alors signalé (voir [ai-integration.md](ai-integration.md)).
+- The plan can be changed at any time, before or after writing.
+- A text can exist without being attached to the plan (see [quick-capture.md](quick-capture.md)).
+- Texts are linked to elements of the [story bible](world-building.md) with lines drawn with the mouse.
+- Narrative arcs can be visualised on the plan (for example as coloured lines running through the texts).
+- Several views of the same plan: tree, card board, chronological timeline.
+- **Two orders** for texts: the **chronological order** (when it happens in the story) and the **narrative order** (where it appears in the narrative), because a story is not always told in order. The author can switch between them.
+- **Chronology in relative order** (D43): no need for dates. The author places a text or an event relative to others ("before", "after", "at the same time as"), with the mouse by drag and drop or a drawn link. A date can be added if the author wishes, and the order can then be **computed from the dates** (clarification of 2026-12-15), alone or combined with the relations.
+- **Consistency by construction** (D49): order relations are always symmetrical. If A is before B, B's sheet indicates that it is after A. Two screens: a **chronological timeline** and a **narrative timeline**; placing an element before another in either one updates the sheets. No conflict is possible from the interface.
+- An order conflict can only come from a manual or AI modification of the files: it is then reported (see [ai-integration.md](ai-integration.md)).

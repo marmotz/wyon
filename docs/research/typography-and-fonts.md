@@ -1,31 +1,31 @@
-# Recherche : typographie des dialogues et polices lisibles
+# Research: dialogue typography and readable fonts
 
-Recherche du 2026-12-15. Fiabilité limitée : sources de blogs et de guides d'auteurs, aucune norme officielle consultée directement. À **vérifier auprès des références** avant implémentation.
+Research of 2026-12-15. Limited reliability: blog and author-guide sources, no official standard consulted directly. To be **checked against references** before implementation.
 
-## Conventions de dialogue
+## Dialogue conventions
 
-| Langue | Constat | Statut |
+| Language | Finding | Status |
 |---|---|---|
-| Américain | Guillemets doubles pour la parole ; points et virgules **avant** le guillemet fermant ; guillemets simples pour une citation à l'intérieur | Sources concordantes |
-| Anglais (Royaume-Uni) | Guillemets simples habituels, mais souvent présentés comme une préférence éditoriale ; points et virgules **après** le guillemet fermant | Sources concordantes, usage plus souple |
-| Français | Tiret cadratin (long) pour marquer chaque changement de locuteur, espace insécable après le tiret, pas d'espace avant ; ou guillemets français « » (guillemet ouvrant suivi d'une espace insécable, guillemet fermant précédé d'une espace insécable), placés au début de la première réplique et à la fin de la dernière ; espace insécable (souvent fine) avant ! ? : ; | Sources concordantes, désaccord sur les espaces autour des incises ; référence citée : Lexique des règles typographiques de l'Imprimerie nationale, non consultée directement |
+| American English | Double quotation marks for speech; periods and commas **before** the closing mark; single quotation marks for a quotation inside | Sources agree |
+| British English | Usually single quotation marks, but often presented as an editorial preference; periods and commas **after** the closing mark | Sources agree, more flexible usage |
+| French | Em dash (long) to mark each change of speaker, non-breaking space after the dash, no space before; or French quotation marks « » (opening mark followed by a non-breaking space, closing mark preceded by a non-breaking space), placed at the start of the first line of dialogue and at the end of the last; non-breaking space (often thin) before ! ? : ; | Sources agree, disagreement about spaces around asides; reference cited: Lexique des règles typographiques of the Imprimerie nationale, not consulted directly |
 
-Les tirets d'incise en français utilisent le demi-cadratin, distinct du cadratin du dialogue.
+Dashes for asides in French use the en dash, distinct from the em dash of dialogue.
 
-Les sources ne donnent pas de règle sûre pour tout (par exemple espaces autour des incises en français). Il faudra une référence typographique fiable par langue.
+The sources do not give a reliable rule for everything (for example spaces around asides in French). A reliable typographic reference per language will be needed.
 
-## Polices lisibles
+## Readable fonts
 
-- Une étude de 2013 sur 48 lecteurs dyslexiques et 12 polices : les polices sans empattement, à chasse fixe et en caractères droits donnent de meilleures performances que les polices à empattement ; l'italique est plus difficile à lire. Polices recommandées par les chercheurs : Helvetica, Courier, Arial, Verdana, Computer Modern.
-- OpenDyslexic n'a pas amélioré la lisibilité ni la vitesse de lecture dans cette étude.
-- Les études trouvées visent la dyslexie, pas la lecture longue en général. Les polices Atkinson Hyperlegible, Literata et Charis SIL n'ont pas été évaluées : aucune donnée trouvée.
+- A 2013 study on 48 dyslexic readers and 12 fonts: sans-serif, monospaced and upright fonts give better performance than serif fonts; italics are harder to read. Fonts recommended by the researchers: Helvetica, Courier, Arial, Verdana, Computer Modern.
+- OpenDyslexic did not improve readability or reading speed in that study.
+- The studies found target dyslexia, not long reading in general. The fonts Atkinson Hyperlegible, Literata and Charis SIL were not evaluated: no data found.
 
 ## Sources
 
-- [Codidact : les marques de dialogue](https://writing.codidact.com/q/35454)
-- [Reedsy : ponctuer un dialogue](https://reedsy.com/blog/punctuating-dialogue)
-- [Grammarly : guillemets et dialogue](https://grammarly.com/blog/punctuation-capitalization/quotation-marks-and-dialogue)
-- [Typographie française (Debian)](https://www.debian.org/international/french/typographie)
-- [Règles typographiques, syllabus Purnelle](https://orbi.uliege.be/bitstream/2268/298446/1/R%C3%A8glesTypographiquesSyllabus-Purnelle.pdf)
-- [Université du Michigan : polices et dyslexie](https://dyslexiahelp.umich.edu/latest/which-fonts-are-best-dyslexics/)
-- [BYU : polices et dyslexie](https://editingresearch.byu.edu/2020/05/28/which-fonts-are-best-for-dyslexia/)
+- [Codidact: dialogue marks](https://writing.codidact.com/q/35454)
+- [Reedsy: punctuating dialogue](https://reedsy.com/blog/punctuating-dialogue)
+- [Grammarly: quotation marks and dialogue](https://grammarly.com/blog/punctuation-capitalization/quotation-marks-and-dialogue)
+- [French typography (Debian)](https://www.debian.org/international/french/typographie)
+- [Typographic rules, Purnelle syllabus](https://orbi.uliege.be/bitstream/2268/298446/1/R%C3%A8glesTypographiquesSyllabus-Purnelle.pdf)
+- [University of Michigan: fonts and dyslexia](https://dyslexiahelp.umich.edu/latest/which-fonts-are-best-dyslexics/)
+- [BYU: fonts and dyslexia](https://editingresearch.byu.edu/2020/05/28/which-fonts-are-best-for-dyslexia/)

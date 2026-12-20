@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import type { OpenTargetSetting, StartupMode } from '@wyon/core';
 import { comboFromEvent } from '../core/commands/combo';
@@ -10,6 +11,7 @@ import { Select, type SelectOption } from '../shared/ui/select';
 import { AppSettingsService } from '../core/settings/app-settings.service';
 import { PALETTES, UiPrefs, type Palette, type Theme } from '../core/settings/ui-prefs';
 import { Button } from '../shared/ui/button';
+import { Checkbox } from '../shared/ui/checkbox';
 import { Field } from '../shared/ui/field';
 import { Table } from '../shared/ui/table';
 import { PageHeader } from '../shared/ui/page-header';
@@ -17,7 +19,7 @@ import { PageHeader } from '../shared/ui/page-header';
 /** Application-wide settings (all projects); the project settings live on the project home. Sensible defaults everywhere (D9). */
 @Component({
   selector: 'wyon-settings',
-  imports: [PageHeader, Table, Button, TranslocoPipe, ColorSelect, Select, Field],
+  imports: [PageHeader, Checkbox, RouterLink, Table, Button, TranslocoPipe, ColorSelect, Select, Field],
   template: `
     <section class="page" data-testid="settings">
       <wyon-page-header [heading]="'nav.settings' | transloco" />
@@ -31,6 +33,12 @@ import { PageHeader } from '../shared/ui/page-header';
         </div>
         <div wyon-field [label]="'settings.open-target' | transloco">
           <wyon-select [label]="'settings.open-target' | transloco" [options]="openTargetOptions()" [value]="app.settings().openTarget" [block]="true" (picked)="setOpenTarget($event)" testId="open-target" />
+        </div>
+        <div wyon-field [label]="'settings.changelog' | transloco">
+          <wyon-checkbox row [checked]="app.settings().showChangelog" (checkedChange)="setShowChangelog($event)" testId="show-changelog">
+            <span>{{ 'settings.show-changelog' | transloco }}</span>
+          </wyon-checkbox>
+          <a wyon-button variant="link" routerLink="/changelog" data-testid="changelog-link">{{ 'settings.changelog-link' | transloco }}</a>
         </div>
         <label wyon-field [label]="'settings.versions-kept' | transloco" [hint]="'settings.versions-kept-hint' | transloco">
           <input type="number" min="0" [value]="app.settings().versionsKept" (change)="setVersions($event)" data-testid="versions-kept" />
@@ -133,6 +141,10 @@ export class Settings {
 
   protected setVersions(event: Event): void {
     void this.app.update({ versionsKept: Number(this.value(event)) });
+  }
+
+  protected setShowChangelog(showChangelog: boolean): void {
+    void this.app.update({ showChangelog });
   }
 
   protected setTheme(theme: string): void {

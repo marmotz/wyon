@@ -1,50 +1,50 @@
-# Versions et comparaison de textes
+# Versions and text comparison
 
-Sujet 7 du [plan technique](README.md). Besoins d'origine : D72 à D74, D80 ([../features/versions.md](../features/versions.md)). Le stockage est fixé par T10 ([file-format.md](file-format.md)).
+Topic 7 of the [technical plan](README.md). Originating needs: D72 to D74, D80 ([../features/versions.md](../features/versions.md)). Storage is set by T10 ([file-format.md](file-format.md)).
 
-**Décisions : T26 à T29.** Prototype : `prototypes/versions/` (Node, 21 tests passent, typecheck OK).
+**Decisions: T26 to T29.** Prototype: `prototypes/versions/` (Node, 21 tests pass, typecheck OK).
 
-## Choix
+## Choice
 
-- **Calcul en deux niveaux** (T26) : bibliothèque `diff` 9.0.0 (BSD-3). D'abord les lignes (`diffArrays`), puis les mots (`diffWordsWithSpace`) seulement dans les paragraphes modifiés. La comparaison porte sur le **texte Markdown du fichier**, notes et commentaires compris.
-- **Blocs lisibles** (T27) : deux changements séparés par au plus 3 mots inchangés (réglable) sont fusionnés en un bloc, sauf si une ligne vide les sépare. Chaque bloc porte sa position dans le texte courant, l'ancien passage et le nouveau.
-- **Compteurs** (T27) : ajouts et suppressions en **mots**, entre la version et le texte courant (D73). Calculés à la lecture, rien n'est stocké.
-- **Restauration par bloc** (T28) : prendre un bloc remplace le passage courant par l'ancien. L'écran recalcule la différence après chaque prise, donc les positions restent justes. Prendre tous les blocs restitue l'ancien texte à l'identique.
-- **Affichage** (T29) : côte à côte et intégré sortent des mêmes blocs ; rendu en page HTML en lecture seule, pas dans l'éditeur Tiptap (aucune extension de comparaison libre vérifiée). Après une prise de bloc, le contenu Markdown est rechargé dans l'éditeur (l'identité du aller-retour est vérifiée, voir [editor.md](editor.md)).
+- **Two-level computation** (T26): `diff` 9.0.0 library (BSD-3). First the lines (`diffArrays`), then the words (`diffWordsWithSpace`) only in the modified paragraphs. The comparison is on the **Markdown text of the file**, notes and comments included.
+- **Readable blocks** (T27): two changes separated by at most 3 unchanged words (adjustable) are merged into one block, unless a blank line separates them. Each block carries its position in the current text, the old passage and the new one.
+- **Counters** (T27): additions and deletions in **words**, between the version and the current text (D73). Computed on read, nothing is stored.
+- **Restore by block** (T28): taking a block replaces the current passage with the old one. The screen recomputes the difference after each take, so positions stay correct. Taking all blocks restores the old text identically.
+- **Display** (T29): side by side and inline come from the same blocks; rendered as a read-only HTML page, not in the Tiptap editor (no free comparison extension verified). After taking a block, the Markdown content is reloaded into the editor (round-trip identity is verified, see [editor.md](editor.md)).
 
-## Ce que fait le prototype
+## What the prototype does
 
-- `saveVersion` : écrit l'instantané `.versions/<id du texte>/<horodatage>.md` à côté du fichier ; **ne crée rien** si le contenu est identique à la dernière version ; ne perd pas une version si deux sauvegardes tombent dans la même milliseconde ; élague aux 10 plus récentes (nombre réglable, 0 = illimité, D30).
-- `listVersions` : plus récente d'abord, avec date et compteurs.
-- `compareWithCurrent`, `diffHunks`, `applyHunk` : voir ci-dessus.
+- `saveVersion`: writes the snapshot `.versions/<text id>/<timestamp>.md` next to the file; **creates nothing** if the content is identical to the last version; loses no version if two saves fall within the same millisecond; prunes to the 10 most recent (adjustable number, 0 = unlimited, D30).
+- `listVersions`: most recent first, with date and counters.
+- `compareWithCurrent`, `diffHunks`, `applyHunk`: see above.
 
-## Mesures (textes synthétiques, mots aléatoires)
+## Measurements (synthetic texts, random words)
 
-| Texte | Compteurs d'une version | Blocs | Liste de 10 versions |
+| Text | Counters of one version | Blocks | List of 10 versions |
 |---|---|---|---|
-| 30 000 mots, 2 % de paragraphes modifiés | 4 ms | 4 ms (68 blocs) | 42 ms |
-| 100 000 mots, 2 % | 6 ms | 10 ms (125 blocs) | 63 ms |
-| 100 000 mots, 20 % | 28 ms | 33 ms (1090 blocs) | 278 ms |
+| 30,000 words, 2% of paragraphs modified | 4 ms | 4 ms (68 blocks) | 42 ms |
+| 100,000 words, 2% | 6 ms | 10 ms (125 blocks) | 63 ms |
+| 100,000 words, 20% | 28 ms | 33 ms (1090 blocks) | 278 ms |
 
-Une prise de bloc : moins de 0,1 ms. Sans le premier niveau (différence par mots seule), 20 % de changement coûtait 930 ms par version.
+Taking a block: less than 0.1 ms. Without the first level (word-only difference), 20% change cost 930 ms per version.
 
-## Vérifications
+## Checks
 
-- Texte identique : aucun bloc, compteurs à zéro.
-- Fusion des blocs : 0, 3 et 20 mots d'écart donnent 3, 2 et 1 blocs sur un cas contrôlé ; une ligne vide empêche la fusion.
-- Ajouts seuls, suppressions seules, texte vide, absence de saut de ligne final.
-- Marques Markdown (`[^id]`, `{==..==}{>>..<<}`, `{drapeaux}`) traitées comme des mots ordinaires, restauration exacte.
-- **Test de propriété** : 60 textes aléatoires, 3 écarts de fusion, prise de tous les blocs un par un : l'ancien texte revient exactement.
-- Disque : instantané lisible, pas de doublon, élagage à 10 et à un nombre configuré, illimité, deux sauvegardes simultanées, texte sans historique.
+- Identical text: no block, counters at zero.
+- Block merging: gaps of 0, 3 and 20 words give 3, 2 and 1 blocks on a controlled case; a blank line prevents merging.
+- Additions only, deletions only, empty text, no final line break.
+- Markdown marks (`[^id]`, `{==..==}{>>..<<}`, `{flags}`) treated as ordinary words, exact restore.
+- **Property test**: 60 random texts, 3 merge gaps, taking all blocks one by one: the old text comes back exactly.
+- Disk: readable snapshot, no duplicate, pruning to 10 and to a configured number, unlimited, two simultaneous saves, text without history.
 
-**Défaut trouvé et corrigé pendant les tests :** la différence par mots ignorait les espaces (`diffWords`), ce qui laissait des espaces en trop après restauration ; `diffWordsWithSpace` rend la restauration exacte.
+**Defect found and fixed during tests:** the word difference ignored spaces (`diffWords`), which left extra spaces after restore; `diffWordsWithSpace` makes restore exact.
 
-## Limites et non fait
+## Limits and not done
 
-- **Aucun écran** : ni la liste, ni l'affichage côte à côte ou intégré, ni les boutons de prise de bloc. Seule la logique est prototypée.
-- **Textes réels** : mesures faites sur des mots tirés au hasard ; de vrais textes (phrases répétées, longs paragraphes réécrits) peuvent se comporter autrement.
-- **Marques Markdown dans l'affichage** : l'auteur verra `[^id]` ou `{>>` dans les blocs. À juger sur un écran réel ; un rendu qui masque ces marques reste possible.
-- **Découpage plus fin que le mot** (caractères d'un mot modifié) : non fait ; un mot modifié est un bloc.
-- **Déplacement d'un paragraphe** : vu comme une suppression et un ajout, pas comme un déplacement.
-- **Quand exactement enregistrer** (changement de texte, fiche, fermeture de l'application) : à brancher sur l'application ; le prototype fournit la fonction à appeler.
-- **Versions des fiches** : toujours non décidées (voir `file-format.md`).
+- **No screen**: neither the list, nor the side-by-side or inline display, nor the block-taking buttons. Only the logic is prototyped.
+- **Real texts**: measurements made on words drawn at random; real texts (repeated sentences, long rewritten paragraphs) may behave differently.
+- **Markdown marks in the display**: the author will see `[^id]` or `{>>` in the blocks. To be judged on a real screen; a rendering that hides these marks remains possible.
+- **Splitting finer than the word** (characters of a modified word): not done; a modified word is one block.
+- **Moving a paragraph**: seen as a deletion and an addition, not as a move.
+- **When exactly to save** (changing text, sheet, closing the application): to be connected to the application; the prototype provides the function to call.
+- **Sheet versions**: still not decided (see `file-format.md`).
