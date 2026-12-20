@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { LANGUAGES, starter } from '../test/language-helpers';
 import { APP_OPERATION_NAMES } from './app-ops';
 import { AppService } from './app-service';
-import { DEFAULT_SETTINGS, legacyStatuses, MAX_RECENT_PROJECTS, parseSettings, serializeSettings } from './app-settings';
+import { DEFAULT_SETTINGS, legacyStatuses, MAX_RECENT_PROJECTS, parseSettings, serializeSettings, applySettingsPatch } from './app-settings';
 import { createMemoryStore } from './memory-store';
 import type { LanguagePackSource } from './typography/packs';
 
@@ -51,7 +51,7 @@ describe('global settings (settings.md)', () => {
     });
     expect(next).toMatchObject({ language: 'en-GB', versionsKept: 0, startup: 'last-project' });
     expect(config.files.get('settings.yaml')).toBe(
-      'language: en-GB\nversionsKept: 0\nshortcuts:\n  text.save: Ctrl+S\nstartup: last-project\nopenTarget: new-window\n',
+      'language: en-GB\nversionsKept: 0\nshortcuts:\n  text.save: Ctrl+S\nstartup: last-project\nopenTarget: new-window\nshowChangelog: true\n',
     );
     expect(await service().app.getSettings()).toEqual(DEFAULT_SETTINGS);
     expect(parseSettings(config.files.get('settings.yaml')!)).toEqual(next);
@@ -90,6 +90,17 @@ describe('global settings (settings.md)', () => {
     expect(next).not.toHaveProperty('statuses');
     expect(config.files.get('settings.yaml')).not.toContain('statuses');
     expect(legacyStatuses(DEFAULT_SETTINGS)).toEqual([]);
+  });
+
+  it('keeps the changelog settings, and refuses bad values', async () => {
+    expect(DEFAULT_SETTINGS.showChangelog).toBe(true);
+    expect(DEFAULT_SETTINGS.changelogSeen).toBeUndefined();
+    const written = serializeSettings(applySettingsPatch(DEFAULT_SETTINGS, { changelogSeen: '0.2.0', showChangelog: false }));
+    expect(parseSettings(written)).toMatchObject({ changelogSeen: '0.2.0', showChangelog: false, extra: {} });
+    expect(parseSettings('changelogSeen: 3\nshowChangelog: nope\n')).toMatchObject({ showChangelog: true });
+    expect(parseSettings('changelogSeen: 3\n').changelogSeen).toBeUndefined();
+    expect(() => applySettingsPatch(DEFAULT_SETTINGS, { changelogSeen: ' ' })).toThrow();
+    expect(() => applySettingsPatch(DEFAULT_SETTINGS, { showChangelog: 'yes' as never })).toThrow();
   });
 
   it('round-trips each openTarget value and reads it from the file', async () => {

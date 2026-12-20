@@ -32,6 +32,10 @@ export interface AppSettings {
   readonly shortcuts: Readonly<Record<string, string>>;
   readonly startup: StartupMode;
   readonly openTarget: OpenTargetSetting;
+  /** Newest version whose changelog was announced; absent until the first launch that knows one. */
+  readonly changelogSeen?: string;
+  /** Opens the changelog page after an update. */
+  readonly showChangelog: boolean;
   /** Newest first. Maintained by the application, not by {@link AppSettingsPatch}. */
   readonly recentProjects: readonly RecentProject[];
   /** Unknown keys, kept (T12). */
@@ -44,6 +48,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   shortcuts: {},
   startup: 'home',
   openTarget: 'ask',
+  showChangelog: true,
   recentProjects: [],
   extra: {},
 };
@@ -55,6 +60,8 @@ export interface AppSettingsPatch {
   readonly shortcuts?: Readonly<Record<string, string>>;
   readonly startup?: StartupMode;
   readonly openTarget?: OpenTargetSetting;
+  readonly changelogSeen?: string;
+  readonly showChangelog?: boolean;
 }
 
 const isMap = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -69,13 +76,15 @@ export function parseSettings(source: string | null): AppSettings {
     return DEFAULT_SETTINGS;
   }
   if (!isMap(data)) return DEFAULT_SETTINGS;
-  const { language, versionsKept, shortcuts, startup, openTarget, recentProjects, ...extra } = data;
+  const { language, versionsKept, shortcuts, startup, openTarget, changelogSeen, showChangelog, recentProjects, ...extra } = data;
   return {
     language: typeof language === 'string' && language !== '' ? language : DEFAULT_SETTINGS.language,
     versionsKept: typeof versionsKept === 'number' && Number.isInteger(versionsKept) && versionsKept >= 0 ? versionsKept : DEFAULT_KEEP,
     shortcuts: isMap(shortcuts) ? Object.fromEntries(Object.entries(shortcuts).filter(([, v]) => typeof v === 'string')) as Record<string, string> : {},
     startup: startup === 'last-project' ? 'last-project' : 'home',
     openTarget: OPEN_TARGET_SETTINGS.find((t) => t === openTarget) ?? 'ask',
+    ...(typeof changelogSeen === 'string' && changelogSeen !== '' ? { changelogSeen } : {}),
+    showChangelog: showChangelog !== false,
     recentProjects: (Array.isArray(recentProjects) ? recentProjects : []).flatMap((r): RecentProject[] =>
       isMap(r) && typeof r['folder'] === 'string' && r['folder'] !== ''
         ? [{ folder: r['folder'], title: typeof r['title'] === 'string' ? r['title'] : '', openedAt: typeof r['openedAt'] === 'string' ? r['openedAt'] : '' }]
@@ -92,6 +101,8 @@ export function serializeSettings(settings: AppSettings): string {
     shortcuts: Object.keys(settings.shortcuts).length === 0 ? undefined : Object.fromEntries(Object.entries(settings.shortcuts).sort(([a], [b]) => (a < b ? -1 : 1))),
     startup: settings.startup,
     openTarget: settings.openTarget,
+    changelogSeen: settings.changelogSeen,
+    showChangelog: settings.showChangelog,
     recentProjects: settings.recentProjects.length === 0 ? undefined : settings.recentProjects,
     ...settings.extra,
   });
@@ -123,6 +134,14 @@ export function applySettingsPatch(settings: AppSettings, patch: AppSettingsPatc
   if (patch.openTarget !== undefined) {
     if (!OPEN_TARGET_SETTINGS.includes(patch.openTarget)) throw new WyonError('invalid', 'openTarget must be ask, new-window or same-window');
     next = { ...next, openTarget: patch.openTarget };
+  }
+  if (patch.changelogSeen !== undefined) {
+    if (typeof patch.changelogSeen !== 'string' || patch.changelogSeen.trim() === '') throw new WyonError('invalid', 'changelogSeen must be a version');
+    next = { ...next, changelogSeen: patch.changelogSeen.trim() };
+  }
+  if (patch.showChangelog !== undefined) {
+    if (typeof patch.showChangelog !== 'boolean') throw new WyonError('invalid', 'showChangelog must be true or false');
+    next = { ...next, showChangelog: patch.showChangelog };
   }
   return next;
 }
