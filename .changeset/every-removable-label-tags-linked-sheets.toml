@@ -1,0 +1,9 @@
+type = "fix"
+
+en = """
+Every removable label (tags, linked sheets, arcs) now looks the same.
+"""
+
+fr = """
+Toutes les puces que l'on peut retirer (étiquettes, fiches liées, arcs) ont désormais la même apparence.
+"""

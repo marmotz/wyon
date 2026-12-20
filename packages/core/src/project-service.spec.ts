@@ -468,3 +468,31 @@ describe('links between sheets (T16)', () => {
     await expect(service.deleteSheet(a)).rejects.toMatchObject({ code: 'not-found' });
   });
 });
+
+describe('text file names', () => {
+  const files = (store: { files: ReadonlyMap<string, unknown> }) => [...store.files.keys()].filter((f) => f.startsWith('textes/') && !f.includes('.versions')).sort();
+
+  it('renames the file after the title, keeping the text and its versions', async () => {
+    const { service, store } = await newProject();
+    const text = await service.createText({ attach: false });
+    expect(files(store)).toEqual(['textes/untitled.md']);
+    await service.saveText(text.id, 'Words.');
+    await service.recordTextVersion(text.id);
+    await service.updateText(text.id, { title: 'Le phare' });
+    expect(files(store)).toEqual(['textes/le-phare.md']);
+    expect((await service.getText(text.id)).body).toBe('Words.\n');
+    expect(await service.listTextVersions(text.id)).toHaveLength(1);
+    await service.updateText(text.id, { title: '' });
+    expect(files(store)).toEqual(['textes/untitled.md']);
+  });
+
+  it('never takes the name of another text, and keeps its own name when the slug does not change', async () => {
+    const { service, store } = await newProject();
+    await service.createText({ title: 'Alpha', attach: false });
+    const other = await service.createText({ title: 'Beta', attach: false });
+    await service.updateText(other.id, { title: 'Alpha' });
+    expect(files(store)).toEqual(['textes/alpha-2.md', 'textes/alpha.md']);
+    await service.updateText(other.id, { title: 'ALPHA' });
+    expect(files(store)).toEqual(['textes/alpha-2.md', 'textes/alpha.md']);
+  });
+});

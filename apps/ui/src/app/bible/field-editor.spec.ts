@@ -104,7 +104,7 @@ describe('FieldEditor', () => {
 
   it('manages a list of sheets: add, then remove', async () => {
     const { host, fixture, el } = await render(def('organization', 'members'), ['s1']);
-    expect(el.querySelector('.chip')?.textContent).toContain('Town');
+    expect(el.querySelector('.removable')?.textContent).toContain('Town');
     await chooseOption(fixture, el, 'multi-add', 's3');
     expect(host.emitted.at(-1)).toEqual(['s1', 's3']);
     byTestId(el, 'multi-remove').click();

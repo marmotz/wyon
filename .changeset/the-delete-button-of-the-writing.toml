@@ -1,0 +1,9 @@
+type = "change"
+
+en = """
+The delete button of the writing outline no longer turns the row red on hover.
+"""
+
+fr = """
+Le bouton de suppression du plan d'écriture ne colore plus la ligne en rouge au survol.
+"""

@@ -86,7 +86,7 @@ describe('Nav', () => {
     expect(byTestId(fixture.nativeElement, 'capture-button').textContent).toContain('Alt+C');
   });
 
-  it('groups the spaces under the Create, Follow and Exchange sections and shows the project title', async () => {
+  it('groups the spaces under the Create and Exchange sections, the progress right under the home, and shows the project title', async () => {
     await setupHarness({ project: true });
     TestBed.inject(CommandRegistry).init();
     const fixture = TestBed.createComponent(Nav);
@@ -96,9 +96,9 @@ describe('Nav', () => {
     const idsOf = (section: Element) => [...section.querySelectorAll('a')].map((a) => a.dataset['testid']);
     expect(sections.map(idsOf)).toEqual([
       ['nav-bible', 'nav-structure', 'nav-writing'],
-      ['nav-progress'],
       ['nav-export', 'nav-feedback'],
     ]);
+    expect([...el.querySelectorAll('.nav > ul:not(.nav-footer) a')].map((a) => (a as HTMLElement).dataset['testid'])).toEqual(['nav-welcome', 'nav-home', 'nav-progress']);
     expect(byTestId(el, 'nav-group-create').textContent?.trim()).toBeTruthy();
     expect(byTestId(el, 'nav-project').textContent?.trim()).not.toBe('');
     // typography, the changelog and settings sit at the bottom

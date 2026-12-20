@@ -13,7 +13,7 @@ import { Suggest } from '../shared/ui/suggest';
   template: `
     <div class="tags-input" (click)="field.focus()" data-testid="tags-box">
       @for (tag of tags(); track tag) {
-        <span wyon-chip tone="accent" removable [removeLabel]="'sheet.remove-value' | transloco" removeTestId="tag-remove" (removed)="remove(tag)" data-testid="tag-chip">{{ tag }}</span>
+        <span wyon-chip hash removable [removeLabel]="'sheet.remove-value' | transloco" removeTestId="tag-remove" (removed)="remove(tag)" data-testid="tag-chip">{{ tag }}</span>
       }
       <wyon-suggest [suggestions]="free()">
         <input

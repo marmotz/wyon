@@ -21,7 +21,7 @@ import { EditorController, type MarginItem } from './editor-controller';
 import { EDITOR_FONTS, EDITOR_THEMES, EDITOR_WIDTHS, EditorPrefs, LINE_RANGE, SIZE_RANGE, type EditorTheme } from './editor-prefs';
 import { sheetIdOfHref } from './format/editor-factory';
 import type { NoteKind } from './format/note-syntax';
-import { WritingService } from './writing.service';
+import { WritingService, type OpenTab } from './writing.service';
 import { Button } from '../shared/ui/button';
 import { Tabs, type TabItem } from '../shared/ui/tabs';
 import { Field } from '../shared/ui/field';
@@ -65,6 +65,11 @@ const CARD_GAP = 8;
       data-testid="writing"
     >
       <div class="writing-body" [hidden]="!writing.activeId()">
+        @if (sidePanel() === 'outline') {
+          <aside class="assist outline" [attr.aria-label]="'writing.outline.title' | transloco" data-testid="outline">
+            <wyon-writing-outline [groups]="groups()" [active]="writing.activeId()" [words]="controller.words()" (picked)="openText($event)" (removeAsked)="askRemoval($event)" />
+          </aside>
+        }
         <div class="writing-main">
           @if (writing.activeId()) {
             <wyon-tabs
@@ -276,10 +281,6 @@ const CARD_GAP = 8;
                 }
               </ul>
             }
-          </aside>
-        } @else if (sidePanel() === 'outline') {
-          <aside class="assist" [attr.aria-label]="'writing.outline.title' | transloco" data-testid="outline">
-            <wyon-writing-outline [groups]="groups()" [active]="writing.activeId()" [words]="controller.words()" (picked)="openText($event)" (removeAsked)="askRemoval($event)" />
           </aside>
         }
       </div>
@@ -698,7 +699,15 @@ export class Writing implements OnDestroy {
   protected async removeText(): Promise<void> {
     const removal = this.removal();
     this.confirmRemoval().close();
-    if (removal) await this.writing.remove(removal.id);
+    if (removal) await this.writing.remove(removal.id, this.successorOf(removal.id));
+  }
+
+  /** The text to go to once `id` is gone: the next one in narrative order, else the previous one. */
+  private successorOf(id: string): OpenTab | null {
+    const texts = this.groups().flatMap((g) => g.texts);
+    const index = texts.findIndex((t) => t.id === id);
+    const found = index < 0 ? undefined : (texts[index + 1] ?? texts[index - 1]);
+    return found ? { id: found.id, title: found.title } : null;
   }
 
   protected openLink(): void {

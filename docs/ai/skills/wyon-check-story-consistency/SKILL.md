@@ -1,5 +1,5 @@
 ---
-name: check-story-consistency
+name: wyon-check-story-consistency
 description: Review the overall consistency of a WYON story: plot, motivations, facts that contradict each other.
 ---
 

@@ -1,5 +1,5 @@
 ---
-name: check-settings
+name: wyon-check-settings
 description: Check places and decor of a WYON story: a house that changes size, an object that vanishes without explanation.
 ---
 

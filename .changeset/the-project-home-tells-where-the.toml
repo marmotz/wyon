@@ -1,0 +1,9 @@
+type = "feature"
+
+en = """
+The project home tells where the AI skills are and gives an example request.
+"""
+
+fr = """
+L'accueil du projet indique où se trouvent les skills pour l'IA et donne un exemple de demande.
+"""

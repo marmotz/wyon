@@ -137,13 +137,16 @@ export class WritingService {
     return result !== undefined;
   }
 
-  /** Deletes a text the author chose to remove, with its versions; its tab closes. */
-  async remove(id: string): Promise<boolean> {
+  /**
+   * Deletes a text the author chose to remove, with its versions; its tab closes. When it was the current one,
+   * `successor` becomes current, or none.
+   */
+  async remove(id: string, successor: OpenTab | null = null): Promise<boolean> {
     if (this.activeId() === id) {
       await this.hooks?.flush();
     }
     this.removed.add(id);
-    if (!(await this.destroy(id))) {
+    if (!(await this.destroy(id, successor))) {
       this.removed.delete(id);
       return false;
     }
@@ -198,14 +201,20 @@ export class WritingService {
     return this.destroy(id);
   }
 
-  private async destroy(id: string): Promise<boolean> {
+  private async destroy(id: string, successor?: OpenTab | null): Promise<boolean> {
     const deleted = await this.notifier.attempt(() => this.api.deleteText(id).then(() => true));
     if (!deleted) {
       this.removed.delete(id);
       return false;
     }
     this.fresh.delete(id);
+    const wasCurrent = this.activeId() === id;
     this.close(id);
+    if (wasCurrent && successor !== undefined) {
+      this.activeId.set(null);
+      // Synchronous with a known title: the tab the closing picked is never shown.
+      if (successor) void this.open(successor.id, successor.title);
+    }
     this.project.touch();
     return true;
   }

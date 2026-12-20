@@ -1,0 +1,9 @@
+type = "fix"
+
+en = """
+The file of a text is now renamed after its title.
+"""
+
+fr = """
+Le fichier d'un texte est désormais renommé d'après son titre.
+"""

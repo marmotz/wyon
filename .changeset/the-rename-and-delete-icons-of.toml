@@ -1,0 +1,9 @@
+type = "fix"
+
+en = """
+The rename and delete icons of the narrative arcs stay on the same line as the arc.
+"""
+
+fr = """
+Les icônes de renommage et de suppression des arcs narratifs restent sur la même ligne que l'arc.
+"""

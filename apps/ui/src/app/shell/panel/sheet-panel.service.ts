@@ -30,6 +30,8 @@ export class SheetPanelService {
   /** Whether the panel is shown in the layout. */
   readonly visible = signal(false);
   readonly context = signal<string | null>(null);
+  /** The sheet just opened by hand, until the panel has scrolled to its card. A new object at each opening. */
+  readonly toReveal = signal<{ readonly id: string } | null>(null);
   private readonly dismissed = new Set<string>();
 
   readonly count = computed(() => this.entries().length);
@@ -56,6 +58,7 @@ export class SheetPanelService {
         : [...list, { id, origin: 'manual' as const, pinned: false, collapsed: false }];
     });
     this.visible.set(true);
+    this.toReveal.set({ id });
   }
 
   close(id: string): void {

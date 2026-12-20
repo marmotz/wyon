@@ -20,6 +20,7 @@ import { Icon } from '../shared/ui/icon';
 import { PageHeader } from '../shared/ui/page-header';
 import { ToggleAll } from '../shared/ui/toggle-all';
 import { Empty } from '../shared/ui/empty';
+import { revealCurrent } from '../shared/ui/reveal-current';
 
 interface ActiveFilter {
   kind: 'type' | 'status' | 'tag' | 'text';
@@ -102,7 +103,7 @@ const TEXT_ICON = 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4';
           @if (visibleSheets(group); as sheets) {
           <ul wyon-list class="rows" [id]="'group-' + group.type">
             @for (sheet of sheets; track sheet.id) {
-              <li class="sheet-row" data-testid="sheet-row">
+              <li class="sheet-row" [attr.data-sheet-id]="sheet.id" data-testid="sheet-row">
                 <a [routerLink]="['/bible/sheets', sheet.id]" routerLinkActive="active"><wyon-sheet-identity [sheet]="sheet" /></a>
               </li>
             }
@@ -196,9 +197,15 @@ export class SheetList {
       .sort((a, b) => a.title.localeCompare(b.title));
   });
 
-  /** The filtered sheets under their type, in the order of the types; a type with no sheet is left out. */
+  /**
+   * The filtered sheets under their type, in the order of the types; a type with no sheet is left out. The open sheet
+   * is listed even when the filters leave it out.
+   */
   protected readonly groups = computed(() => {
-    const sheets = this.filtered();
+    const matches = this.filtered();
+    const id = this.currentId();
+    const hidden = matches.some((s) => s.id === id) ? undefined : this.store.sheets().find((s) => s.id === id);
+    const sheets = hidden ? [...matches, hidden].sort((a, b) => a.title.localeCompare(b.title)) : matches;
     return this.types.map((type) => ({ type, sheets: sheets.filter((s) => s.type === type) })).filter((g) => g.sheets.length > 0);
   });
 
@@ -209,6 +216,7 @@ export class SheetList {
 
   constructor() {
     void this.store.load();
+    revealCurrent(this.currentId, this.groups, (id) => `[data-sheet-id="${id}"]`);
     effect(() => {
       this.filters.save({ types: [...this.selectedTypes()], statuses: [...this.selectedStatuses()], tags: [...this.selectedTags()], query: this.query() });
     });

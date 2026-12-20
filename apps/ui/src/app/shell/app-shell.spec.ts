@@ -47,7 +47,7 @@ describe('AppShell', () => {
     const { fixture } = await render();
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/home');
-    press({ key: '3', altKey: true });
+    press({ key: '4', altKey: true });
     await waitFor(() => TestBed.inject(Router).url === '/bible');
     await TestBed.inject(CommandRegistry).run('nav.progress');
     await waitFor(() => TestBed.inject(Router).url === '/progress');
@@ -58,7 +58,7 @@ describe('AppShell', () => {
     await render(false);
     press({ key: 'n', altKey: true });
     expect(TestBed.inject(CaptureService).isOpen()).toBe(false);
-    press({ key: '3', altKey: true });
+    press({ key: '4', altKey: true });
     await wait();
     expect(TestBed.inject(Router).url).not.toBe('/bible');
   });

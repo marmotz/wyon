@@ -1,0 +1,9 @@
+type = "feature"
+
+en = """
+Your AI assistant now knows how a project is organised (`AGENTS.md` and `CLAUDE.md`) and has a skill to answer your questions about the story.
+"""
+
+fr = """
+Votre IA sait désormais comment un projet est organisé (`AGENTS.md` et `CLAUDE.md`) et dispose d'un skill pour répondre à vos questions sur l'histoire.
+"""

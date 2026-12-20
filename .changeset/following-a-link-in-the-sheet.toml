@@ -1,0 +1,9 @@
+type = "fix"
+
+en = """
+Following a link in the sheet panel now scrolls to the card of that sheet.
+"""
+
+fr = """
+Suivre un lien dans le panneau des fiches fait désormais défiler le panneau jusqu'à la fiche.
+"""

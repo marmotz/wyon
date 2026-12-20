@@ -21,8 +21,8 @@ export interface SpaceDefinition {
   readonly requiresProject: boolean;
   /** `main` spaces get an `Alt+<n>` shortcut by default; `footer` ones sit at the bottom of the bar. */
   readonly placement: 'main' | 'footer';
-  /** Section of the navigation for `main` spaces: none for the first block, `create`, `follow` and `exchange` for the labelled ones. */
-  readonly group?: 'create' | 'follow' | 'exchange';
+  /** Section of the navigation for `main` spaces: none for the first block, `create` and `exchange` for the labelled ones. */
+  readonly group?: 'create' | 'exchange';
   /** Reachable by route and palette only: no entry in the navigation bar (e.g. a screen opened from a text). */
   readonly hidden?: boolean;
   /** Passive counter next to the name (D9). Called once, in an injection context. */
@@ -50,6 +50,15 @@ export const SPACES: readonly SpaceDefinition[] = [
     placement: 'main',
     badge: () => inject(ProjectState).problemCount,
     route: { loadComponent: () => import('./home/project-home').then((m) => m.ProjectHome) },
+  },
+  {
+    id: 'progress',
+    path: 'progress',
+    labelKey: 'nav.progress',
+    order: 20,
+    requiresProject: true,
+    placement: 'main',
+    route: { loadComponent: () => import('./progress/progress').then((m) => m.Progress) },
   },
   {
     id: 'bible',
@@ -80,16 +89,6 @@ export const SPACES: readonly SpaceDefinition[] = [
     requiresProject: true,
     placement: 'main',
     route: { loadChildren: () => import('./writing/writing.routes').then((m) => m.WRITING_ROUTES) },
-  },
-  {
-    id: 'progress',
-    group: 'follow',
-    path: 'progress',
-    labelKey: 'nav.progress',
-    order: 60,
-    requiresProject: true,
-    placement: 'main',
-    route: { loadComponent: () => import('./progress/progress').then((m) => m.Progress) },
   },
   {
     id: 'export',

@@ -83,14 +83,14 @@ header, then the steps). Ready-to-copy blank sheets are in [templates/](template
 
 | Skill | Use it to |
 |---|---|
-| [create-blank-sheet](skills/create-blank-sheet/SKILL.md) | create a blank sheet of a given type, then fill it |
-| [edit-sheet-fields](skills/edit-sheet-fields/SKILL.md) | change the fields or the text of an existing sheet |
-| [create-link](skills/create-link/SKILL.md) | link two sheets (written on both sides) |
-| [add-text-to-plan](skills/add-text-to-plan/SKILL.md) | add a text or a section to the plan |
-| [check-story-consistency](skills/check-story-consistency/SKILL.md) | overall consistency of the story |
-| [check-character-physical](skills/check-character-physical/SKILL.md) | physical description of characters across the text |
-| [check-chronology](skills/check-chronology/SKILL.md) | dates, order of events, characters who die and come back |
-| [check-settings](skills/check-settings/SKILL.md) | places and decor that change without explanation |
+| [wyon-create-blank-sheet](skills/wyon-create-blank-sheet/SKILL.md) | create a blank sheet of a given type, then fill it |
+| [wyon-edit-sheet-fields](skills/wyon-edit-sheet-fields/SKILL.md) | change the fields or the text of an existing sheet |
+| [wyon-create-link](skills/wyon-create-link/SKILL.md) | link two sheets (written on both sides) |
+| [wyon-add-text-to-plan](skills/wyon-add-text-to-plan/SKILL.md) | add a text or a section to the plan |
+| [wyon-check-story-consistency](skills/wyon-check-story-consistency/SKILL.md) | overall consistency of the story |
+| [wyon-check-character-physical](skills/wyon-check-character-physical/SKILL.md) | physical description of characters across the text |
+| [wyon-check-chronology](skills/wyon-check-chronology/SKILL.md) | dates, order of events, characters who die and come back |
+| [wyon-check-settings](skills/wyon-check-settings/SKILL.md) | places and decor that change without explanation |
 
 The consistency skills only read: they report, they never edit the author's text.
 
@@ -105,9 +105,16 @@ The consistency skills only read: they report, they never edit the author's text
 Format version described here: ${FORMAT_VERSION}.
 `;
 
-function formatDoc(): string {
+/**
+ * The format documentation. `inSkill` is the copy shipped inside a skill folder, which must not link to anything
+ * outside of it (not every skill carries the templates).
+ */
+function formatDoc(inSkill = false): string {
   const types = SHEET_TYPES.map((t) => `- \`${t}\`: ${TYPE_LABELS[t]}`).join('\n');
   const fieldSections = SHEET_TYPES.map((t) => `### \`${t}\`\n\n${fieldRows(t)}`).join('\n');
+  const ideaHelp = inSkill
+    ? 'see the wyon-create-blank-sheet skill'
+    : 'see the wyon-create-blank-sheet skill and\n[templates/idea.md](templates/idea.md)';
   return `# Project file format
 
 A project is a folder of plain text files. Only \`.md\` (prose) and \`.yaml\` (structure) are used.
@@ -252,8 +259,7 @@ The depth-first order of this file is the narrative (reading) order. A text may 
 ## Inbox (\`inbox/*.md\`)
 
 \`inbox/\` is the buffer the quick capture writes into while the author types; it is not a place to drop notes.
-To hand the author an idea, create an \`idea\` sheet in \`fiches/\` (see the create-blank-sheet skill and
-[templates/idea.md](templates/idea.md)). A note found in \`inbox/\` when a project opens is turned into an idea
+To hand the author an idea, create an \`idea\` sheet in \`fiches/\` (${ideaHelp}). A note found in \`inbox/\` when a project opens is turned into an idea
 sheet automatically.
 
 ## Tolerance and consistency check
@@ -275,35 +281,35 @@ without file, contradictory chronology. Do not try to hide these: fix what you b
 }
 
 const CREATE_BLANK_SHEET = (): string =>
-  frontMatter('create-blank-sheet', 'Create a blank WYON sheet (character, place, object, ...) that WYON recognises, then fill it.') +
+  frontMatter('wyon-create-blank-sheet', 'Create a blank WYON sheet (character, place, object, ...) that WYON recognises, then fill it.') +
   `# Create a blank sheet
 
 Inputs: the type (${SHEET_TYPES.map((t) => `\`${t}\``).join(', ')}) and a title.
 
-1. Read [format.md](../../format.md), sections "Identifiers" and "Sheets".
+1. Read [format.md](references/format.md), sections "Identifiers" and "Sheets".
 2. Make a new identifier: 12 random characters among \`0123456789abcdefghjkmnpqrstvwxyz\`; search the project
    folder to be sure it is not used anywhere.
-3. Copy the template of the type from [templates/](../../templates/) to \`fiches/<slug-of-title>.md\`
+3. Copy the template of the type from [templates/](references/templates/) to \`fiches/<slug-of-title>.md\`
    (lower case, no accents, words separated by \`-\`; add a number if the name is taken).
 4. Replace \`${NEW_ID_PLACEHOLDER}\` with the new identifier and \`TITLE\` with the title.
-5. Fill only the fields you know (names in the table of the type in [format.md](../../format.md)); leave the others out
+5. Fill only the fields you know (names in the table of the type in [format.md](references/format.md)); leave the others out
    rather than writing empty values. Put free text in the body, after the second \`---\`.
-6. Do not add links here: use the create-link skill, which writes both sides.
+6. Do not add links here: use the wyon-create-link skill, which writes both sides.
 
 Check: the file starts with \`---\`, has \`id\` and \`type\`, and the identifier appears in no other file.
 `;
 
 const EDIT_SHEET_FIELDS = (): string =>
-  frontMatter('edit-sheet-fields', 'Change the fields, status, tags or text of an existing WYON sheet without losing anything.') +
+  frontMatter('wyon-edit-sheet-fields', 'Change the fields, status, tags or text of an existing WYON sheet without losing anything.') +
   `# Edit the fields of a sheet
 
 1. Find the sheet by its \`title\` or \`id\` in the headers of \`fiches/*.md\` (not by file name).
 2. Read the whole file. Note every header key, including those you do not know.
 3. Change only what was asked:
-   - a field: use the exact key of the type from [format.md](../../format.md); respect its value kind (a date is
+   - a field: use the exact key of the type from [format.md](references/format.md); respect its value kind (a date is
      \`YYYY\`, \`YYYY-MM\` or \`YYYY-MM-DD\`; a reference is an identifier, never a name);
    - the status: an identifier from the author's list (\`todo\`, \`done\` unless they defined others);
-   - the body: keep the Markdown conventions of [format.md](../../format.md).
+   - the body: keep the Markdown conventions of [format.md](references/format.md).
 4. Keep \`id\`, \`links\` and \`appearances\` as they are, and every unknown key.
 5. To refer to another sheet or text, search its identifier; if it does not exist, say so instead of inventing one.
 6. If you change the type, keep all values: WYON flags the ones the new type does not know.
@@ -312,7 +318,7 @@ Check: the header is still valid YAML between two \`---\` lines; \`id\` is uncha
 `;
 
 const CREATE_LINK = (): string =>
-  frontMatter('create-link', 'Link two WYON sheets, written on both sides, with an optional label for each side.') +
+  frontMatter('wyon-create-link', 'Link two WYON sheets, written on both sides, with an optional label for each side.') +
   `# Create a link between two sheets
 
 Inputs: sheet A, sheet B, optionally a label seen from A and a label seen from B.
@@ -333,14 +339,14 @@ Check: both files changed, each pointing at the other's identifier. A link on on
 `;
 
 const ADD_TEXT_TO_PLAN = (): string =>
-  frontMatter('add-text-to-plan', 'Add a text (chapter, scene) or a section to the WYON plan.') +
+  frontMatter('wyon-add-text-to-plan', 'Add a text (chapter, scene) or a section to the WYON plan.') +
   `# Add a text or a section to the plan
 
 Create a text:
 
-1. Make a new identifier (see create-blank-sheet, step 2).
+1. Make a new identifier (see wyon-create-blank-sheet, step 2).
 2. Write \`textes/<slug-of-title>.md\` with a header holding at least \`id\` and \`title\`, then the prose
-   (see "Texts" and "Prose conventions" in [format.md](../../format.md)).
+   (see "Texts" and "Prose conventions" in [format.md](references/format.md)).
 3. Add \`- text: <id>\` to \`plan.yaml\`, in the \`items\` of the section where it belongs, at the right position:
    the order of the file is the reading order.
 
@@ -364,7 +370,7 @@ If nothing is found, say so and list what you checked.
 `;
 
 const CHECK_STORY = (): string =>
-  frontMatter('check-story-consistency', 'Review the overall consistency of a WYON story: plot, motivations, facts that contradict each other.') +
+  frontMatter('wyon-check-story-consistency', 'Review the overall consistency of a WYON story: plot, motivations, facts that contradict each other.') +
   `# Overall consistency of the story
 
 ${READ_ONLY}
@@ -376,7 +382,7 @@ ${READ_ONLY}
 `;
 
 const CHECK_PHYSICAL = (): string =>
-  frontMatter('check-character-physical', 'Check the physical description of WYON characters across all texts: eye colour, hair, height, age, marks.') +
+  frontMatter('wyon-check-character-physical', 'Check the physical description of WYON characters across all texts: eye colour, hair, height, age, marks.') +
   `# Physical description of characters
 
 ${READ_ONLY}
@@ -389,7 +395,7 @@ ${READ_ONLY}
 `;
 
 const CHECK_CHRONOLOGY = (): string =>
-  frontMatter('check-chronology', 'Check the chronology of a WYON story: dates, order of events, a dead character who returns.') +
+  frontMatter('wyon-check-chronology', 'Check the chronology of a WYON story: dates, order of events, a dead character who returns.') +
   `# Chronology
 
 ${READ_ONLY}
@@ -402,7 +408,7 @@ ${READ_ONLY}
 `;
 
 const CHECK_SETTINGS = (): string =>
-  frontMatter('check-settings', 'Check places and decor of a WYON story: a house that changes size, an object that vanishes without explanation.') +
+  frontMatter('wyon-check-settings', 'Check places and decor of a WYON story: a house that changes size, an object that vanishes without explanation.') +
   `# Places and decor
 
 ${READ_ONLY}
@@ -415,22 +421,61 @@ ${READ_ONLY}
 4. Check that each text's \`location\` matches the place described in the prose.
 `;
 
+const EXPLORE_PROJECT = (): string =>
+  frontMatter(
+    'wyon-explore-project',
+    'Answer a question about a WYON story: a character, a place, an object, an event, the plot, what happens when.',
+  ) +
+  `# Find information in the project
+
+This skill only reads the project. Do not edit any file.
+
+Read [format.md](references/format.md) for the layout of the files.
+
+1. Find the sheet in \`fiches/*.md\`: search its \`title\` and, for a character, every name and nickname under \`identities\`.
+   File names are not reliable. Keep its \`id\`.
+2. Follow the identifier: search it in the whole project. It appears in the \`links\` of other sheets, the \`appearances\`,
+   the \`characters\` and \`location\` of texts, and the prose (\`wyon:fiche/<id>\`).
+3. Read the texts where it appears, in the order of \`plan.yaml\`. Search the names too: the prose may mention it without a link.
+4. For a question about the story as a whole, read \`plan.yaml\` and the \`summary\` of the sections and texts first.
+5. Ignore \`.versions/\`, \`.exports/\`, \`retours/\` and \`inbox/.trash/\`: they hold old content.
+
+Answer in the language of the author. Cite where each fact comes from (title of the text or sheet). Say when the
+project does not tell, and never invent. Report two sources that contradict each other.
+`;
+
+function templateFiles(prefix: string): Record<string, string> {
+  return Object.fromEntries(SHEET_TYPES.map((type) => [`${prefix}${type}.md`, blankSheetFile(type)]));
+}
+
+/** The skills and the files each one carries, by path relative to `.agents/skills/` in a project. */
+export function buildAiSkills(): Readonly<Record<string, string>> {
+  const format = formatDoc(true);
+  return {
+    'wyon-create-blank-sheet/SKILL.md': CREATE_BLANK_SHEET(),
+    'wyon-create-blank-sheet/references/format.md': format,
+    ...templateFiles('wyon-create-blank-sheet/references/templates/'),
+    'wyon-edit-sheet-fields/SKILL.md': EDIT_SHEET_FIELDS(),
+    'wyon-edit-sheet-fields/references/format.md': format,
+    'wyon-create-link/SKILL.md': CREATE_LINK(),
+    'wyon-add-text-to-plan/SKILL.md': ADD_TEXT_TO_PLAN(),
+    'wyon-add-text-to-plan/references/format.md': format,
+    'wyon-explore-project/SKILL.md': EXPLORE_PROJECT(),
+    'wyon-explore-project/references/format.md': format,
+    'wyon-check-story-consistency/SKILL.md': CHECK_STORY(),
+    'wyon-check-character-physical/SKILL.md': CHECK_PHYSICAL(),
+    'wyon-check-chronology/SKILL.md': CHECK_CHRONOLOGY(),
+    'wyon-check-settings/SKILL.md': CHECK_SETTINGS(),
+  };
+}
+
 /** Every generated file, by path relative to `docs/ai/`. */
 export function buildAiDocs(): Readonly<Record<string, string>> {
-  const files: Record<string, string> = {
+  const skills = Object.entries(buildAiSkills()).map(([path, content]) => [`skills/${path}`, content] as const);
+  return {
     'README.md': README,
     'format.md': formatDoc(),
-    'skills/create-blank-sheet/SKILL.md': CREATE_BLANK_SHEET(),
-    'skills/edit-sheet-fields/SKILL.md': EDIT_SHEET_FIELDS(),
-    'skills/create-link/SKILL.md': CREATE_LINK(),
-    'skills/add-text-to-plan/SKILL.md': ADD_TEXT_TO_PLAN(),
-    'skills/check-story-consistency/SKILL.md': CHECK_STORY(),
-    'skills/check-character-physical/SKILL.md': CHECK_PHYSICAL(),
-    'skills/check-chronology/SKILL.md': CHECK_CHRONOLOGY(),
-    'skills/check-settings/SKILL.md': CHECK_SETTINGS(),
+    ...Object.fromEntries(skills),
+    ...templateFiles('templates/'),
   };
-  for (const type of SHEET_TYPES) {
-    files[`templates/${type}.md`] = blankSheetFile(type);
-  }
-  return files;
 }

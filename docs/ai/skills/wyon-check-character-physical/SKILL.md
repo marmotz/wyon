@@ -1,5 +1,5 @@
 ---
-name: check-character-physical
+name: wyon-check-character-physical
 description: Check the physical description of WYON characters across all texts: eye colour, hair, height, age, marks.
 ---
 

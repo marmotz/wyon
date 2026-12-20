@@ -1,0 +1,9 @@
+type = "change"
+
+en = """
+Add a Progress quick access on the project home.
+"""
+
+fr = """
+Ajout d'un accès rapide Progression sur l'accueil du projet.
+"""

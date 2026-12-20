@@ -1,0 +1,9 @@
+type = "fix"
+
+en = """
+Opening a sheet or a text now scrolls its list (bible or outline) to it, even when the filters of the bible leave the sheet out.
+"""
+
+fr = """
+L'ouverture d'une fiche ou d'un texte fait désormais défiler sa liste (bible ou plan) jusqu'à lui, même quand les filtres de la bible écartent la fiche.
+"""
