@@ -87,7 +87,7 @@ const clean = <T extends object>(obj: T): T => Object.fromEntries(Object.entries
           <div class="multi">
             <ul wyon-list class="chips">
               @for (id of asList(); track id) {
-                <li wyon-chip removable removeLook="ghost" [removeLabel]="'sheet.remove-value' | transloco" removeTestId="multi-remove" (removed)="removeId(id)">{{ labelOf(id) }}</li>
+                <li wyon-chip removable [removeLabel]="'sheet.remove-value' | transloco" removeTestId="multi-remove" (removed)="removeId(id)">{{ labelOf(id) }}</li>
               }
             </ul>
             <wyon-select [label]="'sheet.add-value' | transloco" [inputId]="'f-' + def().name" [invalid]="!!problem()" [options]="multiOptions()" value="" [placeholder]="'sheet.add-value' | transloco" (picked)="addId($event)" testId="multi-add" />

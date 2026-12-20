@@ -26,6 +26,31 @@ describe('SheetPanel', () => {
     expect(map.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it('scrolls to the card of a followed link, even when it is already in the panel', async () => {
+    const original = Element.prototype.scrollIntoView;
+    const scrolled: (string | null)[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this.getAttribute('data-testid'));
+    };
+    try {
+      const { fixture, panel, sheets, el } = await render();
+      const alice = sheets.find((s) => s.title === 'Alice Martin')!;
+      const town = sheets.find((s) => s.title === 'Brindemer')!;
+      panel.open(alice.id);
+      await fixture.whenStable();
+      await fixture.whenStable();
+      const follow = () => allByTestId(byTestId(el, `panel-card-${alice.id}`), 'card-follow').find((f) => f.textContent?.includes('Brindemer'))!;
+      scrolled.length = 0;
+      follow().click();
+      await fixture.whenStable();
+      follow().click();
+      await fixture.whenStable();
+      expect(scrolled).toEqual([`panel-card-${town.id}`, `panel-card-${town.id}`]);
+    } finally {
+      Element.prototype.scrollIntoView = original;
+    }
+  });
+
   it('shows an empty state', async () => {
     const { fixture, el } = await render();
     await fixture.whenStable();

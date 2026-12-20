@@ -75,6 +75,7 @@ export class ProjectHome {
   protected readonly shortcuts = [
     { link: '/bible', icon: 'bible', label: 'nav.bible' },
     { link: '/bible/map', icon: 'map', label: 'bible.map' },
+    { link: '/progress', icon: 'progress', label: 'nav.progress' },
   ];
   protected readonly project = inject(ProjectState);
   protected readonly report = this.project.report;

@@ -48,6 +48,13 @@ describe('Writing: texts and tabs', () => {
     expect(byTestId(el, 'word-count').textContent).toContain('2 words');
   });
 
+  it('shows the outline on the left of the page', async () => {
+    const { el, settle } = await render();
+    if (!el.querySelector('[data-testid="outline"]')) byTestId(el, 'outline-toggle').click();
+    await settle();
+    expect(byTestId(el, 'outline').nextElementSibling!.classList.contains('writing-main')).toBe(true);
+  });
+
   it('shows what to open when no text is open, and opens one', async () => {
     const { el, service, settle, b } = await render({ open: 'none' });
     expect(byTestId(el, 'writing-empty')).toBeTruthy();
@@ -228,17 +235,52 @@ describe('Writing: a new text left empty', () => {
 describe('Writing: deleting a text', () => {
   const titles = async (api: { listTexts(): Promise<readonly { title: string }[]> }) => (await api.listTexts()).map((t) => t.title);
 
-  it('deletes the open text once confirmed, and closes its tab', async () => {
-    const { el, api, service, settle } = await render();
-    const current = allByTestId(el, 'outline-text').findIndex((r) => r.getAttribute('aria-current'));
-    allByTestId(el, 'outline-delete')[current]!.click();
+  it('does not turn the outline row red under its delete button', async () => {
+    const { el } = await render();
+    const [button] = allByTestId(el, 'outline-delete');
+    expect(button!.closest('.deletable')).toBeNull();
+  });
+
+  /** Opens the outline entry at `index`, deletes it and confirms. */
+  async function deleteOpen(page: Awaited<ReturnType<typeof render>>, index: number): Promise<string[]> {
+    const { el, settle } = page;
+    const names = () => allByTestId(el, 'outline-text').map((r) => r.querySelector('.outline-title')!.textContent!.trim());
+    const before = names();
+    allByTestId(el, 'outline-text')[index]!.click();
+    await settle(80);
+    allByTestId(el, 'outline-delete')[index]!.click();
     await settle();
-    expect(await titles(api)).toContain('Alpha');
     byTestId(el, 'text-delete-confirm').click();
     await settle(80);
-    expect(await titles(api)).not.toContain('Alpha');
-    expect(service.tabs()).toEqual([]);
+    return before;
+  }
+  const count = (el: HTMLElement) => allByTestId(el, 'outline-text').length;
+  const activeTitle = (service: WritingService) => service.activeTab()?.title;
+
+  it('deletes the open text once confirmed, closes its tab and opens the next one', async () => {
+    const page = await render();
+    const { api, service, doc } = page;
+    const before = await deleteOpen(page, 0);
+    expect(await titles(api)).not.toContain(before[0]);
+    expect(activeTitle(service)).toBe(before[1]);
+    expect(service.tabs().map((t) => t.title)).toEqual([before[1]]);
+    expect(doc()).toBe(`${before[1]} text.`);
     expect(TestBed.inject(Notifier).notices()).toEqual([]);
+  });
+
+  it('opens the previous text when the last one is deleted', async () => {
+    const page = await render();
+    const before = await deleteOpen(page, count(page.el) - 1);
+    expect(activeTitle(page.service)).toBe(before.at(-2));
+  });
+
+  it('shows the writing home once the only text is deleted', async () => {
+    const page = await render();
+    const { el, service } = page;
+    while (count(el) > 0) await deleteOpen(page, 0);
+    expect(service.activeId()).toBeNull();
+    expect(service.tabs()).toEqual([]);
+    expect(byTestId(el, 'writing-empty')).toBeTruthy();
   });
 
   it('deletes from the list shown when nothing is open', async () => {

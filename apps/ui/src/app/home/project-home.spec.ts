@@ -87,7 +87,7 @@ describe('ProjectHome', () => {
     const fixture = TestBed.createComponent(ProjectHome);
     await fixture.whenStable();
     const cards = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="shortcuts"] a.shortcut-card'));
-    expect(cards.map((c) => c.getAttribute('href'))).toEqual(['/bible', '/bible/map']);
+    expect(cards.map((c) => c.getAttribute('href'))).toEqual(['/bible', '/bible/map', '/progress']);
     for (const card of cards) {
       expect(card.querySelector('svg path')?.getAttribute('d')).toBeTruthy();
     }

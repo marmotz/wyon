@@ -316,21 +316,53 @@ describe('Structure: arcs and strips', () => {
     const panel = byTestId(el, 'arcs');
     expect(panel.querySelector('h2')!.textContent).toBe('All arcs');
     expect(panel.querySelector('input, form')).toBeNull();
+    expect(panel.querySelector('.arc-label [data-testid="arc-count"]')!.textContent).toContain('1');
+  });
+
+  it('draws the arcs of a text as the removable pills of the tags, without the hash', async () => {
+    const { el, store, alpha, settle } = await render();
+    await store.addToArc(alpha.id, 'Quest');
+    store.selectedId.set(alpha.id);
+    await settle();
+    const chip = el.querySelector('[data-testid="detail-arcs"] .arc-chip')!;
+    expect(chip.classList.contains('removable')).toBe(true);
+    expect(chip.classList.contains('tag')).toBe(false);
+    byTestId(el, 'arc-leave').click();
+    await settle();
+    expect(store.arcs()).toEqual([]);
   });
 
   it('renames and deletes an arc from the panel, and stresses one line', async () => {
     const { el, store, alpha, settle } = await render();
     await store.addToArc(alpha.id, 'One');
     await settle();
+    // The row never wraps, so the icons stay beside the name.
+    expect(byTestId(el, 'arc').classList.contains('wrap')).toBe(false);
     byTestId(el, 'arc-rename').click();
     await settle();
     const input = byTestId<HTMLInputElement>(el, 'arc-rename-input');
+    // The field takes the place of the name and of the icons.
+    expect(el.querySelector('[data-testid="arc-focus"], [data-testid="arc-rename"], [data-testid="arc-delete"]')).toBeNull();
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 3]);
     input.value = 'Uno';
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     await settle();
     expect(store.arcs().map((a) => a.name)).toEqual(['Uno']);
     byTestId(el, 'arc-focus').click();
     expect(store.focusedArc()).toBe('Uno');
+    const rename = async (value: string, event: Event) => {
+      byTestId(el, 'arc-rename').click();
+      await settle();
+      const field = byTestId<HTMLInputElement>(el, 'arc-rename-input');
+      field.value = value;
+      field.dispatchEvent(event);
+      field.dispatchEvent(new FocusEvent('blur'));
+      await settle();
+      return store.arcs().map((a) => a.name);
+    };
+    expect(await rename('Nope', new KeyboardEvent('keydown', { key: 'Escape' }))).toEqual(['Uno']);
+    expect(await rename('  ', new FocusEvent('focus'))).toEqual(['Uno']);
+    expect(await rename('Due', new FocusEvent('focus'))).toEqual(['Due']);
     byTestId(el, 'arc-delete').click();
     await settle();
     expect(store.arcs()).toEqual([]);

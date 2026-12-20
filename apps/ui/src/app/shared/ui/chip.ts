@@ -1,45 +1,38 @@
 import { Component, ElementRef, booleanAttribute, inject, input, output } from '@angular/core';
-import { Button } from './button';
 
-export type ChipTone = 'neutral' | 'danger' | 'accent';
-export type ChipRemoveLook = 'link' | 'ghost';
+export type ChipTone = 'neutral' | 'danger';
 
 /**
  * A pill holding the projected content. On a `<span>` or `<li>` it is a label; `removable` adds its own remove
- * button. On a `<button>` the whole chip removes what it names (an active filter): handle `click` and give it
+ * button and
+ * takes the accent look. On a `<button>` the whole chip removes what it names (an active filter): handle `click` and give it
  * an accessible name. The neutral look is the global `.chip` rule, shared with the status colours.
  */
 @Component({
   selector: '[wyon-chip]',
-  imports: [Button],
   template: `
     <ng-content />
     @if (removable()) {
       &ngsp;
       @if (isButton) {
         <span aria-hidden="true">&times;</span>
-      } @else if (tone() === 'accent') {
-        <button type="button" class="round" [attr.aria-label]="removeLabel() || null" [attr.data-testid]="removeTestId() || null" (click)="onRemove($event)">{{ glyph() }}</button>
       } @else {
-        <button type="button" wyon-button [variant]="removeLook()" [class.small]="removeLook() === 'ghost'" [attr.aria-label]="removeLabel() || null" [attr.data-testid]="removeTestId() || null" (click)="onRemove($event)">{{ glyph() }}</button>
+        <button type="button" class="round" [attr.aria-label]="removeLabel() || null" [attr.data-testid]="removeTestId() || null" (click)="onRemove($event)">&times;</button>
       }
     }
   `,
   host: {
-    '[class.chip]': '!isButton && tone() !== "accent"',
+    '[class.chip]': '!isButton && !removable()',
     '[class.danger]': 'tone() === "danger"',
-    '[class.removable]': 'removable() && !isButton && tone() !== "accent"',
+    '[class.removable]': 'removable() && !isButton',
     '[class.tag]': 'hash()',
-    '[attr.data-tone]': 'tone() === "accent" ? "accent" : null',
     '[attr.data-kind]': 'kind() || null',
   },
   styles: `
-    :host([data-tone='accent']) { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.1rem 0.25rem 0.1rem 0.65rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 0.82rem; font-weight: 600; }
-    /* A long label wraps inside the chip; its cross stays beside it. */
-    :host(.removable) { display: inline-flex; align-items: center; gap: 0.3rem; max-width: 100%; }
-    :host(.removable) button { flex: none; padding: 0 0.15rem; line-height: 1.2; }
-    :host([data-tone='accent'])::before { content: '#'; opacity: 0.6; margin-right: -0.2rem; }
-    .round { width: 1.2rem; height: 1.2rem; display: grid; place-items: center; border: 0; border-radius: 50%; padding: 0; background: none; line-height: 1; color: inherit; opacity: 0.7; cursor: pointer; }
+    /* Every pill the author can remove looks the same. A long label wraps inside; its cross stays beside it. */
+    :host(.removable) { display: inline-flex; align-items: center; gap: 0.25rem; max-width: 100%; padding: 0.1rem 0.25rem 0.1rem 0.65rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 0.82rem; font-weight: 600; }
+    :host(.removable.tag)::before { content: '#'; opacity: 0.6; margin-right: -0.2rem; }
+    .round { flex: none; width: 1.2rem; height: 1.2rem; display: grid; place-items: center; border: 0; border-radius: 50%; padding: 0; background: none; line-height: 1; color: inherit; opacity: 0.7; cursor: pointer; }
     .round:hover { opacity: 1; background: color-mix(in srgb, var(--accent) 18%, transparent); }
 
     :host(button) {
@@ -63,8 +56,6 @@ export class Chip {
   /** Colour family of a filter chip (`button` only). */
   readonly kind = input<'' | 'type' | 'status' | 'tag' | 'text'>('');
   readonly removable = input(false, { transform: booleanAttribute });
-  readonly removeLook = input<ChipRemoveLook>('link');
-  readonly glyph = input('×');
   readonly removeLabel = input('');
   readonly removeTestId = input('');
   /** The remove button of a `span` or `li` chip was pressed. */

@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, afterRenderEffect, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { BibleStore } from '../../bible/bible-store';
@@ -81,6 +81,17 @@ export class SheetPanel {
   protected readonly query = signal('');
   protected readonly dragId = signal<string | null>(null);
   protected readonly hint = signal<{ id: string; edge: 'before' | 'after' } | null>(null);
+
+  constructor() {
+    const host: ElementRef<HTMLElement> = inject(ElementRef);
+    // The card opened may be far down the list, or already there: bring it to the eyes of the author.
+    afterRenderEffect(() => {
+      const request = this.panel.toReveal();
+      if (!request) return;
+      host.nativeElement.querySelector(`[data-testid="panel-card-${request.id}"]`)?.scrollIntoView?.({ block: 'start' });
+      this.panel.toReveal.set(null);
+    });
+  }
 
   protected readonly suggestions = computed(() => {
     const needle = fold(this.query()).trim();

@@ -27,7 +27,7 @@ describe('CommandPalette', () => {
     palette.open();
     await fixture.whenStable();
     const rows = allByTestId(el, 'palette-row').map((r) => r.textContent ?? '');
-    expect(rows.some((r) => r.includes('Bible') && r.includes('Alt+3'))).toBe(true);
+    expect(rows.some((r) => r.includes('Bible') && r.includes('Alt+4'))).toBe(true);
     expect(rows.some((r) => r.includes('Quick note') && r.includes('Alt+N'))).toBe(true);
   });
 

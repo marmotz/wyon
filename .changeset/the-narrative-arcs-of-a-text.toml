@@ -1,0 +1,9 @@
+type = "fix"
+
+en = """
+The narrative arcs of a text now look like the tags of a sheet, with the same cross to remove them.
+"""
+
+fr = """
+Les arcs narratifs d'un texte ont désormais la même apparence que les étiquettes d'une fiche, avec la même croix pour les retirer.
+"""

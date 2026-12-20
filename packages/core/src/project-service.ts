@@ -100,7 +100,7 @@ import type {
   TimelineView,
 } from './ops';
 import { migrateProject, type MigrateOptions, type MigrationAppData } from './migrations';
-import { joinPath, slugify } from './paths';
+import { dirname, joinPath, slugify } from './paths';
 import { applyFix, type RepairContext } from './repair';
 import {
   emptyPlan,
@@ -310,12 +310,13 @@ export class ProjectService implements ProjectOps {
     return (await this.store.exists(PLAN_FILE)) ? parsePlan(await this.store.read(PLAN_FILE)) : emptyPlan();
   }
 
-  private async freePath(dir: string, title: string, id: string): Promise<string> {
+  /** The first free file name made from the title. `current`, the file being renamed, counts as free. */
+  private async freePath(dir: string, title: string, id: string, current?: string): Promise<string> {
     const stem = slugify(title, 'untitled');
     for (let n = 1; ; n++) {
       const name = n === 1 ? stem : `${stem}-${n}`;
       const path = joinPath(dir, `${name}.md`);
-      if (!(await this.store.exists(path))) {
+      if (path === current || !(await this.store.exists(path))) {
         return path;
       }
       if (n > 1000) {
@@ -922,7 +923,10 @@ export class ProjectService implements ProjectOps {
           text = { ...text, characters };
         }
       }
-      await this.saveTextFile(path, text);
+      // The file name follows the title. New file first: a crash in between never loses the text.
+      const target = text.title === value.title ? path : await this.freePath(dirname(path), text.title, id, path);
+      await this.saveTextFile(target, text);
+      if (target !== path) await this.store.remove(path);
       return text;
     });
   }

@@ -21,6 +21,28 @@ const titles = (el: HTMLElement): string[] => allByTestId(el, 'sheet-row').map((
 describe('SheetList', () => {
   beforeEach(() => localStorage.clear());
 
+  it('keeps the open sheet listed when the filters leave it out, and scrolls to it', async () => {
+    const original = Element.prototype.scrollIntoView;
+    const scrolled: string[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this.querySelector('[data-testid="identity-name"]')!.textContent!.trim());
+    };
+    try {
+      const { fixture, el, api } = await render();
+      const robert = (await api.listSheets()).find((s) => s.title === 'Robert Machin')!;
+      fill(byTestId(el, 'filter-text'), 'brinde');
+      await fixture.whenStable();
+      expect(titles(el)).toEqual(['Brindemer']);
+      await TestBed.inject(Router).navigate(['/bible/sheets', robert.id]);
+      await fixture.whenStable();
+      expect(titles(el)).toEqual(['Robert Machin', 'Brindemer']);
+      expect(byTestId(el, 'sheet-count').textContent).toContain('1');
+      expect(scrolled).toEqual(['Robert Machin']);
+    } finally {
+      Element.prototype.scrollIntoView = original;
+    }
+  });
+
   it('lists every sheet under its type, alphabetically inside each type, with the counts', async () => {
     const { fixture, el } = await render();
     expect(titles(el)).toEqual(['Alice Martin', 'Robert Machin', 'Brindemer', 'A storm that never ends']);

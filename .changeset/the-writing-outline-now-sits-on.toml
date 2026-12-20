@@ -1,0 +1,9 @@
+type = "change"
+
+en = """
+The writing outline now sits on the left of the text.
+"""
+
+fr = """
+Le plan de l'écriture s'affiche désormais à gauche du texte.
+"""

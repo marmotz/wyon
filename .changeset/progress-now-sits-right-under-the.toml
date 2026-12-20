@@ -1,0 +1,9 @@
+type = "change"
+
+en = """
+Progress now sits right under the project home in the sidebar; the Alt+number shortcuts follow this new order.
+"""
+
+fr = """
+La progression se trouve désormais juste sous l'accueil du projet dans la barre latérale ; les raccourcis Alt+chiffre suivent ce nouvel ordre.
+"""

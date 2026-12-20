@@ -1,0 +1,9 @@
+type = "change"
+
+en = """
+Deleting the open text now opens the next one, else the previous one, else the writing home.
+"""
+
+fr = """
+La suppression du texte ouvert ouvre désormais le suivant, à défaut le précédent, sinon l'accueil de l'écriture.
+"""

@@ -262,6 +262,7 @@ f-flow .map-card .map-card-body.f-connector { position: static; width: auto; hei
 .writing .margin-item[data-kind='feedback'] .note-icon::before, .writing .margin-item[data-kind='comment'] .note-icon::before { content: '💬'; }
 .writing .assist { flex: 0 0 17rem; border-left: 1px solid var(--ed-border); background: var(--side); color: var(--text); overflow: auto; padding: 1.1rem 0.7rem; }
 .writing .assist > h2 { margin-top: 0; }
+.writing .assist.outline { border-left: 0; border-right: 1px solid var(--ed-border); }
 .writing .appearance .slider { display: flex; align-items: center; gap: 0.6rem; }
 .writing .appearance input[type='range'] { flex: 1 1 auto; min-width: 0; margin: 0; padding: 0; accent-color: var(--accent); }
 .writing .appearance input[type='number'] { flex: none; width: 4.5rem; box-sizing: border-box; }
@@ -316,7 +317,8 @@ f-flow .map-card .map-card-body.f-connector { position: static; width: auto; hei
 .node-details textarea { width: 100%; box-sizing: border-box; resize: vertical; }
 .node-details .chips { margin-bottom: 0.5rem; }
 .node-details [wyon-field][data-spaced] { min-width: 0; margin-bottom: 0.6rem; }
-.arc-chip { display: inline-flex; align-items: center; gap: 0.3rem; padding-left: 0.2rem; }
+/* The arc letter sits close to the left edge of its pill. */
+.chips > .arc-chip.removable { padding-left: 0.2rem; }
 .structure h1 { margin-bottom: 0; }
 .structure > .row + p { margin: 0.15rem 0 0; }
 .arc-form { gap: 0.4rem; margin-top: 0.5rem; }
@@ -325,6 +327,12 @@ f-flow .map-card .map-card-body.f-connector { position: static; width: auto; hei
 .arc-form [wyon-button] { white-space: nowrap; }
 .detail-actions { margin-top: 1.1rem; }
 .arcs li { gap: 0.25rem; border-radius: var(--radius); }
+/* A long name wraps inside its button: the icons stay on the line. While renaming, the field takes their room. */
+.arcs li > :is(.grow, input) { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+.arcs li > :is([data-testid='arc-rename'], wyon-delete-button) { flex: none; }
+.arcs li > .arc-dot { margin-left: 0.6rem; }
+/* The count sits under the name, at the same place on every row whatever the length of the name. */
+.arc-label { display: flex; flex-direction: column; min-width: 0; }
 .lane-legend { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-bottom: 0.6rem; }
 /* one row per text, one narrow column per arc; rows touch so that the arc lines run unbroken */
 .strip { display: grid; column-gap: 0; align-items: stretch; }

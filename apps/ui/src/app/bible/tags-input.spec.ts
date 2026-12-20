@@ -30,6 +30,7 @@ describe('TagsInput', () => {
   it('shows the tags as chips', async () => {
     const { el } = await render();
     expect(allByTestId(el, 'tag-chip').map((c) => c.textContent!.replace('×', '').trim())).toEqual(['hero']);
+    expect(allByTestId(el, 'tag-chip')[0]!.classList.contains('tag')).toBe(true);
   });
 
   it('creates a tag with Enter, ignores duplicates and strips a leading #', async () => {

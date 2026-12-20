@@ -10,8 +10,7 @@ import { Chip } from './chip';
       <span wyon-chip id="plain">Plain</span>
       <span wyon-chip tone="danger" hash id="danger">Missing</span>
       <span wyon-chip removable removeLabel="Remove" removeTestId="rm" id="link" (removed)="count.set(count() + 1)">Name</span>
-      <span wyon-chip tone="accent" removable removeTestId="rm-accent" id="accent">hero</span>
-      <li wyon-chip removable removeLook="ghost" glyph="x" removeTestId="rm-ghost">Town</li>
+      <li wyon-chip removable removeTestId="rm-item" id="item">Town</li>
     </div>
     <button type="button" wyon-chip kind="tag" removable id="filter">#hero</button>
   `,
@@ -40,7 +39,6 @@ describe('Chip', () => {
     const { host, q } = await render();
     const button = q('[data-testid="rm"]');
     expect(button.getAttribute('aria-label')).toBe('Remove');
-    expect(button.getAttribute('data-variant')).toBe('link');
     expect(q('#link').textContent!.replace(/\s+/g, ' ').trim()).toBe('Name ×');
     button.click();
     expect(host.count()).toBe(1);
@@ -55,12 +53,13 @@ describe('Chip', () => {
     expect(q('#plain').classList.contains('removable')).toBe(false);
   });
 
-  it('adapts the remove button to the look', async () => {
+  it('gives every removable label the same pill and round cross', async () => {
     const { q } = await render();
-    expect(q('#accent').classList.contains('chip')).toBe(false);
-    expect(q('[data-testid="rm-accent"]').classList.contains('round')).toBe(true);
-    expect(q('[data-testid="rm-ghost"]').getAttribute('data-variant')).toBe('ghost');
-    expect(q('[data-testid="rm-ghost"]').textContent).toBe('x');
+    for (const [chip, cross] of [['#link', 'rm'], ['#item', 'rm-item']]) {
+      expect(q(chip!).className).toBe('removable');
+      expect(q(`[data-testid="${cross}"]`).className).toBe('round');
+      expect(q(`[data-testid="${cross}"]`).textContent).toBe('×');
+    }
   });
 
   it('is itself the remove control when it is a button', async () => {

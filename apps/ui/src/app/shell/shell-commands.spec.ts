@@ -27,7 +27,7 @@ describe('shell commands', () => {
 
   it('gives the main spaces Alt+number shortcuts in navigation order', async () => {
     const r = await registry();
-    expect(['welcome', 'home', 'bible', 'structure'].map((id) => r.shortcutOf(`nav.${id}`))).toEqual(['Alt+1', 'Alt+2', 'Alt+3', 'Alt+4']);
+    expect(['welcome', 'home', 'progress', 'bible'].map((id) => r.shortcutOf(`nav.${id}`))).toEqual(['Alt+1', 'Alt+2', 'Alt+3', 'Alt+4']);
     expect(r.shortcutOf('nav.settings')).toBe('Mod+,');
   });
 

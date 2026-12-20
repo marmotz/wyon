@@ -5,6 +5,7 @@ import { Button } from '../shared/ui/button';
 import type { TextGroup } from './writing-groups';
 import type { TextRemoval } from './writing-removal';
 import { DeleteButton } from '../shared/ui/delete-button';
+import { revealCurrent } from '../shared/ui/reveal-current';
 
 /** The plan beside the text: every text with its word count, the open one highlighted. */
 @Component({
@@ -17,7 +18,7 @@ import { DeleteButton } from '../shared/ui/delete-button';
         <p class="outline-group">{{ group.unplaced ? ('writing.outline.unplaced' | transloco) : group.path.join(' · ') }}</p>
       }
       @for (text of group.texts; track text.id) {
-        <div class="outline-item deletable">
+        <div class="outline-item">
           <button type="button" wyon-button variant="ghost" class="outline-row" [attr.aria-current]="text.id === active() ? 'page' : null" (click)="picked.emit(text.id)" data-testid="outline-text">
             <span class="outline-title">{{ text.title || ('writing.untitled' | transloco) }}</span>
             <small>{{ short(text.id === active() ? words() : text.words) }}</small>
@@ -54,6 +55,10 @@ export class WritingOutline {
   private readonly transloco = inject(TranslocoService);
   private readonly lang = toSignal(this.transloco.langChanges$, { initialValue: this.transloco.getActiveLang() });
   private readonly format = computed(() => new Intl.NumberFormat(this.lang(), { notation: 'compact', maximumFractionDigits: 1 }));
+
+  constructor() {
+    revealCurrent(this.active, this.groups, () => '[aria-current]');
+  }
 
   protected short(count: number): string {
     return this.format().format(count);

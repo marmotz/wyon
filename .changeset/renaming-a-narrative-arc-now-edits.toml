@@ -1,0 +1,9 @@
+type = "change"
+
+en = """
+Renaming a narrative arc now edits its name in place; leaving the field validates it.
+"""
+
+fr = """
+Le renommage d'un arc narratif se fait désormais directement à la place de son nom ; quitter le champ le valide.
+"""
