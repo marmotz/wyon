@@ -1,0 +1,9 @@
+type = "feature"
+
+en = """
+Typography profiles reusable across projects
+"""
+
+fr = """
+Profils typographiques réutilisables d'un projet à l'autre
+"""

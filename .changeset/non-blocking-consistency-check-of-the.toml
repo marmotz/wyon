@@ -1,0 +1,9 @@
+type = "feature"
+
+en = """
+Non-blocking consistency check of the project, with repair of the problems found
+"""
+
+fr = """
+Vérification de cohérence non bloquante du projet, avec réparation des problèmes détectés
+"""

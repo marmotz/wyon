@@ -1,0 +1,9 @@
+type = "feature"
+
+en = """
+Import the feedback of an annotated Word file
+"""
+
+fr = """
+Import des retours d'un fichier Word annoté
+"""
