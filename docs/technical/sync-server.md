@@ -1,49 +1,49 @@
-# Serveur de synchronisation et chiffrement
+# Synchronisation server and encryption
 
-Sujet 11 du [plan technique](README.md). Fonctionnel : D96, D97. Prolonge [sync.md](sync.md). Prototype : `prototypes/sync/` (44 tests). **Décisions : T44 à T47.**
+Topic 11 of the [technical plan](README.md). Functional: D96, D97. Extends [sync.md](sync.md). Prototype: `prototypes/sync/` (44 tests). **Decisions: T44 to T47.**
 
-## Cadre produit (D97)
+## Product framework (D97)
 
-Service **payant, exploité par WYON** ; pas d'auto-hébergement, protocole non publié. Les données sont **chiffrées de bout en bout** : l'abonnement paie le service, jamais un accès aux manuscrits.
+**Paid service, operated by WYON**; no self-hosting, protocol not published. Data is **end-to-end encrypted**: the subscription pays for the service, never for access to the manuscripts.
 
-## Chiffrement (T44)
+## Encryption (T44)
 
-| Élément | Choix |
+| Element | Choice |
 |---|---|
-| Clé de projet | 32 octets aléatoires, créée sur le poste de l'auteur ; deux clés de travail en sont dérivées par HKDF-SHA-256 (contenu : AES-256-GCM ; noms : HMAC-SHA-256) |
-| Mot de passe | Argon2id (`hash-wasm` 4.13.0, MIT) : 19 456 Kio, 2 passes, 1 voie (minimum OWASP selon des sources secondaires, **à revérifier sur la page OWASP**) ; mesuré à moins de 3 s dans les tests |
-| Clé de récupération | 32 octets aléatoires affichés une fois (52 caractères base32 en 13 groupes de 4) à imprimer ; jamais envoyés |
-| Trousseau (`keyring`) | Stocké sur le serveur : la clé de projet enveloppée deux fois (mot de passe, clé de récupération), avec les paramètres Argon2id et un sel |
-| Fichiers | Chemin et contenu (et suppression) dans une charge utile scellée ; le serveur voit un **identifiant opaque** (HMAC du chemin) |
-| Liaison | Le nom opaque sert de donnée authentifiée (AAD) : un blob déplacé vers un autre identifiant est refusé à l'ouverture |
+| Project key | 32 random bytes, created on the author's machine; two working keys are derived from it by HKDF-SHA-256 (content: AES-256-GCM; names: HMAC-SHA-256) |
+| Password | Argon2id (`hash-wasm` 4.13.0, MIT): 19,456 KiB, 2 passes, 1 lane (OWASP minimum according to secondary sources, **to be rechecked on the OWASP page**); measured at less than 3 s in the tests |
+| Recovery key | 32 random bytes displayed once (52 base32 characters in 13 groups of 4) to be printed; never sent |
+| Key ring (`keyring`) | Stored on the server: the project key wrapped twice (password, recovery key), with the Argon2id parameters and a salt |
+| Files | Path and content (and deletion) in a sealed payload; the server sees an **opaque identifier** (HMAC of the path) |
+| Binding | The opaque name serves as authenticated data (AAD): a blob moved to another identifier is refused on opening |
 
-Web Crypto sert à tout sauf Argon2id (aucune dépendance de chiffrement ajoutée). **Changer de mot de passe** réenveloppe la clé de projet, sans rechiffrer un fichier ; la clé de récupération reste valable (testé). Rotation de la clé de projet : non faite.
+Web Crypto is used for everything except Argon2id (no added encryption dependency). **Changing the password** rewraps the project key, without re-encrypting any file; the recovery key remains valid (tested). Rotation of the project key: not done.
 
-## Serveur (T45)
+## Server (T45)
 
-`fastify` 5.12.9 (MIT), quatre routes : créer un compte, lire ou écrire le trousseau, `GET /changes?cursor=`, `PUT /files/:id` (révision attendue, `409` en cas de retard). Il ne tient aucune clé et n'analyse aucun blob ; limites de taille de blob (`413`) et de quota par compte (`507`). `HttpRemote` tient le même contrat que le serveur en mémoire de T41 ; `EncryptedRemote` se place par-dessus. **Le client de synchronisation et les fusions de T41 et T42 sont inchangés.**
+`fastify` 5.12.9 (MIT), four routes: create an account, read or write the key ring, `GET /changes?cursor=`, `PUT /files/:id` (expected revision, `409` if behind). It holds no key and analyses no blob; blob size (`413`) and per-account quota (`507`) limits. `HttpRemote` fulfils the same contract as the in-memory server of T41; `EncryptedRemote` sits on top. **The synchronisation client and the merges of T41 and T42 are unchanged.**
 
-## Vérifié (tests)
+## Verified (tests)
 
-- Le serveur, après synchronisation d'un projet de 4 fichiers, ne contient aucun mot du texte, aucun nom de fichier ni de dossier, ni en clair dans le trousseau.
-- Deux postes fusionnent et rencontrent le même conflit qu'en mémoire, à travers le réseau et le chiffrement.
-- Un nouveau poste ouvre le projet avec la **clé de récupération seule**.
-- Comptes isolés ; appel sans jeton refusé (`401`).
-- Un serveur malveillant qui échange deux blobs est détecté. **Contrôle de validité :** sans la liaison à l'identifiant, ce test échoue (il passe sans erreur).
-- Altération d'un octet, mauvais mot de passe, clé de récupération invalide : refusés.
+- After synchronising a project of 4 files, the server contains no word of the text, no file or folder name, nor anything in clear in the key ring.
+- Two machines merge and meet the same conflict as in memory, through the network and encryption.
+- A new machine opens the project with the **recovery key alone**.
+- Isolated accounts; a call without a token is refused (`401`).
+- A malicious server swapping two blobs is detected. **Validity check:** without the binding to the identifier, this test fails (it passes without error).
+- Alteration of one byte, wrong password, invalid recovery key: refused.
 
-## Ce que le serveur voit encore
+## What the server still sees
 
-Nombre de fichiers, taille approximative de chaque fichier, moments et fréquence des modifications, adresse réseau et compte. Un compte vérifié (courriel) et le paiement sont des données personnelles, séparées des manuscrits.
+Number of files, approximate size of each file, times and frequency of changes, network address and account. A verified account (email) and payment are personal data, separate from the manuscripts.
 
-## Limites et points ouverts (T46, T47)
+## Limits and open points (T46, T47)
 
-- **Retour en arrière non détecté :** un serveur malveillant peut renvoyer une ancienne version d'un fichier ou masquer une modification ; l'AAD ne couvre pas la fraîcheur. Piste : chaîne de hachage signée par révision. Non traité.
-- **Perte du mot de passe et de la clé de récupération** : projet irrécupérable, par construction. L'interface doit le dire clairement à la création.
-- **Partage entre co-auteurs** : non fait. Il faut envoyer la clé de projet à chaque co-auteur, chiffrée pour lui (paire de clés par compte), et gérer la révocation (nouvelle clé de projet et rechiffrement, d'où la rotation à concevoir).
-- **Comptes réels** : jetons simples dans le prototype. Restent à faire : inscription, vérification du courriel, authentification qui ne révèle pas le mot de passe de chiffrement (deux secrets distincts), limitation de débit.
-- **Stockage et exploitation** : bases, sauvegardes du serveur (des blobs chiffrés, restaurables sans clé), disponibilité, supervision.
-- **Abonnement, tarifs, RGPD** (hébergement dans l'Union, contrat de sous-traitance, droit à l'effacement, durée de conservation) : décisions produit et juridiques, hors prototype ; consultation d'un juriste avant lancement.
-- **Hors ligne** : le client garde tout localement ; la synchronisation reprend au retour du réseau (testé en T41).
-- **Fichiers binaires** (images) : non traités.
-- **Mise en réseau** : TLS non couvert (prototype en HTTP local) ; le chiffrement de bout en bout ne remplace pas TLS.
+- **Rollback not detected:** a malicious server can return an old version of a file or hide a change; the AAD does not cover freshness. Lead: a signed hash chain per revision. Not handled.
+- **Loss of both the password and the recovery key**: project unrecoverable, by construction. The interface must say so clearly at creation.
+- **Sharing between co-authors**: not done. The project key must be sent to each co-author, encrypted for them (a key pair per account), and revocation handled (new project key and re-encryption, hence the rotation to be designed).
+- **Real accounts**: simple tokens in the prototype. Still to do: sign-up, email verification, authentication that does not reveal the encryption password (two distinct secrets), rate limiting.
+- **Storage and operation**: databases, server backups (encrypted blobs, restorable without a key), availability, monitoring.
+- **Subscription, pricing, GDPR** (hosting in the Union, data processing agreement, right to erasure, retention period): product and legal decisions, outside the prototype; consult a lawyer before launch.
+- **Offline**: the client keeps everything locally; synchronisation resumes when the network returns (tested in T41).
+- **Binary files** (images): not handled.
+- **Networking**: TLS not covered (prototype over local HTTP); end-to-end encryption does not replace TLS.

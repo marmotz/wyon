@@ -1,31 +1,31 @@
-# Note rapide
+# Quick note
 
-Besoin : une idée arrive, il faut l'écrire tout de suite, sans se demander où la ranger.
+Need: an idea comes up, it has to be written down right away, without wondering where to file it.
 
-## Fonctionnement
+## How it works
 
-1. L'auteur ouvre une page vierge en un geste (raccourci clavier, bouton toujours visible).
-2. Il écrit librement, sans titre ni catégorie requis.
-3. Sous la page, il voit où elle ira : **Texte** (au plan, à la racine) ou **Fiche** d'un type à choisir dans la liste (personnage, lieu, idée, etc.).
-4. En fermant la capture (Échap, Ctrl+Entrée ou le bouton), la page devient directement cet élément.
+1. The author opens a blank page in one gesture (keyboard shortcut, always visible button).
+2. They write freely, with no title or category required.
+3. Below the page, they see where it will go: **Text** (in the plan, at the root) or **Sheet** of a type to choose from the list (character, place, idea, etc.).
+4. When closing the capture (Escape, Ctrl+Enter or the button), the page becomes that element directly.
 
-## Règles
+## Rules
 
-- Zéro friction : le **dernier choix est préselectionné** (par appareil), donc fermer la capture suffit, sans décision à prendre.
-- Aucune perte possible : sauvegarde continue pendant l'écriture.
-- Une page vide ne crée rien.
-- Un texte capturé va à la **racine du plan** ; il se déplace ensuite comme n'importe quel texte.
-- Pas de boîte de réception : l'élément créé se retrouve tout de suite dans la bible ou dans le plan.
-- La capture ne fonctionne que quand WYON est ouvert : pas de raccourci global à l'échelle du système (D91).
+- Zero friction: the **last choice is preselected** (per device), so closing the capture is enough, with no decision to make.
+- No possible loss: continuous saving while writing.
+- An empty page creates nothing.
+- A captured text goes to the **root of the plan**; it can then be moved like any other text.
+- No inbox: the created element is found right away in the story bible or in the plan.
+- Capture only works while WYON is open: no system-wide global shortcut (D91).
 
-## Vocabulaire
+## Vocabulary
 
-**Note de capture** : le texte libre en cours d'écriture, avant qu'il devienne une fiche ou un texte. Elle n'existe que le temps de la capture.
+**Capture note**: the free text being written, before it becomes a sheet or a text. It only exists during the capture.
 
-## Après classement
+## After classification
 
-La page devient simplement l'élément visé, par exemple une fiche personnage, avec la forme et les champs propres à ce type de fiche. Le texte écrit est conservé en entier dans les notes (texte libre) de la fiche. Le titre est tiré des premiers mots de la première ligne : on prend les mots entiers jusqu'à celui qui contient le 20e caractère (« un super perso qui fait des trucs » donne « un super perso qui fait »). Pour un texte, la première ligne devient le titre et le reste le corps. Les champs restent optionnels (voir [../decisions.md](../decisions.md), D10).
+The page simply becomes the target element, for example a character sheet, with the shape and fields specific to that sheet type. The written text is kept in full in the notes (free text) of the sheet. The title is taken from the first words of the first line: whole words are taken up to the one containing the 20th character ("a great character who does things" gives "a great character who"). For a text, the first line becomes the title and the rest the body. Fields stay optional (see [../decisions.md](../decisions.md), D10).
 
-## Notes déjà en attente
+## Notes already waiting
 
-Les notes laissées dans le dossier `inbox/` d'un projet (projets existants, dépôt par une IA, capture interrompue par un plantage) sont converties en **fiches idée** à l'ouverture du projet. Les notes vides sont supprimées. Une IA qui veut ajouter une idée crée directement une fiche idée.
+Notes left in the `inbox/` folder of a project (existing projects, drop by an AI, capture interrupted by a crash) are converted into **idea sheets** when the project opens. Empty notes are deleted. An AI that wants to add an idea creates an idea sheet directly.

@@ -1,22 +1,22 @@
-# Aides à l'écriture
+# Writing aids
 
-## Dans WYON : sans IA
+## In WYON: without AI
 
-| Aide | Détail |
+| Aid | Detail |
 |---|---|
-| Repérage des répétitions et tics de langage | Analyse de fréquence et de proximité, listes de mots faibles ou d'adverbes (par langue, voir [localization.md](localization.md)). |
-| Guides et conseils intégrés | Contenu rédigé à l'avance (structure, dialogues, rythme), affiché au bon moment. |
-| Cohérence sur données structurées | Règles simples sur les champs et liens existants : date incohérente, personnage mort puis présent dans un texte postérieur. |
+| Spotting repetitions and verbal tics | Frequency and proximity analysis, lists of weak words or adverbs (per language, see [localization.md](localization.md)). |
+| Built-in guides and advice | Content written in advance (structure, dialogues, rhythm), shown at the right time. |
+| Consistency on structured data | Simple rules on the existing fields and links: inconsistent date, character dead then present in a later text. |
 
-## Cohérence : travailler avec ce qui existe
+## Consistency: work with what exists
 
-Aucune donnée n'est obligatoire dans les fiches. Un contrôle ne s'exécute que si les informations nécessaires sont présentes ; sinon il n'a rien à vérifier, sans erreur ni blocage. WYON peut conseiller et mettre en avant les informations utiles (par exemple une date de naissance), jamais les exiger.
+No data is mandatory in sheets. A check runs only if the necessary information is present; otherwise it has nothing to verify, without error or blocking. WYON can suggest and highlight useful information (for example a birth date), never require it.
 
-## Hors de WYON : avec l'IA de l'auteur
+## Outside WYON: with the author's AI
 
-Pour le texte libre (yeux verts devenus bleus, etc.), WYON ne contient pas d'IA mais fournit des skills et de la documentation de format utilisables avec l'IA externe de l'auteur. Voir [ai-integration.md](ai-integration.md).
+For free text (green eyes turned blue, etc.), WYON contains no AI but provides skills and format documentation usable with the author's external AI. See [ai-integration.md](ai-integration.md).
 
-## Principes
+## Principles
 
-- Les aides signalent, l'auteur décide : jamais de correction automatique du texte.
-- Chaque aide est désactivable.
+- The aids report, the author decides: never any automatic correction of the text.
+- Each aid can be turned off.

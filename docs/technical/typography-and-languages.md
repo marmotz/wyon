@@ -1,19 +1,19 @@
-# Langues et profils de typographie
+# Languages and typography profiles
 
-Sujet 8 du [plan technique](README.md). Besoins d'origine : D46, D77, D82, D86, D87, D90 ([../features/localization.md](../features/localization.md), [../features/typography-profiles.md](../features/typography-profiles.md)).
+Topic 8 of the [technical plan](README.md). Originating needs: D46, D77, D82, D86, D87, D90 ([../features/localization.md](../features/localization.md), [../features/typography-profiles.md](../features/typography-profiles.md)).
 
-**Décisions : T30 à T33.** Prototypes : `prototypes/typography/` (Node, 30 tests) et `prototypes/link-map/src/app/i18n.spec.ts` (Angular, 4 tests).
+**Decisions: T30 to T33.** Prototypes: `prototypes/typography/` (Node, 30 tests) and `prototypes/link-map/src/app/i18n.spec.ts` (Angular, 4 tests).
 
-## Choix
+## Choice
 
-- **Langue de l'interface : Transloco 8.4.1 (MIT)** (T30), avec `@jsverse/transloco-messageformat` 8.4.1 (MIT) pour les pluriels. Un fichier JSON par langue, chargé à la demande, changement **sans rechargement**. Angular `$localize` écarté : sa documentation indique qu'il ne change pas de langue sans recharger la page.
-- **Paquet de langue** (T31) : un dossier `languages/<code>/` contenant `language.yaml` (code, nom, usages), `ui.json` (interface) et `profile.yaml` (profil de départ). Plus tard : listes de mots des aides à l'écriture. Ajouter une langue = ajouter un dossier. Codes de départ : `fr`, `en-GB`, `en-US`.
-- **Profil** (T32) : un fichier YAML en deux parties (D86) : `text` (règles de texte) et `layout` (mise en page à l'export). Les profils globaux vivent dans le dossier de configuration de l'application. **Le projet embarque sa propre copie** dans `wyon.yaml` : il reste portable et lisible seul, et modifier un profil global ne change pas une œuvre existante. Commandes à prévoir : « enregistrer comme profil global », « mettre à jour depuis le profil global ».
-- **Moteur de règles** (T33) : `applyTextRules(texte, profil)`, fonction pure et idempotente. Elle sert à la commande « réappliquer le profil » (T14) et, appelée sur le paragraphe courant après chaque caractère, à la frappe.
+- **Interface language: Transloco 8.4.1 (MIT)** (T30), with `@jsverse/transloco-messageformat` 8.4.1 (MIT) for plurals. One JSON file per language, loaded on demand, change **without reload**. Angular `$localize` discarded: its documentation says it does not change language without reloading the page.
+- **Language pack** (T31): a `languages/<code>/` folder containing `language.yaml` (code, name, usages), `ui.json` (interface) and `profile.yaml` (starting profile). Later: word lists for the writing aids. Adding a language = adding a folder. Starting codes: `fr`, `en-GB`, `en-US`.
+- **Profile** (T32): a YAML file in two parts (D86): `text` (text rules) and `layout` (export layout). Global profiles live in the application configuration folder. **The project embeds its own copy** in `wyon.yaml`: it remains portable and readable on its own, and changing a global profile does not change an existing work. Commands to plan: "save as global profile", "update from the global profile".
+- **Rule engine** (T33): `applyTextRules(text, profile)`, a pure and idempotent function. It serves the "reapply the profile" command (T14) and, called on the current paragraph after each character, typing.
 
-## Format du profil
+## Profile format
 
-Les espaces s'écrivent par leur nom (`none`, `space`, `nbsp`, `narrow-nbsp`), lisible dans le fichier. Extrait du profil français :
+Spaces are written by name (`none`, `space`, `nbsp`, `narrow-nbsp`), readable in the file. Excerpt of the French profile:
 
 ```yaml
 id: fr-novel
@@ -31,43 +31,43 @@ text:
 layout: { font: Times New Roman, size: 24, firstLineIndentTwips: 567, lineTwips: 480, justified: true, hyphenation: true, paragraphSpacingTwips: 0 }
 ```
 
-Lecture **tolérante** (T12) : une valeur invalide retombe sur la valeur par défaut et produit un avertissement ; un YAML cassé ou une liste à la place d'un objet ne plante pas ; les clés inconnues sont conservées à la réécriture. L'aller-retour écriture puis lecture donne le même profil.
+**Tolerant** reading (T12): an invalid value falls back to the default and produces a warning; broken YAML or a list instead of an object does not crash; unknown keys are kept on rewrite. A write then read round trip gives the same profile.
 
-## Règles du moteur
+## Engine rules
 
-Dans l'ordre : points de suspension ; tiret de dialogue en début de ligne ; guillemets droits vers les guillemets du profil, avec leurs espaces ; apostrophes ; tiret d'incise (trait d'union entouré d'espaces) ; espace fixe avant la ponctuation haute.
+In order: ellipsis; dialogue dash at the start of a line; straight quotes to the profile's quotation marks, with their spaces; apostrophes; aside dash (hyphen surrounded by spaces); fixed space before high punctuation.
 
-- Sens d'un guillemet droit : ouvrant après un début de ligne, une espace, une parenthèse ou un tiret, fermant sinon. Le guillemet simple droit est traité comme guillemet principal en anglais britannique, comme guillemet intérieur en américain, comme apostrophe en français.
-- Ponctuation haute française : l'espace fixe est ajoutée avant `? ! : ;`, sauf heure (`12:30`), deux-points collé à une lettre (`Note:texte`), émoticône (`:)`), début de ligne.
-- **Zones protégées**, jamais modifiées : en-tête YAML, blocs et fragments de code, adresses, cibles de liens (dont `wyon:fiche/…`), références et définitions de notes (étiquette et drapeaux), marqueurs de commentaires `{== ==}{>> <<}`, balises HTML. Le texte à l'intérieur d'un commentaire ou d'une note reste du texte normal.
-- Un tiret simple en début de ligne n'est **jamais** converti : c'est le marqueur de liste Markdown. Seuls `--`, `—` et `–` en début de ligne deviennent le tiret de dialogue.
+- Direction of a straight quote: opening after a line start, a space, a parenthesis or a dash, closing otherwise. The straight single quote is treated as the main quotation mark in British English, as the nested mark in American English, and as an apostrophe in French.
+- French high punctuation: the fixed space is added before `? ! : ;`, except in a time (`12:30`), a colon stuck to a letter (`Note:texte`), an emoticon (`:)`), at the start of a line.
+- **Protected zones**, never modified: YAML header, code blocks and fragments, addresses, link targets (including `wyon:fiche/…`), note references and definitions (label and flags), comment markers `{== ==}{>> <<}`, HTML tags. The text inside a comment or a note remains normal text.
+- A plain hyphen at the start of a line is **never** converted: it is the Markdown list marker. Only `--`, `—` and `–` at the start of a line become the dialogue dash.
 
-## Vérifications
+## Checks
 
-| Cas | Résultat |
+| Case | Result |
 |---|---|
-| Règles françaises, anglaises et américaines (guillemets, apostrophes, ellipse, ponctuation haute, tirets) | Conformes aux attentes écrites dans les tests |
-| Zones protégées (en-tête, code, URL, lien `wyon:`, notes, commentaires) | Intactes |
-| Idempotence : exemples, plus 3000 textes aléatoires de caractères piégeux, pour 3 profils | Appliquer deux fois donne le même résultat |
-| Aucune lettre ni chiffre perdu ou ajouté (2000 textes aléatoires) | Vérifié |
-| Frappe caractère par caractère comparée à l'application sur le texte entier | Identique sur les exemples ; le guillemet s'ouvre dès qu'il est tapé |
-| Un paragraphe de 424 caractères | 0,03 ms |
-| 100 000 mots (578 Ko), commande « réappliquer le profil » | 71 ms |
-| Paquets de langue : trouver les trois langues, **ajouter une langue allemande par simple dossier**, ignorer un paquet cassé avec la raison, dossier absent | Vérifié |
-| Transloco avec Angular 22.3.3 : langue par défaut, **changement à chaud sans recréer le composant**, chargement paresseux, pluriels en français (0, 1, 2) et en anglais | Vérifié (tests TestBed) |
+| French, British English and American English rules (quotation marks, apostrophes, ellipsis, high punctuation, dashes) | Match the expectations written in the tests |
+| Protected zones (header, code, URL, `wyon:` link, notes, comments) | Intact |
+| Idempotence: examples, plus 3000 random texts of tricky characters, for 3 profiles | Applying twice gives the same result |
+| No letter or digit lost or added (2000 random texts) | Verified |
+| Typing character by character compared with application to the whole text | Identical on the examples; the quotation mark opens as soon as it is typed |
+| A 424-character paragraph | 0.03 ms |
+| 100,000 words (578 KB), "reapply the profile" command | 71 ms |
+| Language packs: finding the three languages, **adding a German language by a mere folder**, ignoring a broken pack with the reason, missing folder | Verified |
+| Transloco with Angular 22.3.3: default language, **hot change without recreating the component**, lazy loading, plurals in French (0, 1, 2) and in English | Verified (TestBed tests) |
 
-**Défauts trouvés et corrigés pendant les tests :** deux règles dont l'une produisait l'entrée de l'autre (non idempotent) ont été réordonnées, et le tiret d'incise gardait les espaces d'origine pour ne pas écraser une espace insécable ; une boucle quadratique faisait 4285 ms sur 100 000 mots, 71 ms après correction.
+**Defects found and fixed during tests:** two rules of which one produced the input of the other (not idempotent) were reordered, and the aside dash now keeps the original spaces so as not to overwrite a non-breaking space; a quadratic loop took 4285 ms on 100,000 words, 71 ms after the fix.
 
-## Limites et non vérifié
+## Limits and unverified
 
-- **Les règles viennent de la recherche** ([../research/typography-and-fonts.md](../research/typography-and-fonts.md), sources de blogs et de guides) : **à confirmer auprès d'une référence typographique** avant livraison (D90). Non tranché : espace insécable ou fine insécable avant `? ! ;` (le profil le permet, la valeur de départ est l'insécable ordinaire).
-- **Guillemets imbriqués** : seul le guillemet simple droit en anglais est géré. Les guillemets droits imbriqués dans des guillemets français ne sont pas convertis en `“ ”`.
-- **Apostrophes en tête de mot** : `rock 'n' roll` donne une ouverture fausse ; `'tis` en français est correct par hasard.
-- **Américain** : la ponctuation placée avant le guillemet fermant est une convention éditoriale, pas appliquée automatiquement.
-- **Frappe** : l'ambiguïté est celle du caractère suivant, inconnu à la frappe. `Note:texte` tapé caractère par caractère reçoit l'espace au moment du `:`, contrairement à l'application sur le texte entier.
-- **Intégration dans Tiptap** : non faite. La fonction travaille sur du texte ; il reste à l'appeler depuis une règle de saisie et à remplacer le paragraphe sans casser l'historique d'annulation.
-- **Texte à l'intérieur de marques en ligne** (gras, italique) : non testé.
-- **Mise en page** : seul le Word est relié (sujet 6) ; ePub et PDF ne le sont pas.
-- **Langues à écriture non latine, à lecture de droite à gauche** : non étudié.
-- **Fichier de langue de l'interface** : le chargeur réel (`ui.json` depuis le disque dans Electron) n'est pas branché ; le test utilise un chargeur en mémoire.
-- Licence de `yaml` 2.9.1 : ISC (permissive).
+- **The rules come from research** ([../research/typography-and-fonts.md](../research/typography-and-fonts.md), blog and guide sources): **to be confirmed against a typographic reference** before delivery (D90). Not settled: non-breaking space or thin non-breaking space before `? ! ;` (the profile allows it, the starting value is the ordinary non-breaking space).
+- **Nested quotation marks**: only the straight single quote in English is handled. Straight quotes nested inside French quotation marks are not converted to `“ ”`.
+- **Leading apostrophes**: `rock 'n' roll` gives a wrong opening; `'tis` in French is correct by chance.
+- **American English**: punctuation placed before the closing quotation mark is an editorial convention, not applied automatically.
+- **Typing**: the ambiguity is that of the next character, unknown while typing. `Note:texte` typed character by character receives the space at the time of the `:`, unlike application to the whole text.
+- **Integration in Tiptap**: not done. The function works on text; it remains to call it from an input rule and to replace the paragraph without breaking the undo history.
+- **Text inside inline marks** (bold, italic): not tested.
+- **Layout**: only Word is connected (topic 6); ePub and PDF are not.
+- **Languages with non-Latin scripts or right-to-left reading**: not studied.
+- **Interface language file**: the real loader (`ui.json` from disk in Electron) is not connected; the test uses an in-memory loader.
+- Licence of `yaml` 2.9.1: ISC (permissive).

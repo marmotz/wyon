@@ -1,40 +1,40 @@
-# Échange Word : export et import en détail
+# Word exchange: export and import in detail
 
-Première brique collaborative (D26). Contexte : [collaboration.md](collaboration.md) et [../research/editor-workflow-market.md](../research/editor-workflow-market.md). Validée dans ses grandes lignes (D93), sauf le point "texte modifié sans suivi", à confirmer.
+First collaborative brick (D26). Context: [collaboration.md](collaboration.md) and [../research/editor-workflow-market.md](../research/editor-workflow-market.md). Validated in broad outline (D93), except the point "text edited without tracked changes", to be confirmed.
 
-## Export vers Word
+## Export to Word
 
-- **Portée** : toute l'oeuvre ou une sélection de sections et de textes (voir [export.md](export.md)).
-- **Mise en forme** : celle du profil de typographie et de mise en page choisi ([typography-profiles.md](typography-profiles.md)).
-- **Structure** : les sections deviennent de vrais **titres Word** (niveaux hiérarchiques), le texte des paragraphes, les notes de bas de page de **vraies notes de bas de page Word**.
-- **Notes d'auteur** : non exportées (D71).
-- **Retours précédents** : pour les interlocuteurs ciblés, les commentaires et les réponses de l'auteur sont inclus dans le document (D36).
-- **Repères invisibles** : chaque texte est marqué par un repère invisible, que l'éditeur n'a pas à connaître. C'est ce qui permet de **rattacher chaque retour au bon texte à l'import**. Il enregistre aussi la version exportée, pour détecter les changements survenus depuis.
+- **Scope**: the whole work or a selection of sections and texts (see [export.md](export.md)).
+- **Formatting**: that of the chosen typography and layout profile ([typography-profiles.md](typography-profiles.md)).
+- **Structure**: sections become real **Word headings** (hierarchical levels), text becomes paragraphs, footnotes become **real Word footnotes**.
+- **Author notes**: not exported (D71).
+- **Previous feedback**: for the targeted people, the comments and the author's replies are included in the document (D36).
+- **Invisible anchors**: each text is marked with an invisible anchor that the editor does not need to know about. This is what makes it possible to **attach each piece of feedback to the right text on import**. It also records the exported version, to detect changes made since.
 
-## Import d'un Word annoté
+## Import of an annotated Word file
 
-1. L'auteur choisit le fichier Word.
-2. **Un fichier peut contenir les annotations de plusieurs personnes** (D93). WYON repère les **noms d'auteurs** présents dans le fichier Word et propose, pour chacun, de l'associer à une **personne du projet** (relecteur, éditeur, etc.) ou d'en créer une (D36, D45). Les retours sont alors séparés automatiquement par personne.
-3. WYON lit **les modifications suivies** (ajouts, suppressions, remplacements) et **les commentaires**.
-4. Chaque retour est rattaché à son texte grâce aux repères ; si les repères manquent (le texte a été copié dans un autre document), WYON retrouve le passage par comparaison de texte.
-5. Les retours qu'il ne parvient pas à rattacher vont dans une liste **"non rattachés"**, que l'auteur place à la main.
+1. The author chooses the Word file.
+2. **One file can contain the annotations of several people** (D93). WYON spots the **author names** present in the Word file and offers, for each, to associate it with a **person of the project** (reviewer, editor, etc.) or to create one (D36, D45). The feedback is then automatically separated by person.
+3. WYON reads **tracked changes** (additions, deletions, replacements) and **comments**.
+4. Each piece of feedback is attached to its text thanks to the anchors; if the anchors are missing (the text was copied into another document), WYON finds the passage by text comparison.
+5. Feedback it cannot attach goes into an **"unattached"** list, which the author places by hand.
 
-## Texte modifié sans suivi (à confirmer)
+## Text edited without tracked changes (to be confirmed)
 
-Si un relecteur a modifié le texte **sans activer le suivi des modifications**, WYON **compare** le document reçu à la version exportée et fait apparaître les différences comme des propositions. Rien n'est perdu.
+If a reviewer has edited the text **without turning on tracked changes**, WYON **compares** the received document with the exported version and shows the differences as suggestions. Nothing is lost.
 
-## Traitement dans WYON
+## Processing in WYON
 
-Dans l'espace **Retours** (voir [../ux/screens.md](../ux/screens.md)) : pour chaque retour, accepter, refuser, modifier, répondre (D36). Le passage concerné reste visible même si le texte a changé depuis l'export (D34).
+In the **Feedback** area (see [../ux/screens.md](../ux/screens.md)): for each piece of feedback, accept, refuse, modify, reply (D36). The passage concerned stays visible even if the text has changed since the export (D34).
 
-- **Accepter une modification** l'applique au texte. Une **version est enregistrée juste avant** (voir [versions.md](versions.md)) : l'acceptation est toujours réversible.
-- Liste filtrable par personne, type (modification, commentaire) et statut (ouvert, accepté, refusé, résolu).
+- **Accepting a change** applies it to the text. A **version is recorded just before** (see [versions.md](versions.md)): acceptance is always reversible.
+- List filterable by person, type (change, comment) and status (open, accepted, refused, resolved).
 
-## Réexport
+## Re-export
 
-En réexportant pour la même personne, ses retours précédents et les réponses de l'auteur sont inclus, avec leur statut, pour qu'elle voie ce qui a été accepté ou refusé.
+When re-exporting for the same person, their previous feedback and the author's replies are included, with their status, so that they see what was accepted or refused.
 
-## Hors périmètre au départ
+## Out of scope at first
 
-- Les changements de simple mise en forme (gras, italique, police) faits par le relecteur : ignorés ou signalés, pas importés comme propositions.
-- Les formats autres que .docx.
+- Pure formatting changes (bold, italic, font) made by the reviewer: ignored or reported, not imported as suggestions.
+- Formats other than .docx.

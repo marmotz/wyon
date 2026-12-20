@@ -1,55 +1,55 @@
-# Apparence de l'éditeur
+# Editor appearance
 
-## Mise en page du texte (D75)
+## Text layout (D75)
 
-- Texte **centré** dans la zone d'écriture et **justifié**.
-- **Pas de mode sans distraction** pour le moment.
-- Un seul texte édité à la fois, avec des **onglets** pour passer de l'un à l'autre (voir [writing.md](writing.md)). Du texte côte à côte n'existe que sous la forme texte plus fiches du [panneau](sheet-panel.md).
+- Text **centred** in the writing area and **justified**.
+- **No distraction-free mode** for the moment.
+- A single text edited at a time, with **tabs** to switch between them (see [writing.md](writing.md)). Side-by-side text only exists as text plus sheets of the [panel](sheet-panel.md).
 
-## Thèmes (D75)
+## Themes (D75)
 
-- Plusieurs thèmes au choix : chacun a ses préférences.
-- Thèmes **clairs** privilégiés par défaut, avec des **thèmes sombres** aussi.
-- Réglage de l'application (voir [settings.md](settings.md)).
+- Several themes to choose from: everyone has their preferences.
+- **Light** themes preferred by default, with **dark themes** too.
+- Application setting (see [settings.md](settings.md)).
 
-## Polices (D76)
+## Fonts (D76)
 
-Critère principal : la **facilité de lecture**, avant l'esthétique. Idéalement les deux.
+Main criterion: **readability**, before aesthetics. Ideally both.
 
-**Décision de départ** (D81) : partir de polices **sans empattement** ; à défaut de consigne plus précise, choisir des polices **modernes, jolies et plaisantes**. Le choix reste à l'auteur.
+**Starting decision** (D81): start from **sans-serif** fonts; without more precise instructions, choose **modern, pretty and pleasant** fonts. The choice remains the author's.
 
-### Polices proposées (D89)
+### Offered fonts (D89)
 
-WYON propose **toutes les polices candidates ci-dessous**. **Inter est la police par défaut (D98, qui remplace Atkinson Hyperlegible Next comme défaut de D89).** L'auteur choisit sa police dans les **réglages de l'application**.
+WYON offers **all the candidate fonts below**. **Inter is the default font (D98, which replaces Atkinson Hyperlegible Next as the default of D89).** The author chooses their font in the **application settings**.
 
-### Licence OFL 1.1
+### OFL 1.1 licence
 
-Les polices candidates sont (à vérifier pour chacune) sous licence SIL Open Font License. Ce que cela implique, d'après la FAQ officielle ([OFL-FAQ](https://openfontlicense.org/ofl-faq/)) :
-- **Pas de problème pour livrer ces polices avec WYON**, y compris dans un logiciel vendu.
-- Les polices **restent sous OFL** même si WYON a une licence plus restrictive ; les utilisateurs peuvent les en extraire.
-- On **ne les modifie pas** : une modification (y compris changement de format) impose de renommer la police si un nom réservé existe. Les livrer telles quelles évite ce sujet.
-- Il faut **fournir le texte de la licence** et la mention de copyright avec les polices.
-- Ce n'est pas un avis juridique ; à confirmer pour chaque police à l'implémentation.
+The candidate fonts are (to be checked for each) under the SIL Open Font License. What this implies, according to the official FAQ ([OFL-FAQ](https://openfontlicense.org/ofl-faq/)):
+- **No problem shipping these fonts with WYON**, including in software that is sold.
+- The fonts **remain under OFL** even if WYON has a more restrictive licence; users can extract them.
+- We **do not modify them**: a modification (including a format change) requires renaming the font if a reserved name exists. Shipping them as they are avoids this issue.
+- The **licence text** and copyright notice must be **provided** with the fonts.
+- This is not legal advice; to be confirmed for each font at implementation time.
 
-### Polices candidates
+### Candidate fonts
 
-Critères : sans empattement, moderne, lisible, accents français complets, graisses romain, italique et gras, licence libre permettant de les livrer avec l'application. **Licences et rendu à vérifier** pour chacune, sauf mention contraire.
+Criteria: sans-serif, modern, readable, complete French accents, regular, italic and bold weights, free licence allowing them to be shipped with the application. **Licences and rendering to be checked** for each, unless stated otherwise.
 
-| Famille | Particularité |
+| Family | Particularity |
 |---|---|
-| Atkinson Hyperlegible Next | Conçue pour la lisibilité maximale (distinction des lettres proches). Licence OFL 1.1 d'après le paquet Debian |
-| Source Sans 3 | Neutre et très lisible en texte long |
-| Inter | Moderne, très nette à l'écran |
-| IBM Plex Sans | Moderne, caractère affirmé |
-| Nunito Sans | Douce et chaleureuse, lecture agréable |
-| Open Sans | Classique, très répandue, lisible |
-| DM Sans | Géométrique, élégante |
-| Work Sans | Moderne, bonne lisibilité en corps moyen |
+| Atkinson Hyperlegible Next | Designed for maximum readability (distinguishing similar letters). OFL 1.1 licence according to the Debian package |
+| Source Sans 3 | Neutral and very readable in long text |
+| Inter | Modern, very crisp on screen |
+| IBM Plex Sans | Modern, assertive character |
+| Nunito Sans | Soft and warm, pleasant reading |
+| Open Sans | Classic, very widespread, readable |
+| DM Sans | Geometric, elegant |
+| Work Sans | Modern, good readability at medium size |
 
-Les études sur la dyslexie citent plutôt Helvetica, Arial et Verdana, polices commerciales ou système : non retenues faute de licence libre sûre, mais Atkinson Hyperlegible et Source Sans 3 en sont proches par l'esprit (sans empattement, droites, lisibles).
+Studies on dyslexia tend to cite Helvetica, Arial and Verdana, commercial or system fonts: not retained for lack of a safe free licence, but Atkinson Hyperlegible and Source Sans 3 are close to them in spirit (sans-serif, upright, readable).
 
-État de la recherche ([../research/typography-and-fonts.md](../research/typography-and-fonts.md)) : les études trouvées portent surtout sur la dyslexie. Elles favorisent des polices sans empattement en caractères droits (Helvetica, Arial, Verdana). Une police conçue pour la dyslexie (OpenDyslexic) n'apporte pas de gain démontré. Peu de données sur la lecture longue pour tous les lecteurs : la liste de polices proposées reste **à établir**, avec un petit choix incluant des polices sans empattement et à empattement, au choix de l'auteur.
+State of the research ([../research/typography-and-fonts.md](../research/typography-and-fonts.md)): the studies found mostly concern dyslexia. They favour upright sans-serif fonts (Helvetica, Arial, Verdana). A font designed for dyslexia (OpenDyslexic) brings no demonstrated gain. Little data on long reading for all readers: the list of offered fonts remains **to be established**, with a small choice including sans-serif and serif fonts, at the author's choice.
 
-## Styles et typographie par langue (D77)
+## Styles and typography per language (D77)
 
-Voir [localization.md](localization.md) : conventions de dialogue, guillemets, espaces, propres au français, à l'anglais et à l'américain.
+See [localization.md](localization.md): dialogue conventions, quotation marks and spaces specific to French, British English and American English.

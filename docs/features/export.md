@@ -1,34 +1,34 @@
 # Export
 
-Il faudra exporter vers **tous les formats usuels**.
+Export to **all common formats** will be needed.
 
-## Formats visés
+## Target formats
 
-- Manuscrit au format standard d'édition (soumission à un éditeur).
+- Manuscript in standard publishing format (submission to a publisher).
 - ePub.
 - PDF.
 - Word (docx).
-- Texte brut et Markdown.
+- Plain text and Markdown.
 
-## Contenu exporté
+## Exported content
 
-L'export présente l'oeuvre **comme si elle était finie** (D35) : titre, chapitres, texte, notes de bas de page. Les notes de texte et de section, les notes de bible et les éléments de travail ne sont pas exportés par défaut.
+The export presents the work **as if it were finished** (D35): title, chapters, text, footnotes. Text and section notes, story bible notes and working elements are not exported by default.
 
-Les textes hors du plan ne sont pas exportés ; la page Export les liste et le signale.
+Texts outside the plan are not exported; the Export page lists them and reports it.
 
-Pour l'export Word destiné à un collaborateur : choix des interlocuteurs cibles, dont les retours et les réponses sont conservés dans le document (voir [collaboration.md](collaboration.md)).
+For the Word export intended for a collaborator: choice of the target people, whose feedback and replies are kept in the document (see [collaboration.md](collaboration.md)).
 
-## Notes de bas de page
+## Footnotes
 
-Réglage **par projet** (D44). Par défaut : notes de bas de page. L'auteur peut choisir à la place des notes de fin de chapitre ou de fin de livre.
+**Per-project** setting (D44). By default: footnotes. The author can instead choose end-of-chapter or end-of-book notes.
 
-## Modèles de manuscrit
+## Manuscript templates
 
-Le modèle de manuscrit est un **profil de typographie et de mise en page** (D86, voir [typography-profiles.md](typography-profiles.md)). Profils de départ : **anglais**, **américain**, **français**, avec les conventions de l'édition de chaque région (voir [localization.md](localization.md)). L'auteur peut les modifier et en créer d'autres.
+The manuscript template is a **typography and layout profile** (D86, see [typography-profiles.md](typography-profiles.md)). Starting profiles: **British English**, **American English**, **French**, with the publishing conventions of each region (see [localization.md](localization.md)). The author can modify them and create others.
 
-## Principes
+## Principles
 
-- La mise en forme finale est choisie à l'export, pas pendant l'écriture (voir [writing.md](writing.md)).
-- Export de tout ou partie de l'oeuvre : sélection de sections et de textes.
-- Export possible de la bible (fiches, relations) indépendamment du manuscrit.
-- Aucun enfermement : l'auteur doit toujours pouvoir récupérer l'intégralité de ses données dans un format ouvert.
+- The final formatting is chosen at export time, not while writing (see [writing.md](writing.md)).
+- Export of all or part of the work: selection of sections and texts.
+- Possible export of the story bible (sheets, relationships) independently of the manuscript.
+- No lock-in: the author must always be able to recover all their data in an open format.

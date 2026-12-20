@@ -1,24 +1,24 @@
-# Phase technique
+# Technical phase
 
-Ouverte après la clôture de la phase fonctionnelle (D95). Principe : **la technique découle des besoins**, décrits dans [../synthesis.md](../synthesis.md). Chaque choix est justifié par un besoin fonctionnel et tracé dans [decisions.md](decisions.md).
+Opened after the closing of the functional phase (D95). Principle: **technology follows from the needs**, described in [../synthesis.md](../synthesis.md). Each choice is justified by a functional need and traced in [decisions.md](decisions.md).
 
-**Phase close : voir le [bilan](assessment.md).**
+**Phase closed: see the [assessment](assessment.md).**
 
-**Implémentation : voir « État de l'implémentation » dans [../README.md](../README.md) et [architecture.md](architecture.md).**
+**Implementation: see "Implementation status" in [../README.md](../README.md) and [architecture.md](architecture.md).**
 
-## Sujets, dans l'ordre proposé
+## Topics, in the proposed order
 
-| # | Sujet | Besoin fonctionnel à l'origine | État |
+| # | Topic | Functional need behind it | Status |
 |---|---|---|---|
-| 1 | Cadre : plateformes, préférences | Application desktop unique (D27) | Fait (T1, T2) |
-| 2 | Technologie de l'application desktop (web ou natif) | Éditeur riche, médias, carte de liens | Fait : Electron et TypeScript (T3, T4), voir [desktop-shell.md](desktop-shell.md) |
-| 2 bis | Framework d'interface (par exemple Angular, React, Vue, Svelte) | Composants riches, état partagé, tests | Fait : Angular (T6), carte de liens avec Foblex Flow après prototype (T7), voir [ui-framework.md](ui-framework.md) |
-| 3 | Format des fichiers du projet | Texte lisible, lecture tolérante, versions, IA externe (D14, D22, D23) | Fait : dossier Markdown et YAML (T8 à T12), voir [file-format.md](file-format.md) ; syntaxes à préciser |
-| 4 | Éditeur de texte riche | Clavier d'abord, notes en marge, styles littéraires, typographie par langue | Fait : Tiptap (T13 à T15), prototype validé, voir [editor.md](editor.md) |
-| 5 | Carte de liens et frises | Liens tracés à la souris, centaines de fiches | Fait : liens dans les deux fiches, frises par relations et dates (T16 à T19), voir [map-and-timelines.md](map-and-timelines.md) ; rendu des frises à construire |
-| 6 | Import et export Word, autres formats | Échange éditeurs (D25, D93, D94) | Fait pour Word : T21 à T25, voir [word-exchange.md](word-exchange.md) ; ePub et PDF à construire |
-| 7 | Versions et comparaison de textes | Historique fin (D72 à D74, D80) | Fait : T26 à T29, voir [versions.md](versions.md) ; écrans à construire |
-| 8 | Internationalisation et profils de typographie | Trois variantes de langue (D46, D82) | Fait : T30 à T33, voir [typography-and-languages.md](typography-and-languages.md) ; règles à confirmer auprès d'une référence |
-| 9 | Organisation du code, tests, distribution | Qualité, maintenabilité | Fait : T34 à T38, voir [architecture.md](architecture.md) ; Windows, macOS, signature et intégration continue à faire |
-| 10 | Préparation de la synchronisation et de la co-écriture | Phase 2, à ne pas empêcher (D21) | Fait : T39 à T43, voir [sync.md](sync.md) ; serveur : sujet 11 |
-| 11 | Serveur de synchronisation et chiffrement | Co-écriture et plusieurs ordinateurs (D96, D97) | Fait en prototype : T44 à T47, voir [sync-server.md](sync-server.md) ; partage entre co-auteurs, comptes réels, exploitation et RGPD à faire |
+| 1 | Framework: platforms, preferences | Single desktop application (D27) | Done (T1, T2) |
+| 2 | Desktop application technology (web or native) | Rich editor, media, link map | Done: Electron and TypeScript (T3, T4), see [desktop-shell.md](desktop-shell.md) |
+| 2 bis | UI framework (for example Angular, React, Vue, Svelte) | Rich components, shared state, tests | Done: Angular (T6), link map with Foblex Flow after a prototype (T7), see [ui-framework.md](ui-framework.md) |
+| 3 | Format of the project files | Readable text, tolerant reading, versions, external AI (D14, D22, D23) | Done: Markdown and YAML folder (T8 to T12), see [file-format.md](file-format.md); syntaxes to be specified |
+| 4 | Rich text editor | Keyboard first, margin notes, literary styles, typography per language | Done: Tiptap (T13 to T15), prototype validated, see [editor.md](editor.md) |
+| 5 | Link map and timelines | Links drawn with the mouse, hundreds of sheets | Done: links in both sheets, timelines from relations and dates (T16 to T19), see [map-and-timelines.md](map-and-timelines.md); timeline rendering to be built |
+| 6 | Word import and export, other formats | Exchange with editors (D25, D93, D94) | Done for Word: T21 to T25, see [word-exchange.md](word-exchange.md); ePub and PDF to be built |
+| 7 | Versions and text comparison | Fine-grained history (D72 to D74, D80) | Done: T26 to T29, see [versions.md](versions.md); screens to be built |
+| 8 | Internationalisation and typography profiles | Three language variants (D46, D82) | Done: T30 to T33, see [typography-and-languages.md](typography-and-languages.md); rules to be confirmed against a reference |
+| 9 | Code organisation, tests, distribution | Quality, maintainability | Done: T34 to T38, see [architecture.md](architecture.md); Windows, macOS, signing and continuous integration to be done |
+| 10 | Preparing synchronisation and co-writing | Phase 2, not to be prevented (D21) | Done: T39 to T43, see [sync.md](sync.md); server: topic 11 |
+| 11 | Synchronisation server and encryption | Co-writing and several computers (D96, D97) | Done as a prototype: T44 to T47, see [sync-server.md](sync-server.md); sharing between co-authors, real accounts, operation and GDPR to be done |

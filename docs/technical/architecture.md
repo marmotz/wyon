@@ -1,81 +1,81 @@
-# Organisation du code, tests et distribution
+# Code organisation, tests and distribution
 
-Sujet 9 du [plan technique](README.md). Prolonge T5 (logique métier séparée de l'interface et de la coque). Les prototypes ont été fusionnés dans le dépôt (npm workspaces) : voir « État de l'implémentation » en fin de document.
+Topic 9 of the [technical plan](README.md). Extends T5 (business logic separated from the interface and the shell). The prototypes were merged into the repository (npm workspaces): see "Implementation status" at the end of the document.
 
-**Décisions : T34 à T38.**
+**Decisions: T34 to T38.**
 
 ## Organisation (T34, T35)
 
 ```
 wyon/
   packages/
-    core/        TypeScript pur : format, liens, frises, versions, règles de typographie
-    exchange/    Word, ePub, PDF, Markdown, texte : en mémoire uniquement
+    core/        pure TypeScript: format, links, timelines, versions, typography rules
+    exchange/    Word, ePub, PDF, Markdown, text: in memory only
   apps/
-    shell/       Electron : processus principal, préchargement, accès au disque
-    ui/          Angular : interface
-  languages/     paquets de langue (chaînes d'interface et profil de typographie)
-  docs/          dont docs/ai, généré pour les IA externes
+    shell/       Electron: main process, preload, disk access
+    ui/          Angular: interface
+  languages/     language packs (interface strings and typography profile)
+  docs/          including docs/ai, generated for external AIs
 ```
 
-- **`core` ne touche jamais au disque ni au système.** Il reçoit une interface (`ProjectStore`) que `shell` implémente avec `fs` et qu'un test implémente en mémoire. Exemple du prototype : `checkProject(store)` lit les fiches, applique la lecture tolérante (T12) et le contrôle des liens (T16) ; l'adaptateur disque est dans `apps/shell/src/fs-store.ts` et refuse de sortir du dossier du projet.
-- **Le processus principal possède le disque, l'export et l'import.** L'interface Angular appelle une API étroite et typée (`WyonApi`, définie dans `core`) exposée par `contextBridge`. `ipcRenderer` n'est jamais exposé.
-- Réglages de la fenêtre : `contextIsolation` et `sandbox` actifs, `nodeIntegration` désactivé (valeurs de l'application de référence d'Electron), ouverture de fenêtres et navigation refusées.
+- **`core` never touches the disk or the system.** It receives an interface (`ProjectStore`) that `shell` implements with `fs` and that a test implements in memory. Example from the prototype: `checkProject(store)` reads the sheets, applies tolerant reading (T12) and the link check (T16); the disk adapter is in `apps/shell/src/fs-store.ts` and refuses to leave the project folder.
+- **The main process owns disk, export and import.** The Angular interface calls a narrow typed API (`WyonApi`, defined in `core`) exposed through `contextBridge`. `ipcRenderer` is never exposed.
+- Window settings: `contextIsolation` and `sandbox` enabled, `nodeIntegration` disabled (values of Electron's reference application), opening windows and navigation refused.
 
-### Garde-fous automatiques
+### Automatic safeguards
 
-| Mécanisme | Ce qu'il empêche | Vérifié par |
+| Mechanism | What it prevents | Verified by |
 |---|---|---|
-| `core` compilé avec `lib: ES2023` et sans types Node (`types: []`) | Importer `node:fs`, utiliser `document` ou `process` | 4 tests qui compilent des fichiers fautifs |
-| Règles `dependency-cruiser` (`npm run boundaries`) | `core` vers Node, Electron, Angular ou une application ; `ui` vers `shell` ou Node ; `shell` vers `ui` | 5 tests sur des arborescences fautives et saines ; contrôle de l'arbre réel : aucune violation (33 modules) |
+| `core` compiled with `lib: ES2023` and without Node types (`types: []`) | Importing `node:fs`, using `document` or `process` | 4 tests that compile faulty files |
+| `dependency-cruiser` rules (`npm run boundaries`) | `core` to Node, Electron, Angular or an application; `ui` to `shell` or Node; `shell` to `ui` | 5 tests on faulty and clean trees; check of the real tree: no violation (33 modules) |
 
 ## Tests (T36)
 
-| Couche | Outil | Prototype |
+| Layer | Tool | Prototype |
 |---|---|---|
-| Logique (`core`, adaptateur disque) | Vitest | 52 tests dans `core` (dont 9 de frontières), 4 dans `shell` |
-| Composants Angular | Vitest via `ng test` | 3 tests (affichage du rapport, annulation, hors coque) |
-| Bout en bout | Playwright 1.66.0 (`_electron.launch`) | Voir « État de l'implémentation » |
+| Logic (`core`, disk adapter) | Vitest | 52 tests in `core` (9 of them boundary tests), 4 in `shell` |
+| Angular components | Vitest via `ng test` | 3 tests (report display, cancellation, outside the shell) |
+| End to end | Playwright 1.66.0 (`_electron.launch`) | See "Implementation status" |
 
-Les tests de bout en bout remplacent la boîte de dialogue native par un appel dans le processus principal (`dialog.showOpenDialog`), sans code de test dans l'application. L'isolation est vérifiée de l'intérieur de la page : pas de `require`, de `process` ni d'`ipcRenderer`, et `window.wyon` n'expose que `openProject`. **Contrôle de validité :** en retirant les gardes de navigation, le test d'isolation échoue (navigation vers une page externe constatée).
+End-to-end tests replace the native dialog box with a call in the main process (`dialog.showOpenDialog`), without test code in the application. Isolation is verified from inside the page: no `require`, `process` or `ipcRenderer`, and `window.wyon` exposes only `openProject`. **Validity check:** when the navigation guards are removed, the isolation test fails (navigation to an external page observed).
 
 ## Distribution (T37)
 
-**electron-builder 26.18.0 (MIT)**, un fichier de configuration pour trois systèmes : AppImage, deb et rpm sur Linux, NSIS sur Windows, DMG sur macOS. Les mises à jour automatiques d'`electron-updater` 6.8.11 couvrent ces mêmes cibles, mais elles **sont hors de la première version** : elles supposent un serveur de publication et un appel réseau, à trancher à part. Electron Forge a été écarté : pas de fabrique AppImage officielle sur npm.
+**electron-builder 26.18.0 (MIT)**, one configuration file for three systems: AppImage, deb and rpm on Linux, NSIS on Windows, DMG on macOS. The automatic updates of `electron-updater` 6.8.11 cover these same targets, but they are **out of the first version**: they assume a publication server and a network call, to be decided separately. Electron Forge was discarded: no official AppImage maker on npm.
 
-Essayé sur Linux (CachyOS, x64) :
+Tried on Linux (CachyOS, x64):
 
-| Cible | Résultat |
+| Target | Result |
 |---|---|
-| Application non empaquetée (`--dir`) | Construite (276 Mo), lancée par Playwright : `isPackaged` vrai, fenêtre ouverte, bouton actif |
-| AppImage | Construite (126 Mo), lancée 8 s sans plantage (avec `--appimage-extract-and-run`) |
-| deb | Construit (101 Mo) par `fpm` téléchargé par l'outil, sans `dpkg-deb` installé |
-| rpm | **Échec** : `rpmbuild` absent de la machine de construction |
-| NSIS (Windows), DMG (macOS) | **Non essayés** |
+| Unpacked application (`--dir`) | Built (276 MB), launched by Playwright: `isPackaged` true, window open, button active |
+| AppImage | Built (126 MB), launched for 8 s without crashing (with `--appimage-extract-and-run`) |
+| deb | Built (101 MB) by `fpm` downloaded by the tool, without `dpkg-deb` installed |
+| rpm | **Failure**: `rpmbuild` missing on the build machine |
+| NSIS (Windows), DMG (macOS) | **Not tried** |
 
-## Trouvailles à retenir (T38)
+## Findings to remember (T38)
 
-- **Une seule version de TypeScript : 6.0.** Angular 22 impose `>=6.0 <6.1` (pair de `compiler-cli`) ; `dependency-cruiser` ne gère pas TypeScript 7.0. Les prototypes `editor` (6.0), `word`, `versions` et `typography` (7.0.2) devront s'aligner à la fusion.
-- **npm 11 bloque les scripts d'installation par défaut.** Les approbations se déclarent dans `allowScripts` (`esbuild` approuvé, `@parcel/watcher`, `lmdb`, `msgpackr-extract` et `electron-winstaller` refusés ; cette liste est à relire à la création du vrai dépôt).
-- **Le binaire d'Electron se télécharge au premier lancement** (« Downloading Electron binary »). La machine d'intégration continue aura besoin du réseau, ou d'un cache, à cette étape.
-- **electron-builder exige une version d'Electron exacte** (`45.7.0`, pas `^45.7.0`).
-- **Il faut des métadonnées** : `homepage` et mainteneur pour le deb ; `executableName` sinon l'exécutable porte le nom du paquet (`@wyonshell`) ; `artifactName` sinon le chemin du deb contient `@wyon/`.
-- L'interface se charge par `file://` dans Electron avec un `<base href="">` vide (le `--base-href ./` du prototype cassait le rechargement, voir ci-dessus) : les scripts de modules d'Angular fonctionnent, aucun protocole personnalisé nécessaire.
-- Un `throw` synchrone dans l'adaptateur disque cassait les promesses attendues (`read` devait être `async`) : corrigé, le test de sortie du dossier le couvre.
+- **A single TypeScript version: 6.0.** Angular 22 imposes `>=6.0 <6.1` (peer of `compiler-cli`); `dependency-cruiser` does not handle TypeScript 7.0. The `editor` (6.0), `word`, `versions` and `typography` (7.0.2) prototypes will have to be aligned at the merge.
+- **npm 11 blocks install scripts by default.** Approvals are declared in `allowScripts` (`esbuild` approved, `@parcel/watcher`, `lmdb`, `msgpackr-extract` and `electron-winstaller` refused; this list is to be reread when the real repository is created).
+- **The Electron binary is downloaded on first launch** ("Downloading Electron binary"). The continuous integration machine will need the network, or a cache, at this step.
+- **electron-builder requires an exact Electron version** (`45.7.0`, not `^45.7.0`).
+- **Metadata is needed**: `homepage` and maintainer for the deb; `executableName`, otherwise the executable takes the package name (`@wyonshell`); `artifactName`, otherwise the deb path contains `@wyon/`.
+- The interface is loaded through `file://` in Electron with an empty `<base href="">` (the `--base-href ./` of the prototype broke reloading, see above): Angular module scripts work, no custom protocol needed.
+- A synchronous `throw` in the disk adapter broke the expected promises (`read` had to be `async`): fixed, the folder-escape test covers it.
 
-## État de l'implémentation
+## Implementation status
 
-- **Tests unitaires** : Vitest dans `core`, `exchange` et `shell` ; composants Angular via `ng test`. Un test du paquet `shell` compile le préchargement et vérifie qu'il ne demande que `electron` : le préchargement est exécuté dans un bac à sable qui ne charge aucun module Node, et une dépendance transitive (la bibliothèque YAML lit `process`) l'avait fait échouer en silence, sans `window.wyon`. Le préchargement importe donc ses noms d'opérations par `@wyon/core/operations`, une entrée légère de `core`.
-- **Bout en bout** (`apps/shell/e2e`, `npm run e2e`) : application Electron construite, lancée sans affichage (`--ozone-platform=headless`, fenêtre redimensionnée par le test car la plateforme en ouvre une de 1 pixel), un dossier de données par lancement, un dossier de projet temporaire. Les boîtes de dialogue natives sont remplacées depuis le test, dans le processus principal (`dialog.showOpenDialog`, `dialog.showSaveDialog`), sans code de test dans l'application. Parcours : création de projet, capture et classement, fiche et lien écrit des deux côtés, écriture avec contrôle du fichier Markdown et des caractères typographiques, plan réordonné au clavier et écrit dans `plan.yaml`, export Markdown vers un fichier (et annulation), changement de langue enregistré, isolation, rechargement. Chaque test échoue s'il reste une erreur dans la console de la page.
-- **Défauts trouvés par ces tests sur l'application réelle** (tous corrigés) : préchargement non chargé (ci-dessus) ; `inject()` appelé après un `await` dans l'initialiseur de l'application (NG0203) ; `<base href="./">` qui, avec le routage par fragment, faisait pointer l'URL vers le dossier et non vers `index.html` : un rechargement (Ctrl+R) donnait `ERR_FILE_NOT_FOUND` (la base est désormais vide) ; cartes de la carte de liens déformées par le thème de Foblex Flow.
-- **Captures d'écran** : `WYON_E2E_SHOTS=dossier npm run e2e` enregistre les écrans principaux d'un projet rempli.
+- **Unit tests**: Vitest in `core`, `exchange` and `shell`; Angular components via `ng test`. A test of the `shell` package compiles the preload and verifies that it only asks for `electron`: the preload runs in a sandbox that loads no Node module, and a transitive dependency (the YAML library reads `process`) had made it fail silently, without `window.wyon`. The preload therefore imports its operation names through `@wyon/core/operations`, a lightweight entry of `core`.
+- **End to end** (`apps/shell/e2e`, `npm run e2e`): built Electron application, run headless (`--ozone-platform=headless`, window resized by the test because the platform opens a 1-pixel one), one data folder per launch, a temporary project folder. Native dialogs are replaced from the test, in the main process (`dialog.showOpenDialog`, `dialog.showSaveDialog`), without test code in the application. Journeys: project creation, capture and classification, sheet and link written on both sides, writing with a check of the Markdown file and typographic characters, plan reordered with the keyboard and written to `plan.yaml`, Markdown export to a file (and cancellation), saved language change, isolation, reload. Each test fails if an error remains in the page console.
+- **Defects found by these tests on the real application** (all fixed): preload not loaded (above); `inject()` called after an `await` in the application initializer (NG0203); `<base href="./">` which, with hash routing, made the URL point to the folder and not to `index.html`: a reload (Ctrl+R) gave `ERR_FILE_NOT_FOUND` (the base is now empty); link map cards distorted by the Foblex Flow theme.
+- **Screenshots**: `WYON_E2E_SHOTS=folder npm run e2e` saves the main screens of a filled project.
 
-## Limites et non fait
+## Limits and not done
 
-- **Windows et macOS** : paquets non construits ni testés ; la construction d'un DMG demande macOS. Une intégration continue sur trois systèmes est nécessaire (non configurée).
-- **Signature de code** et notarisation : non étudiées ; il faut des certificats (coût et démarches non vérifiés). electron-builder ne signe pas les paquets Linux (documentation).
-- **Mises à jour automatiques** : non faites (voir ci-dessus).
-- **Rechargement de la fenêtre** : le processus principal garde le projet ouvert, mais l'interface repart de l'écran des projets (rouvrir depuis les récents).
-- **Hot reload** pendant le développement (Angular en direct dans Electron) : non essayé.
-- **Intégration continue**, publication, version et journal des modifications : non traités.
-- **Taille** : 100 à 126 Mo par paquet, avant l'ajout de Tiptap et des autres dépendances.
+- **Windows and macOS**: packages neither built nor tested; building a DMG requires macOS. Continuous integration on three systems is necessary (not configured).
+- **Code signing** and notarisation: not studied; certificates are needed (cost and procedures not verified). electron-builder does not sign Linux packages (documentation).
+- **Automatic updates**: not done (see above).
+- **Window reload**: the main process keeps the project open, but the interface starts again from the projects screen (reopen from the recent ones).
+- **Hot reload** during development (live Angular in Electron): not tried.
+- **Continuous integration**, publication, version and changelog: not handled.
+- **Size**: 100 to 126 MB per package, before adding Tiptap and other dependencies.

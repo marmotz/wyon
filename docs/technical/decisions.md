@@ -1,51 +1,51 @@
-# Décisions techniques
+# Technical decisions
 
-| # | Décision | Source |
+| # | Decision | Source |
 |---|---|---|
-| T1 | Plateformes visées dès le départ : Linux, Windows, macOS | Technique 1 |
-| T2 | Pas de préférence technologique imposée : recommandation à partir des besoins | Technique 1 |
-| T3 | Technologie web, dans une coque desktop **Electron** | Technique 2 |
-| T4 | Langage : **TypeScript** | Technique 2 |
-| T5 | La logique métier est séparée de l'interface et de la coque, pour pouvoir changer plus tard | Technique 2 |
-| T6 | Framework d'interface : **Angular** (maîtrisé par l'auteur) ; carte de liens avec Foblex Flow ou ng-diagram, départagés par un prototype | Technique 2 bis |
-| T7 | Carte de liens : **Foblex Flow** (prototype `prototypes/link-map/` : liens depuis toute la carte, 200 cartes fluides, filtres et positions mémorisées validés ; ng-diagram en plan B) | Technique 2 bis |
-| T8 | Format du projet : **dossier de fichiers Markdown (en-tête YAML) et YAML**, un fichier par entité ; types de fichiers connus uniquement, aucune extension propre à WYON | Technique 3 |
-| T9 | Le projet est reconnu par un fichier `wyon.yaml` à la racine (titre, langue, version du format, profils) | Technique 3 |
-| T10 | Versions : instantanés lisibles dans `.versions/<id du texte>/` à côté du fichier versionné, sans Git ; dix conservées | Technique 3 |
-| T11 | L'ordre et la hiérarchie des textes sont dans `plan.yaml`, isolés pour pouvoir être répartis plus tard | Technique 3 |
-| T12 | Identifiants stables dans chaque en-tête ; liens par identifiant ; lecture tolérante (clés inconnues conservées, lien cassé = alerte) | Technique 3 |
-| T13 | Éditeur : **Tiptap** (ProseMirror) avec ngx-tiptap et `@tiptap/markdown`, prototype validé (aller-retour identique, 100 000 mots fluides) | Technique 4 |
-| T14 | Typographie : les **vrais caractères** sont écrits dans le fichier ; retraits, interligne et justification dans le profil ; commande « réappliquer le profil » pour le texte collé | Technique 4 |
-| T15 | Syntaxes du fichier (provisoires) : lien de fiche `[x](wyon:fiche/ID)`, notes `[^id]` avec définitions `[^id]: {drapeaux} texte`, commentaires `{==passage==}{>>commentaire<<}` | Technique 4 |
-| T16 | Liens de la carte : **écrits dans les deux fiches**, libellé propre à chaque fiche, facultatif ; divergences détectées et réparables au contrôle de cohérence ; lecture tolérante (union des deux sens) | Technique 5 |
-| T17 | Frise chronologique : ordre issu de **relations** (écrites dans les deux entités) et de **dates facultatives** (`YYYY`, `YYYY-MM`, `YYYY-MM-DD`, lues comme intervalles) ; précise D43 | Technique 5 |
-| T18 | Frise narrative : ordre total porté par `plan.yaml` (T11) | Technique 5 |
-| T19 | Colonnes de la frise calculées par une fonction pure qui ne plante jamais : cycles et contradictions signalés, tous les éléments placés | Technique 5 |
-| T20 | Pas de calendrier inventé : une date fictive s'écrit dans le titre de l'événement et l'ordre passe par « avant » / « après » ; le champ `date` reste grégorien et facultatif | Technique 5 |
-| T21 | Export Word avec la bibliothèque `docx` : vrais titres, vraies notes de bas de page, notes d'auteur jamais exportées, commentaires précédents avec réponses et état | Technique 6 |
-| T22 | Import Word par lecture directe du .docx (`jszip`, `fast-xml-parser`, code maison) ; pas de conversion en HTML | Technique 6 |
-| T23 | Repères d'export : un signet Word `wyon_<id>` sur le titre de chaque texte et une propriété personnalisée `WyonExportId` ; pas de texte masqué | Technique 6 |
-| T24 | Instantané de chaque export gardé dans `.exports/`, supprimable, pour comparer un texte modifié sans suivi ; sans signet, rattachement par paragraphe identique puis par ressemblance, sinon « non rattachés » | Technique 6 |
-| T25 | Autres formats : ePub (`epub-gen-memory`), PDF (impression HTML par Electron), Markdown et texte brut ; à prototyper lors de la construction | Technique 6 |
-| T26 | Différence entre versions : bibliothèque `diff`, calcul en deux niveaux (lignes puis mots) sur le texte Markdown du fichier | Technique 7 |
-| T27 | Blocs lisibles : fusion des changements séparés par au plus 3 mots inchangés (réglable) et jamais à travers une ligne vide ; compteurs d'ajouts et de suppressions en mots, calculés à la lecture | Technique 7 |
-| T28 | Restauration fine : prendre un bloc remplace le passage courant par l'ancien, différence recalculée après chaque prise ; prendre tous les blocs restitue l'ancien texte exactement | Technique 7 |
-| T29 | Côte à côte et intégré sortent des mêmes blocs, rendus en HTML en lecture seule ; le Markdown est rechargé dans l'éditeur après une prise de bloc | Technique 7 |
-| T30 | Langue de l'interface : Transloco avec fichiers JSON par langue et pluriels ICU, changement sans rechargement ; Angular `$localize` écarté | Technique 8 |
-| T31 | Paquet de langue : dossier `languages/<code>/` (`language.yaml`, `ui.json`, `profile.yaml`) ; ajouter une langue ne demande aucun code ; codes de départ `fr`, `en-GB`, `en-US` | Technique 8 |
-| T32 | Profil de typographie : fichier YAML (règles de texte et mise en page), profils globaux dans la configuration de l'application, **copie embarquée dans le projet** ; lecture tolérante | Technique 8 |
-| T33 | Règles de texte : fonction pure et idempotente `applyTextRules`, zones protégées, un tiret simple de début de ligne jamais converti ; sert à « réappliquer le profil » et à la frappe | Technique 8 |
-| T34 | Dépôt unique en espaces de travail npm : `packages/core` (TypeScript pur), `packages/exchange` (Word, ePub, PDF), `apps/shell` (Electron), `apps/ui` (Angular) | Technique 9 |
-| T35 | `core` n'accède jamais au disque (ports) ; le processus principal possède disque, export et import ; l'interface passe par une API étroite et typée via `contextBridge` ; isolation et bac à sable actifs ; frontières imposées par la compilation (sans types DOM ni Node) et par `dependency-cruiser` | Technique 9 |
-| T36 | Tests en trois couches : Vitest (logique), tests de composants Angular, Playwright sur Electron pour quelques parcours critiques | Technique 9 |
-| T37 | Distribution avec electron-builder : AppImage, deb, rpm, NSIS, DMG ; mises à jour automatiques hors première version | Technique 9 |
-| T38 | Contraintes d'outillage : une seule version de TypeScript (6.0, imposée par Angular), Electron en version exacte, scripts d'installation npm approuvés explicitement | Technique 9 |
-| T39 | Phase 2 : fusion **asynchrone à trois voies** (base, ma version, leur version), sans co-écriture en direct ; transport par un **serveur géré par WYON** (D96), optionnel, la synchronisation par les outils de l'auteur restant possible | Technique 10 |
-| T40 | Règles de format pour la fusion : écriture déterministe et seulement si modifié ; un paragraphe par ligne ; auteur et date sur commentaires et notes ; identifiants aléatoires ; `.versions/` et `.exports/` propres à chaque poste ; définitions de notes **en ordre de première référence** (le tri par identifiant est pire, mesuré) | Technique 10 |
-| T41 | Contrat de synchronisation à deux appels (`changesSince`, `put` avec révision attendue) ; la fusion se fait chez le client ; état local : curseur et base par fichier | Technique 10 |
-| T42 | Fusion : texte par paragraphes puis par mots (`node-diff3`), YAML par clé et listes par identifiant ; un chevauchement réel est un conflit ouvert qui ne détruit rien ; texte d'origine conservé quand rien ne change | Technique 10 |
-| T43 | Pas de dépendance aux horloges ; conflits résolus par l'auteur ; liens convergents via le contrôle de cohérence | Technique 10 |
-| T44 | Chiffrement de bout en bout : clé de projet aléatoire, clés de travail par HKDF (AES-256-GCM et HMAC-SHA-256), mot de passe par Argon2id, **clé de récupération** remise à l'auteur ; chemins et contenus scellés, identifiants opaques, liaison identifiant et blob par AAD | Technique 11 |
-| T45 | Serveur minimal (fastify) : comptes, trousseau, `changes`, `put` avec révision, limites de taille et de quota ; il ne tient aucune clé ; mêmes fusions et client qu'en T41, chiffrement en couche | Technique 11 |
-| T46 | Service SaaS payant non auto-hébergeable (D97) ; les secrets de connexion et de chiffrement sont distincts ; TLS obligatoire en production | Technique 11 |
-| T47 | Points ouverts : partage et révocation entre co-auteurs, fraîcheur des données (retour en arrière), comptes réels, exploitation, tarifs et RGPD | Technique 11 |
+| T1 | Platforms targeted from the start: Linux, Windows, macOS | Technical 1 |
+| T2 | No imposed technology preference: recommendation based on the needs | Technical 1 |
+| T3 | Web technology, in an **Electron** desktop shell | Technical 2 |
+| T4 | Language: **TypeScript** | Technical 2 |
+| T5 | Business logic is separated from the interface and the shell, so it can change later | Technical 2 |
+| T6 | UI framework: **Angular** (mastered by the author); link map with Foblex Flow or ng-diagram, to be decided by a prototype | Technical 2 bis |
+| T7 | Link map: **Foblex Flow** (prototype `prototypes/link-map/`: links from the whole card, 200 cards fluid, filters and saved positions validated; ng-diagram as plan B) | Technical 2 bis |
+| T8 | Project format: **folder of Markdown (YAML header) and YAML files**, one file per entity; known file types only, no WYON-specific extension | Technical 3 |
+| T9 | The project is recognised by a `wyon.yaml` file at the root (title, language, format version, profiles) | Technical 3 |
+| T10 | Versions: readable snapshots in `.versions/<text id>/` next to the versioned file, without Git; ten kept | Technical 3 |
+| T11 | The order and hierarchy of texts are in `plan.yaml`, isolated so that they can be split later | Technical 3 |
+| T12 | Stable identifiers in each header; links by identifier; tolerant reading (unknown keys kept, broken link = warning) | Technical 3 |
+| T13 | Editor: **Tiptap** (ProseMirror) with ngx-tiptap and `@tiptap/markdown`, prototype validated (identical round trip, 100,000 words fluid) | Technical 4 |
+| T14 | Typography: the **real characters** are written into the file; indents, line spacing and justification in the profile; "reapply the profile" command for pasted text | Technical 4 |
+| T15 | File syntaxes (provisional): sheet link `[x](wyon:fiche/ID)`, notes `[^id]` with definitions `[^id]: {flags} text`, comments `{==passage==}{>>comment<<}` | Technical 4 |
+| T16 | Map links: **written in both sheets**, label specific to each sheet, optional; divergences detected and repairable by the consistency check; tolerant reading (union of both directions) | Technical 5 |
+| T17 | Chronological timeline: order derived from **relations** (written in both entities) and **optional dates** (`YYYY`, `YYYY-MM`, `YYYY-MM-DD`, read as intervals); clarifies D43 | Technical 5 |
+| T18 | Narrative timeline: total order carried by `plan.yaml` (T11) | Technical 5 |
+| T19 | Timeline columns computed by a pure function that never crashes: cycles and contradictions reported, all elements placed | Technical 5 |
+| T20 | No invented calendar: a fictional date is written in the event title and order goes through "before" / "after"; the `date` field stays Gregorian and optional | Technical 5 |
+| T21 | Word export with the `docx` library: real headings, real footnotes, author notes never exported, previous comments with replies and state | Technical 6 |
+| T22 | Word import by reading the .docx directly (`jszip`, `fast-xml-parser`, custom code); no conversion to HTML | Technical 6 |
+| T23 | Export anchors: a Word bookmark `wyon_<id>` on the title of each text and a custom property `WyonExportId`; no hidden text | Technical 6 |
+| T24 | Snapshot of each export kept in `.exports/`, deletable, to compare a text edited without tracked changes; without a bookmark, attachment by identical paragraph then by similarity, otherwise "unattached" | Technical 6 |
+| T25 | Other formats: ePub (`epub-gen-memory`), PDF (HTML printing by Electron), Markdown and plain text; to be prototyped during construction | Technical 6 |
+| T26 | Difference between versions: `diff` library, two-level computation (lines then words) on the Markdown text of the file | Technical 7 |
+| T27 | Readable blocks: changes separated by at most 3 unchanged words are merged (adjustable), never across a blank line; addition and deletion counters in words, computed on read | Technical 7 |
+| T28 | Fine-grained restore: taking a block replaces the current passage with the old one, difference recomputed after each take; taking all blocks restores the old text exactly | Technical 7 |
+| T29 | Side by side and inline come from the same blocks, rendered as read-only HTML; the Markdown is reloaded into the editor after taking a block | Technical 7 |
+| T30 | Interface language: Transloco with JSON files per language and ICU plurals, change without reload; Angular `$localize` discarded | Technical 8 |
+| T31 | Language pack: `languages/<code>/` folder (`language.yaml`, `ui.json`, `profile.yaml`); adding a language requires no code; starting codes `fr`, `en-GB`, `en-US` | Technical 8 |
+| T32 | Typography profile: YAML file (text rules and layout), global profiles in the application configuration, **copy embedded in the project**; tolerant reading | Technical 8 |
+| T33 | Text rules: pure and idempotent function `applyTextRules`, protected zones, a plain hyphen at the start of a line never converted; used to "reapply the profile" and while typing | Technical 8 |
+| T34 | Single repository with npm workspaces: `packages/core` (pure TypeScript), `packages/exchange` (Word, ePub, PDF), `apps/shell` (Electron), `apps/ui` (Angular) | Technical 9 |
+| T35 | `core` never accesses the disk (ports); the main process owns disk, export and import; the interface goes through a narrow typed API via `contextBridge`; isolation and sandbox enabled; boundaries enforced by compilation (without DOM or Node types) and by `dependency-cruiser` | Technical 9 |
+| T36 | Tests in three layers: Vitest (logic), Angular component tests, Playwright on Electron for a few critical journeys | Technical 9 |
+| T37 | Distribution with electron-builder: AppImage, deb, rpm, NSIS, DMG; automatic updates out of the first version | Technical 9 |
+| T38 | Tooling constraints: a single TypeScript version (6.0, imposed by Angular), Electron at an exact version, npm install scripts approved explicitly | Technical 9 |
+| T39 | Phase 2: **asynchronous three-way** merge (base, my version, their version), without live co-writing; transport by a **server managed by WYON** (D96), optional, synchronisation by the author's tools remaining possible | Technical 10 |
+| T40 | Format rules for merging: deterministic writing and only if modified; one paragraph per line; author and date on comments and notes; random identifiers; `.versions/` and `.exports/` local to each machine; note definitions **in order of first reference** (sorting by identifier is worse, measured) | Technical 10 |
+| T41 | Synchronisation contract with two calls (`changesSince`, `put` with expected revision); merging happens in the client; local state: cursor and base per file | Technical 10 |
+| T42 | Merge: text by paragraphs then by words (`node-diff3`), YAML by key and lists by identifier; a real overlap is an open conflict that destroys nothing; original text kept when nothing changes | Technical 10 |
+| T43 | No dependency on clocks; conflicts resolved by the author; links converge through the consistency check | Technical 10 |
+| T44 | End-to-end encryption: random project key, working keys by HKDF (AES-256-GCM and HMAC-SHA-256), password through Argon2id, **recovery key** given to the author; paths and contents sealed, opaque identifiers, identifier and blob binding by AAD | Technical 11 |
+| T45 | Minimal server (fastify): accounts, key ring, `changes`, `put` with revision, size and quota limits; it holds no key; same merges and client as in T41, encryption as a layer | Technical 11 |
+| T46 | Paid, non-self-hostable SaaS service (D97); sign-in and encryption secrets are distinct; TLS mandatory in production | Technical 11 |
+| T47 | Open points: sharing and revocation between co-authors, data freshness (rollback), real accounts, operation, pricing and GDPR | Technical 11 |

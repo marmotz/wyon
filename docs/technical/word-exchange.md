@@ -1,59 +1,59 @@
-# Échange Word et autres formats
+# Word exchange and other formats
 
-Sujet 6 du [plan technique](README.md). Besoins d'origine : D25, D34, D36, D93, D94 ([../features/word-exchange.md](../features/word-exchange.md), [../features/export.md](../features/export.md)).
+Topic 6 of the [technical plan](README.md). Originating needs: D25, D34, D36, D93, D94 ([../features/word-exchange.md](../features/word-exchange.md), [../features/export.md](../features/export.md)).
 
-**Décisions : T21 à T25.** Prototype : `prototypes/word/` (Node, 20 tests passent, typecheck OK).
+**Decisions: T21 to T25.** Prototype: `prototypes/word/` (Node, 20 tests pass, typecheck OK).
 
-## Choix
+## Choice
 
-- **Export Word : `docx` 9.16.2 (MIT)** (T21). Écrit de vrais titres, de vraies notes de bas de page, des signets, des propriétés personnalisées, des commentaires avec réponses et état « résolu ». Vérifié dans ses définitions de types et par le prototype.
-- **Import : lecture directe du .docx** avec `jszip` (3.10.2, utilisé sous licence MIT) et `fast-xml-parser` (5.12.1, MIT), code maison pour les ajouts, suppressions et commentaires (T22). `mammoth` écarté : il convertit en HTML, niveau inadapté au rattachement précis des retours ; son traitement des modifications suivies n'a pas été vérifié.
-- **Repères invisibles** (T23) :
-  - un **signet Word** `wyon_<id du texte>` sur le titre de chaque texte (l'identifiant est encodé de façon réversible : lettres, chiffres, soulignés) ;
-  - une **propriété personnalisée** `WyonExportId` qui identifie l'export.
-  - Texte masqué écarté (visible à l'impression ou avec « afficher les marques », effaçable par erreur).
-- **Instantané de chaque export** (T24) conservé dans `.exports/<id-export>/` (à décider : un fichier JSON ou des fichiers lisibles comme les versions, T10). Contient le texte exact de chaque texte, notes de bas de page comme `[^]`. Supprimable par l'auteur. Sert à détecter les modifications faites sans suivi.
-- **Autres formats** (T25), non prototypés : ePub avec `epub-gen-memory` 1.1.2 (MIT, présent sur npm, non testé) ; PDF par l'impression d'une page HTML par Electron (non vérifié) ; Markdown et texte brut sans bibliothèque.
+- **Word export: `docx` 9.16.2 (MIT)** (T21). Writes real headings, real footnotes, bookmarks, custom properties, comments with replies and "resolved" state. Checked in its type definitions and by the prototype.
+- **Import: direct reading of the .docx** with `jszip` (3.10.2, used under the MIT licence) and `fast-xml-parser` (5.12.1, MIT), custom code for insertions, deletions and comments (T22). `mammoth` discarded: it converts to HTML, a level unsuited to precise attachment of feedback; its handling of tracked changes was not checked.
+- **Invisible anchors** (T23):
+  - a **Word bookmark** `wyon_<text id>` on the title of each text (the identifier is encoded reversibly: letters, digits, underscores);
+  - a **custom property** `WyonExportId` which identifies the export.
+  - Hidden text discarded (visible when printing or with "show formatting marks", erasable by mistake).
+- **Snapshot of each export** (T24) kept in `.exports/<export-id>/` (to be decided: a JSON file or readable files like versions, T10). Contains the exact text of each text, footnotes as `[^]`. Deletable by the author. Used to detect untracked changes.
+- **Other formats** (T25), not prototyped: ePub with `epub-gen-memory` 1.1.2 (MIT, present on npm, untested); PDF by printing an HTML page through Electron (unverified); Markdown and plain text without a library.
 
-## Ce que fait le prototype
+## What the prototype does
 
-**Export** (`export.ts`) : sections et textes deviennent des titres Word hiérarchiques (niveau selon la profondeur) ; paragraphes avec police, taille, retrait de première ligne et interligne du profil ; notes de bas de page natives ; notes d'auteur jamais écrites (test sur tous les fichiers XML) ; commentaires des tours précédents avec réponses et statut, ancrés sur leur passage cité.
+**Export** (`export.ts`): sections and texts become hierarchical Word headings (level according to depth); paragraphs with the profile's font, size, first-line indent and line spacing; native footnotes; author notes never written (test on all XML files); comments of previous rounds with replies and status, anchored on their quoted passage.
 
-**Import** (`import.ts`) :
-1. lit les ajouts, suppressions et commentaires avec auteur et date ; une suppression suivie d'un ajout du même auteur devient un **remplacement** ;
-2. liste les **auteurs** et leurs comptes, pour l'association à une personne du projet (D93) ;
-3. rattache chaque retour à son texte **par signet** ; un titre de section Word sans signet termine le texte courant ;
-4. sans signet (texte copié ailleurs) : rattachement par **paragraphe identique**, puis par **ressemblance de mots** (seuil 0,6) ; sinon le retour va dans la liste **non rattachés** ;
-5. avec l'instantané, compare chaque texte au document reçu (mots, `diff` 9.0.0, BSD-3) et sort les différences **non suivies** comme propositions ;
-6. relit commentaires, réponses (`commentsExtended.xml`) et état résolu.
+**Import** (`import.ts`):
+1. reads insertions, deletions and comments with author and date; a deletion followed by an insertion by the same author becomes a **replacement**;
+2. lists the **authors** and their counts, for association with a person of the project (D93);
+3. attaches each piece of feedback to its text **by bookmark**; a Word section heading without a bookmark ends the current text;
+4. without a bookmark (text copied elsewhere): attachment by **identical paragraph**, then by **word similarity** (threshold 0.6); otherwise the feedback goes into the **unattached** list;
+5. with the snapshot, compares each text with the received document (words, `diff` 9.0.0, BSD-3) and outputs the **untracked** differences as suggestions;
+6. reads back comments, replies (`commentsExtended.xml`) and resolved state.
 
-Le contrôle de l'identifiant d'export évite de comparer à un instantané d'un autre export.
+Checking the export identifier avoids comparing with a snapshot from another export.
 
-## Résultats
+## Results
 
-| Cas | Résultat |
+| Case | Result |
 |---|---|
-| Remplacement, insertion, suppression suivis de deux auteurs | Retrouvés, bons auteurs, bons textes |
-| Changement qui traverse une note de bas de page | Retrouvé |
-| Commentaires de deux auteurs | Passage cité, texte et auteur retrouvés |
-| Texte modifié sans suivi | « twenty » devient « ten » proposé, rattaché au bon texte |
-| Signets perdus, paragraphe identique | Rattaché (`text-match`) |
-| Signets perdus et paragraphe modifié | Rattaché par ressemblance |
-| Paragraphe nouveau introuvable | Dans « non rattachés » |
-| Réexport avec réponses et « résolu », puis relecture | Fil et état retrouvés |
-| Livre de 100 000 mots, 300 textes | Export 109 ms, import 106 ms (texte répétitif, qui se compresse : la taille de 24 Ko n'est pas représentative) |
-| Ouverture dans LibreOffice (en ligne de commande) | Le fichier relu par un traitement de texte réel affiche le texte, le marqueur de note et le remplacement suivi |
+| Tracked replacement, insertion, deletion by two authors | Found, right authors, right texts |
+| Change spanning a footnote | Found |
+| Comments by two authors | Quoted passage, text and author found |
+| Text edited without tracking | "twenty" becomes "ten" suggested, attached to the right text |
+| Bookmarks lost, identical paragraph | Attached (`text-match`) |
+| Bookmarks lost and paragraph modified | Attached by similarity |
+| New paragraph not found | In "unattached" |
+| Re-export with replies and "resolved", then re-read | Thread and state found |
+| 100,000-word book, 300 texts | Export 109 ms, import 106 ms (repetitive text, which compresses: the 24 KB size is not representative) |
+| Opening in LibreOffice (command line) | The file re-read by a real word processor shows the text, the note marker and the tracked replacement |
 
-**Défaut trouvé et corrigé pendant les tests :** un titre de section sans signet était avalé par le texte précédent, ce qui produisait de fausses différences. Un titre Word sans signet termine désormais le texte courant.
+**Defect found and fixed during tests:** a section heading without a bookmark was swallowed by the previous text, which produced false differences. A Word heading without a bookmark now ends the current text.
 
-## Limites et points non vérifiés
+## Limits and unverified points
 
-- **Aucun test dans Microsoft Word.** Le relecteur est simulé : le XML des modifications suivies et des commentaires est écrit à la main d'après ce que la bibliothèque écrit et ce que LibreOffice relit. Les fichiers produits par Word lui-même (runs découpés autrement, `w:rsid`, plusieurs formats d'identifiant) sont à tester avec de vrais fichiers.
-- Modifications suivies **dans les notes de bas de page** : non lues.
-- Changements de simple mise en forme (gras, italique) : ignorés, comme prévu par le fonctionnel.
-- Les **titres des textes** modifiés sans suivi ne sont pas comparés.
-- Longueur maximale d'un nom de signet dans Word : à vérifier ; des identifiants très longs pourraient être refusés.
-- Un paragraphe ajouté par le relecteur à la fin du texte est rattaché au dernier texte du document (signet précédent) : pas toujours ce que veut l'auteur.
-- Ressemblance de mots : calcul comparant chaque paragraphe porteur de retour à tous les paragraphes exportés ; à mesurer pour des livres très gros avec beaucoup de retours sans signet.
-- ePub, PDF et Word « manuscrit standard » : non construits.
-- Génération d'identifiants d'export et gestion du dossier `.exports/` : non faites.
+- **No test in Microsoft Word.** The reviewer is simulated: the XML of tracked changes and comments is written by hand based on what the library writes and what LibreOffice reads back. Files produced by Word itself (runs split differently, `w:rsid`, several identifier formats) are to be tested with real files.
+- Tracked changes **in footnotes**: not read.
+- Pure formatting changes (bold, italic): ignored, as provided by the functional design.
+- **Titles of texts** changed without tracking are not compared.
+- Maximum length of a bookmark name in Word: to be checked; very long identifiers could be refused.
+- A paragraph added by the reviewer at the end of the text is attached to the last text of the document (previous bookmark): not always what the author wants.
+- Word similarity: computation comparing each paragraph carrying feedback with all exported paragraphs; to be measured for very large books with much feedback without bookmarks.
+- ePub, PDF and "standard manuscript" Word: not built.
+- Generation of export identifiers and management of the `.exports/` folder: not done.

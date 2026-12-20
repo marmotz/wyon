@@ -1,44 +1,44 @@
-# Travail collaboratif
+# Collaborative work
 
-Dans le périmètre, par étapes. **Première étape : les retours via Word uniquement.** La co-écriture dans WYON viendra dans un second temps (voir [../roadmap.md](../roadmap.md)).
+In scope, in stages. **First stage: feedback through Word only.** Co-writing in WYON will come later (see [../roadmap.md](../roadmap.md)).
 
-## Étape 1 : retours éditoriaux via Word
+## Stage 1: editorial feedback through Word
 
-Étude de marché : [../research/editor-workflow-market.md](../research/editor-workflow-market.md).
+Market study: [../research/editor-workflow-market.md](../research/editor-workflow-market.md).
 
 ### Export
 
-- Export du manuscrit vers Word (.docx) sous forme de **version finie** : titre, chapitres, texte, notes de bas de page (voir [export.md](export.md)).
-- À l'export, l'auteur choisit le ou les **interlocuteurs cibles** (relecteur, éditeur, etc.). Les retours et réponses qui les concernent sont inclus dans le document, pour qu'ils lisent les réponses de l'auteur.
+- Export of the manuscript to Word (.docx) as a **finished version**: title, chapters, text, footnotes (see [export.md](export.md)).
+- On export, the author chooses the **target people** (reviewer, editor, etc.). The feedback and replies that concern them are included in the document, so that they can read the author's replies.
 
 ### Import
 
-- L'auteur importe le Word annoté (suivi des modifications et commentaires).
-- À l'import, il **désigne la personne** à qui attribuer ces retours (relecteur, éditeur, etc.). Les personnes sont **propres au projet** (D45).
-- Les retours sont **ajoutés au projet**, rattachés au bon passage et au bon texte.
-- Un retour reste visible même si le texte a changé depuis l'export : WYON montre autant que possible le passage commenté ou proposé, même si l'existant a été modifié depuis (D34).
+- The author imports the annotated Word file (tracked changes and comments).
+- On import, the author **designates the person** to whom this feedback is attributed (reviewer, editor, etc.). People are **specific to the project** (D45).
+- Feedback is **added to the project**, attached to the right passage and the right text.
+- A piece of feedback stays visible even if the text has changed since the export: WYON shows the commented or suggested passage as much as possible, even if the existing content has been modified since (D34).
 
-### Traitement dans WYON
+### Processing in WYON
 
-Pour chaque retour, les auteurs peuvent **accepter, refuser, modifier et répondre**, directement dans WYON.
-- Liste filtrable par personne, type (modification, commentaire) et statut (ouvert, accepté, refusé, résolu).
-- Navigation d'un retour au suivant.
-- Fils de réponses : les auteurs, et le co-auteur s'il existe, discutent chaque retour.
+For each piece of feedback, authors can **accept, refuse, modify and reply**, directly in WYON.
+- List filterable by person, type (change, comment) and status (open, accepted, refused, resolved).
+- Navigation from one piece of feedback to the next.
+- Reply threads: the authors, and the co-author if any, discuss each piece of feedback.
 
-### Côté collaborateur
+### On the collaborator's side
 
-N'installe rien, n'a pas de compte, ne voit pas la bible. Il travaille dans Word comme d'habitude.
+Installs nothing, has no account, does not see the story bible. Works in Word as usual.
 
-## Étape 2 : co-écriture dans WYON (pas urgent)
+## Stage 2: co-writing in WYON (not urgent)
 
-- Le co-auteur utilise WYON et accède à tout le projet (oeuvre et bibles).
-- Synchronisation requise, par le serveur de WYON (D96) ou par les outils de l'auteur (voir [storage-and-sync.md](storage-and-sync.md)).
-- Modifications fusionnées automatiquement si elles ne se chevauchent pas. En cas de conflit sur le même passage : fusion intelligente si possible, sinon écran de comparaison avec choix de ce qu'on garde de chaque côté. Jamais de perte silencieuse.
+- The co-author uses WYON and accesses the whole project (work and story bibles).
+- Synchronisation required, through the WYON server (D96) or the author's tools (see [storage-and-sync.md](storage-and-sync.md)).
+- Changes merged automatically if they do not overlap. In case of conflict on the same passage: smart merge if possible, otherwise a comparison screen with a choice of what to keep from each side. Never a silent loss.
 
-## Plus tard
+## Later
 
-Accès web de lecture et commentaires pour relecteurs. Non retenu pour l'instant : application desktop unique.
+Web access for reading and commenting, for reviewers. Not retained for now: single desktop application.
 
-## Principe
+## Principle
 
-Optionnel. Un auteur solitaire ne voit aucune fonction collaborative.
+Optional. A solo author sees no collaborative feature.

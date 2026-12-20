@@ -1,43 +1,43 @@
-# Feuille de route fonctionnelle
+# Functional roadmap
 
-Ordre d'intention, sans calendrier. Une application **desktop unique** au départ, sans site web (D27). Synthèse : [synthesis.md](synthesis.md).
+Order of intent, without a schedule. A **single desktop application** at first, with no website (D27). Synthesis: [synthesis.md](synthesis.md).
 
-## Phase 1 : socle d'un auteur seul
+## Phase 1: foundation for a solo author
 
-- Note rapide, classée en fiche ou en texte à la fermeture ([quick-capture](features/quick-capture.md)).
-- Bible : fiches, liens tracés, carte de liens ([sheet-types](features/sheet-types.md)).
-- Structure : sections et textes, deux ordres, frises, arcs ([structure](features/structure.md)).
-- Écriture au clavier, onglets, notes en marge, panneau de fiches, versions ([writing](features/writing.md)).
-- Apparence et profils de typographie ([editor-appearance](features/editor-appearance.md), [typography-profiles](features/typography-profiles.md)).
-- Suivi de progression, calendrier d'écriture ([progress](features/progress.md)).
-- Écrans, palette d'actions, accueil du projet ([screens](ux/screens.md)).
-- Fichiers locaux lisibles, lecture tolérante, vérification de cohérence à l'ouverture ([consistency-check](features/consistency-check.md)).
-- Réglages globaux et par projet ([settings](features/settings.md)).
-- Interface et oeuvre en français, anglais, américain ([localization](features/localization.md)).
+- Quick note, classified as a sheet or a text on closing ([quick-capture](features/quick-capture.md)).
+- Story bible: sheets, drawn links, link map ([sheet-types](features/sheet-types.md)).
+- Structure: sections and texts, two orders, timelines, arcs ([structure](features/structure.md)).
+- Keyboard writing, tabs, margin notes, sheet panel, versions ([writing](features/writing.md)).
+- Appearance and typography profiles ([editor-appearance](features/editor-appearance.md), [typography-profiles](features/typography-profiles.md)).
+- Progress tracking, writing calendar ([progress](features/progress.md)).
+- Screens, action palette, project home ([screens](ux/screens.md)).
+- Readable local files, tolerant reading, consistency check on opening ([consistency-check](features/consistency-check.md)).
+- Global and per-project settings ([settings](features/settings.md)).
+- Interface and work in French, British English, American English ([localization](features/localization.md)).
 
-## Phase 1 bis : retours éditoriaux via Word
+## Phase 1 bis: editorial feedback through Word
 
-- Export Word avec repères invisibles ([word-exchange](features/word-exchange.md)).
-- Import du Word annoté, séparation par personne, comparaison sans suivi.
-- Espace Retours : accepter, refuser, modifier, répondre.
-- Autres exports : ePub, PDF, texte brut et Markdown ([export](features/export.md)).
+- Word export with invisible anchors ([word-exchange](features/word-exchange.md)).
+- Import of the annotated Word file, separation by person, comparison without tracked changes.
+- Feedback area: accept, refuse, modify, reply.
+- Other exports: ePub, PDF, plain text and Markdown ([export](features/export.md)).
 
-## Phase 1 ter : ouverture aux IA externes
+## Phase 1 ter: opening up to external AIs
 
-- Documentation du format pour les IA ([ai-integration](features/ai-integration.md)).
-- Skills d'action (créer une fiche vierge, modifier des champs, créer un lien).
-- Skills de cohérence (histoire globale, physique, chronologie, décors).
-- Aides à l'écriture sans IA : répétitions, conseils intégrés ([assistance](features/assistance.md)).
+- Documentation of the format for AIs ([ai-integration](features/ai-integration.md)).
+- Action skills (create a blank sheet, edit fields, create a link).
+- Consistency skills (overall story, physical description, chronology, settings).
+- Writing aids without AI: repetitions, built-in advice ([assistance](features/assistance.md)).
 
-## Phase 2 (pas urgent)
+## Phase 2 (not urgent)
 
-- Co-écriture entre plusieurs auteurs utilisant WYON ([collaboration](features/collaboration.md)).
-- Synchronisation et gestion des conflits ([storage-and-sync](features/storage-and-sync.md)).
-- Bibliothèque partagée entre projets (sagas).
+- Co-writing between several authors using WYON ([collaboration](features/collaboration.md)).
+- Synchronisation and conflict handling ([storage-and-sync](features/storage-and-sync.md)).
+- Library shared between projects (sagas).
 
-## Plus tard, à évaluer
+## Later, to be evaluated
 
-- Accès web de lecture et commentaires pour relecteurs.
-- Fiches personnalisées par l'auteur.
-- Langues supplémentaires.
-- Mode sans distraction.
+- Web access for reading and commenting, for reviewers.
+- Sheets customised by the author.
+- Additional languages.
+- Distraction-free mode.

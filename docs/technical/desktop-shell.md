@@ -1,71 +1,71 @@
-# Choix de la technologie de l'application desktop
+# Choice of the desktop application technology
 
-Sujets 1 et 2 du [plan technique](README.md).
+Topics 1 and 2 of the [technical plan](README.md).
 
-**Décision (T3, T4) : technologie web, dans Electron, avec TypeScript.** Priorité retenue : aboutir vite avec un éditeur riche de qualité, grâce aux composants mûrs de l'écosystème web. Le natif en Rust a été comparé et écarté, principalement à cause du chantier de l'éditeur riche. Le prototype comparatif proposé plus bas n'est donc plus nécessaire.
+**Decision (T3, T4): web technology, in Electron, with TypeScript.** Retained priority: reaching quickly a high-quality rich editor, thanks to the mature components of the web ecosystem. Native Rust was compared and discarded, mainly because of the rich editor effort. The comparison prototype proposed below is therefore no longer needed.
 
-Une première version de ce document partait du principe qu'une interface web s'imposait, sans comparer à une application native : l'objection de l'auteur était fondée, la comparaison ci-dessous a été ajoutée avant de trancher.
+A first version of this document assumed that a web interface was a given, without comparing with a native application: the author's objection was justified, and the comparison below was added before deciding.
 
-## Cadre
+## Framework
 
-- Plateformes visées dès le départ : **Linux, Windows, macOS** (T1).
-- Pas de préférence technologique imposée (T2).
+- Platforms targeted from the start: **Linux, Windows, macOS** (T1).
+- No imposed technology preference (T2).
 
-## Besoins fonctionnels qui pèsent sur ce choix
+## Functional needs that weigh on this choice
 
-| Besoin | Pourquoi c'est déterminant |
+| Need | Why it is decisive |
 |---|---|
-| Éditeur de texte riche piloté au clavier : styles mêlés, notes de bas de page, pastilles et notes en marge, texte justifié, césure, typographie par langue (D69 à D77, D82) | C'est la pièce la plus difficile du logiciel |
-| Rendu du texte **identique** sur les trois systèmes | Typographie fine, export fidèle |
-| Lecture d'images, sons et vidéos intégrés (D41, D48) | Lecture fiable sur les trois systèmes |
-| Carte de liens avec des centaines de fiches (D60) | Dessin interactif, fluide |
-| Fichiers locaux, import et export .docx, comparaison de textes (D14, D93, D94) | Bibliothèques disponibles dans le langage choisi |
-| Séances d'écriture longues | Stabilité, légèreté, mises à jour |
+| Keyboard-driven rich text editor: mixed styles, footnotes, markers and margin notes, justified text, hyphenation, typography per language (D69 to D77, D82) | This is the hardest part of the software |
+| **Identical** text rendering on the three systems | Fine typography, faithful export |
+| Playback of embedded images, sounds and videos (D41, D48) | Reliable playback on the three systems |
+| Link map with hundreds of sheets (D60) | Interactive, fluid drawing |
+| Local files, .docx import and export, text comparison (D14, D93, D94) | Libraries available in the chosen language |
+| Long writing sessions | Stability, lightness, updates |
 
-## Trois familles d'options
+## Three families of options
 
-### A. Interface web dans Electron
+### A. Web interface in Electron
 
-Embarque Chromium et Node.js : rendu identique partout, un seul langage (TypeScript). Application plus lourde. Beaucoup de composants déjà faits pour l'édition riche (par exemple ProseMirror : schéma de document, vues personnalisées de noeuds, décorations, raccourcis clavier, sérialisation JSON, d'après sa documentation).
+Embeds Chromium and Node.js: identical rendering everywhere, a single language (TypeScript). Heavier application. Many ready-made components for rich editing (for example ProseMirror: document schema, custom node views, decorations, keyboard shortcuts, JSON serialisation, according to its documentation).
 
-### B. Interface web dans Tauri
+### B. Web interface in Tauri
 
-Utilise la webview du système (WebView2 sur Windows, WKWebView sur macOS, webkitgtk sur Linux) et un coeur en Rust. Application légère, mais deux moteurs de rendu différents, donc différences de plateforme à gérer, et deux langages.
+Uses the system webview (WebView2 on Windows, WKWebView on macOS, webkitgtk on Linux) and a Rust core. Light application, but two different rendering engines, hence platform differences to handle, and two languages.
 
-### C. Application native en Rust
+### C. Native Rust application
 
-Une bibliothèque d'interface native (Slint, iced, egui, etc.), sans navigateur. D'après les documentations consultées :
-- **iced** : le widget d'édition multi-ligne fourni est du texte brut ; le texte riche (spans colorés, gras) existe en affichage seulement, pas en édition.
-- **Slint** : la zone d'édition de texte applique un style unique à tout le texte (taille, famille, italique), avec renvoi à la ligne et alignement ; pas de styles mêlés dans l'édition.
-- Conséquence : l'éditeur riche de WYON (styles mêlés, notes en marge, justification, césure, curseurs et sélections, méthodes de saisie, annulation, accessibilité) serait **à construire presque entièrement soi-même**. Ce n'est pas impossible, mais c'est un chantier majeur.
-- Avantages réels : application légère et rapide, un seul binaire, un seul langage (Rust) pour tout, **rendu maîtrisé et identique sur les trois systèmes** (la bibliothèque dessine elle-même), pas de dépendance à un navigateur.
-- Limites à examiner : lecture de vidéos et de sons, carte de liens (à dessiner à la main), internationalisation, composants de l'écosystème moins nombreux.
+A native UI library (Slint, iced, egui, etc.), without a browser. According to the documentation consulted:
+- **iced**: the provided multi-line editing widget is plain text; rich text (coloured spans, bold) exists for display only, not for editing.
+- **Slint**: the text editing area applies a single style to the whole text (size, family, italic), with line wrapping and alignment; no mixed styles in editing.
+- Consequence: WYON's rich editor (mixed styles, margin notes, justification, hyphenation, cursors and selections, input methods, undo, accessibility) would have to be **built almost entirely from scratch**. It is not impossible, but it is a major effort.
+- Real advantages: light and fast application, a single binary, a single language (Rust) for everything, **controlled rendering identical on the three systems** (the library draws it itself), no dependency on a browser.
+- Limits to examine: video and sound playback, link map (to be drawn by hand), internationalisation, fewer ecosystem components.
 
-(Les bibliothèques de lecture et d'écriture .docx n'ont pas été comparées : à voir pour chaque option.)
+(The .docx reading and writing libraries were not compared: to be checked for each option.)
 
-## Comparaison
+## Comparison
 
-| Critère | A. Electron | B. Tauri | C. Natif Rust |
+| Criterion | A. Electron | B. Tauri | C. Native Rust |
 |---|---|---|---|
-| Éditeur riche | Composants mûrs | Composants mûrs | À construire |
-| Rendu identique sur 3 systèmes | Oui | Non garanti | Oui |
-| Poids et mémoire | Élevés | Faibles | Faibles |
-| Langages | 1 | 2 | 1 |
-| Médias | Pris en charge par le navigateur | Selon la webview | À assembler |
-| Carte de liens | Bibliothèques web | Bibliothèques web | À construire |
-| Temps pour un premier produit utilisable | Court | Court | Long |
-| Maîtrise et durabilité à long terme | Dépend d'un écosystème web mouvant | Idem | Forte |
+| Rich editor | Mature components | Mature components | To be built |
+| Identical rendering on 3 systems | Yes | Not guaranteed | Yes |
+| Size and memory | High | Low | Low |
+| Languages | 1 | 2 | 1 |
+| Media | Handled by the browser | Depends on the webview | To be assembled |
+| Link map | Web libraries | Web libraries | To be built |
+| Time to a first usable product | Short | Short | Long |
+| Control and long-term durability | Depends on a shifting web ecosystem | Same | Strong |
 
-## Ce qui départage, côté auteur
+## What separates them, on the author's side
 
-Le choix dépend d'une priorité que seul l'auteur peut fixer :
-- **Aboutir vite avec un éditeur riche de qualité** : option A (ou B).
-- **Maîtrise, légèreté, durabilité, plaisir de coder en Rust**, au prix d'un chantier d'éditeur riche : option C.
+The choice depends on a priority that only the author can set:
+- **Reaching quickly a high-quality rich editor**: option A (or B).
+- **Control, lightness, durability, pleasure of coding in Rust**, at the price of a rich editor effort: option C.
 
-## Méthode proposée pour trancher (non retenue)
+## Method proposed to decide (not retained)
 
-Un **prototype limité dans le temps de la pièce la plus difficile** : l'éditeur (texte justifié avec césure, notes de bas de page, pastilles en marge, raccourcis clavier), réalisé dans les deux approches les plus plausibles. On juge sur pièces avant de s'engager. Rien à développer tant que l'auteur n'a pas validé cette démarche.
+A **time-limited prototype of the hardest part**: the editor (justified text with hyphenation, footnotes, margin markers, keyboard shortcuts), built with the two most plausible approaches. Judge on evidence before committing. Nothing to develop as long as the author has not validated this approach.
 
-## Garde-fou commun
+## Common safeguard
 
-Quelle que soit l'option, la **logique métier** (lecture des fichiers, comparaison, import et export Word, vérification de cohérence) est séparée de l'interface, pour pouvoir changer d'interface plus tard sans tout réécrire.
+Whatever the option, the **business logic** (file reading, comparison, Word import and export, consistency check) is separated from the interface, so that the interface can be changed later without rewriting everything.

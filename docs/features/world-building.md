@@ -1,24 +1,24 @@
-# Bible : idées et construction de l'univers
+# Story bible: ideas and world building
 
-Pilier jugé **capital**.
+Pillar considered **essential**.
 
-## Éléments
+## Elements
 
-- Carnet d'idées en vrac (tags, recherche).
-- Personnages : traits, historique, relations.
-- Lieux, objets, factions.
-- Chronologie de l'histoire et de l'univers.
-- Liens entre éléments (qui connaît qui, qui est où, qui possède quoi).
+- Loose idea notebook (tags, search).
+- Characters: traits, history, relationships.
+- Places, objects, factions.
+- Chronology of the story and the world.
+- Links between elements (who knows whom, who is where, who owns what).
 
-## Principes
+## Principles
 
-- Chaque élément est une page libre avant d'être une fiche : on peut juste écrire du texte, des champs structurés sont facultatifs.
-- Les liens se créent à la souris en traçant des traits entre éléments (voir [../ux-principles.md](../ux-principles.md)).
-- Un lien vers un personnage qui a plusieurs identités permet de **choisir l'identité** concernée (D42).
-- Une vue en graphe permet de visualiser les relations.
-- La bible peut être alimentée avant l'écriture (architecte) ou pendant (jardinier).
-- Depuis le texte, on peut créer ou consulter une fiche sans perdre sa place.
+- Each element is a free page before being a sheet: you can just write text, structured fields are optional.
+- Links are created with the mouse by drawing lines between elements (see [../ux-principles.md](../ux-principles.md)).
+- A link to a character with several identities lets you **choose the identity** concerned (D42).
+- A graph view visualises the relationships.
+- The story bible can be fed before writing (architect) or during (gardener).
+- From the text, you can create or consult a sheet without losing your place.
 
-## Origine des éléments
+## Origin of elements
 
-Un élément peut naître d'une [note rapide](quick-capture.md) après classement.
+An element can be born from a [quick note](quick-capture.md) after classification.
