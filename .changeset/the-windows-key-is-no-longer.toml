@@ -1,0 +1,9 @@
+type = "fix"
+
+en = """
+The Windows key is no longer read as Ctrl in keyboard shortcuts
+"""
+
+fr = """
+La touche Windows n'est plus prise pour Ctrl dans les raccourcis clavier
+"""

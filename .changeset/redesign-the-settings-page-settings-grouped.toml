@@ -1,0 +1,9 @@
+type = "change"
+
+en = """
+Redesign the settings page: settings grouped in cards, and keyboard shortcuts sorted by category
+"""
+
+fr = """
+Nouvelle présentation de la page Réglages : les réglages sont regroupés dans des cartes et les raccourcis clavier classés par catégorie
+"""

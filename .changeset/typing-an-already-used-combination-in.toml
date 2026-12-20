@@ -1,0 +1,9 @@
+type = "fix"
+
+en = """
+Typing an already used combination in a shortcut field reports the conflict instead of running the action
+"""
+
+fr = """
+Taper une combinaison déjà utilisée dans un champ de raccourci signale le conflit au lieu de lancer l'action
+"""

@@ -1,0 +1,9 @@
+type = "change"
+
+en = """
+Keyboard shortcuts show Ctrl (Cmd on macOS) instead of Mod
+"""
+
+fr = """
+Les raccourcis clavier affichent Ctrl (Cmd sur macOS) au lieu de Mod
+"""

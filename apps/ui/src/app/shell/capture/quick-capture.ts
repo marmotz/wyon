@@ -1,3 +1,4 @@
+import { formatCombo } from '../../core/commands/combo';
 import { Component, inject } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { SHEET_TYPES, type SheetType } from '@wyon/core';
@@ -63,7 +64,7 @@ import { Icon } from '../../shared/ui/icon';
               }
             </span>
             <button type="button" wyon-button variant="primary" (click)="capture.close()" data-testid="capture-done">
-              {{ 'capture.done' | transloco }} <kbd data-testid="capture-done-shortcut">{{ 'capture.done-shortcut' | transloco }}</kbd>
+              {{ 'capture.done' | transloco }} <kbd data-testid="capture-done-shortcut">{{ 'capture.done-shortcut' | transloco: { mod: modKey } }}</kbd>
             </button>
           </div>
       </wyon-dialog>
@@ -89,6 +90,7 @@ import { Icon } from '../../shared/ui/icon';
   `,
 })
 export class QuickCapture {
+  protected readonly modKey = formatCombo('Mod');
   protected readonly capture = inject(CaptureService);
   protected readonly types = SHEET_TYPES;
   protected readonly textIcon = 'M4 6h16M4 12h16M4 18h10';

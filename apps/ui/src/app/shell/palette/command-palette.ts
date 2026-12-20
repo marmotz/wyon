@@ -70,7 +70,7 @@ export class CommandPalette {
         return { c, label, group, haystack };
       })
       .filter(({ haystack }) => needle.every((n) => haystack.includes(n)))
-      .map(({ c, label, group }) => ({ id: `cmd:${c.id}`, label, group, shortcut: this.registry.shortcutOf(c.id), run: c.run }));
+      .map(({ c, label, group }) => ({ id: `cmd:${c.id}`, label, group, shortcut: this.registry.shortcutLabel(c.id), run: c.run }));
   });
 
   protected readonly rows = computed<Row[]>(() => [

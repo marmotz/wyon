@@ -9,6 +9,7 @@ import { Field } from './field';
   template: `
     <label wyon-field inline label="Name" hint="Help" data-testid="wrapped"><input type="text" /></label>
     <div wyon-field label="Notes" for="notes" spaced [error]="error()" data-testid="linked"><textarea id="notes"></textarea></div>
+    <div wyon-field side label="Theme" data-testid="side"><span></span></div>
   `,
 })
 class Host {
@@ -32,6 +33,12 @@ describe('Field', () => {
     expect(field.querySelector('small')?.textContent).toBe('Help');
     expect(field.hasAttribute('data-spaced')).toBe(false);
     expect(field.hasAttribute('data-inline')).toBe(true);
+  });
+
+  it('flags a setting row, caption beside the control', async () => {
+    const { get } = await render();
+    expect(get('side').hasAttribute('data-side')).toBe(true);
+    expect(get('wrapped').hasAttribute('data-side')).toBe(false);
   });
 
   it('links the caption to the control by id and reflects the error', async () => {

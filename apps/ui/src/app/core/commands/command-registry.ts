@@ -1,5 +1,5 @@
 import { InjectionToken, Injector, Service, computed, inject, runInInjectionContext, signal, type Provider } from '@angular/core';
-import { comboFromEvent, normalizeCombo, type KeyLike } from './combo';
+import { comboFromEvent, formatCombo, normalizeCombo, type KeyLike } from './combo';
 
 /**
  * An action of the application (D59, D64): reachable from the palette, and optionally from a shortcut.
@@ -96,6 +96,12 @@ export class CommandRegistry {
   /** Commands the author can run now, in registration order. */
   available(): readonly Command[] {
     return this.all().filter((c) => c.enabled?.() ?? true);
+  }
+
+  /** {@link shortcutOf} as shown to the author. */
+  shortcutLabel(id: string): string | undefined {
+    const combo = this.shortcutOf(id);
+    return combo === undefined ? undefined : formatCombo(combo);
   }
 
   /** Another command that already uses `combo`, if any. */
