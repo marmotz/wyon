@@ -15,6 +15,7 @@ header, then the steps). Ready-to-copy blank sheets are in [templates/](template
 | [wyon-edit-sheet-fields](skills/wyon-edit-sheet-fields/SKILL.md) | change the fields or the text of an existing sheet |
 | [wyon-create-link](skills/wyon-create-link/SKILL.md) | link two sheets (written on both sides) |
 | [wyon-add-text-to-plan](skills/wyon-add-text-to-plan/SKILL.md) | add a text or a section to the plan |
+| [wyon-check-files](skills/wyon-check-files/SKILL.md) | list the inconsistencies of the files, as WYON does; used after every change |
 | [wyon-check-story-consistency](skills/wyon-check-story-consistency/SKILL.md) | overall consistency of the story |
 | [wyon-check-character-physical](skills/wyon-check-character-physical/SKILL.md) | physical description of characters across the text |
 | [wyon-check-chronology](skills/wyon-check-chronology/SKILL.md) | dates, order of events, characters who die and come back |

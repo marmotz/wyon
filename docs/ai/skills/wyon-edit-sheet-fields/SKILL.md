@@ -17,3 +17,6 @@ description: Change the fields, status, tags or text of an existing WYON sheet w
 6. If you change the type, keep all values: WYON flags the ones the new type does not know.
 
 Check: the header is still valid YAML between two `---` lines; `id` is unchanged.
+
+Finally, run the wyon-check-files skill on the changed sheet. Fix every problem your change introduced, run it again
+until none is left, and tell the author about the problems that were already there without fixing them.

@@ -1,0 +1,9 @@
+type = "change"
+
+en = """
+Sheet fields are reordered and laid out in rows, sheet types show their icon, and the character field about voice and way of speaking is removed.
+"""
+
+fr = """
+Les champs des fiches sont réordonnés et disposés en lignes, les types de fiche affichent leur icône, et le champ « Voix et façon de parler » des personnages est supprimé.
+"""

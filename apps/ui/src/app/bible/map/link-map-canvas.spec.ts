@@ -30,6 +30,23 @@ describe('LinkMapCanvas', () => {
     expect(el.querySelectorAll('.map-card')).toHaveLength(2);
   });
 
+  it('shows the type and the link count of a card, and highlights the lines of the selected one', async () => {
+    await setupHarness({ project: true });
+    const store = TestBed.inject(LinkMapStore);
+    await store.load();
+    const fixture = TestBed.createComponent(LinkMapCanvas);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const alice = store.cards().find((c) => c.title === 'Alice Martin')!;
+    const card = el.querySelector(`[data-testid="map-card-${alice.id}"]`)!;
+    expect(card.textContent).toContain('Character');
+    expect(card.textContent).toContain('2 links');
+    expect(el.querySelectorAll('f-connection.active')).toHaveLength(0);
+    store.select(alice.id);
+    await fixture.whenStable();
+    expect(el.querySelectorAll('f-connection.active')).toHaveLength(2);
+  });
+
   it('a click on a title selects the card; the body of the card is the connector', async () => {
     await setupHarness({ project: true });
     const store = TestBed.inject(LinkMapStore);

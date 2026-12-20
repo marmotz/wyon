@@ -1,0 +1,9 @@
+type = "change"
+
+en = """
+Text areas can no longer be resized by hand.
+"""
+
+fr = """
+Les zones de texte ne sont plus redimensionnables à la main.
+"""

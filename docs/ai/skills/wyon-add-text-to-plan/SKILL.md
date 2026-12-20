@@ -18,3 +18,6 @@ right place of `plan.yaml`.
 
 Check: every `text:` of the plan has a file; no text appears twice; `plan.yaml` is still valid YAML.
 A text file that is not listed in the plan is not lost: WYON shows it as unplaced.
+
+Finally, run the wyon-check-files skill on the new text and `plan.yaml`. Fix every problem your change introduced, run it again
+until none is left, and tell the author about the problems that were already there without fixing them.

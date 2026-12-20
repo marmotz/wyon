@@ -1,3 +1,4 @@
+import type { ProblemKind } from './consistency';
 import { SHEET_FIELDS, SHEET_TYPES, type FieldDef, type FieldKind, type SheetType } from './sheet-types';
 import { serializeSheet, type Sheet } from './sheet';
 import { FORMAT_VERSION } from './meta';
@@ -87,6 +88,7 @@ header, then the steps). Ready-to-copy blank sheets are in [templates/](template
 | [wyon-edit-sheet-fields](skills/wyon-edit-sheet-fields/SKILL.md) | change the fields or the text of an existing sheet |
 | [wyon-create-link](skills/wyon-create-link/SKILL.md) | link two sheets (written on both sides) |
 | [wyon-add-text-to-plan](skills/wyon-add-text-to-plan/SKILL.md) | add a text or a section to the plan |
+| [wyon-check-files](skills/wyon-check-files/SKILL.md) | list the inconsistencies of the files, as WYON does; used after every change |
 | [wyon-check-story-consistency](skills/wyon-check-story-consistency/SKILL.md) | overall consistency of the story |
 | [wyon-check-character-physical](skills/wyon-check-character-physical/SKILL.md) | physical description of characters across the text |
 | [wyon-check-chronology](skills/wyon-check-chronology/SKILL.md) | dates, order of events, characters who die and come back |
@@ -297,7 +299,8 @@ Inputs: the type (${SHEET_TYPES.map((t) => `\`${t}\``).join(', ')}) and a title.
 6. Do not add links here: use the wyon-create-link skill, which writes both sides.
 
 Check: the file starts with \`---\`, has \`id\` and \`type\`, and the identifier appears in no other file.
-`;
+
+${verifyStep('the new sheet')}`;
 
 const EDIT_SHEET_FIELDS = (): string =>
   frontMatter('wyon-edit-sheet-fields', 'Change the fields, status, tags or text of an existing WYON sheet without losing anything.') +
@@ -315,7 +318,8 @@ const EDIT_SHEET_FIELDS = (): string =>
 6. If you change the type, keep all values: WYON flags the ones the new type does not know.
 
 Check: the header is still valid YAML between two \`---\` lines; \`id\` is unchanged.
-`;
+
+${verifyStep('the changed sheet')}`;
 
 const CREATE_LINK = (): string =>
   frontMatter('wyon-create-link', 'Link two WYON sheets, written on both sides, with an optional label for each side.') +
@@ -336,7 +340,8 @@ links:
 \`\`\`
 
 Check: both files changed, each pointing at the other's identifier. A link on one side only is reported by WYON.
-`;
+
+${verifyStep('both sheets')}`;
 
 const ADD_TEXT_TO_PLAN = (): string =>
   frontMatter('wyon-add-text-to-plan', 'Add a text (chapter, scene) or a section to the WYON plan.') +
@@ -355,6 +360,61 @@ right place of \`plan.yaml\`.
 
 Check: every \`text:\` of the plan has a file; no text appears twice; \`plan.yaml\` is still valid YAML.
 A text file that is not listed in the plan is not lost: WYON shows it as unplaced.
+
+${verifyStep('the new text and `plan.yaml`')}`;
+
+/** Ends every skill that writes files. */
+function verifyStep(files: string): string {
+  return `Finally, run the wyon-check-files skill on ${files}. Fix every problem your change introduced, run it again
+until none is left, and tell the author about the problems that were already there without fixing them.
+`;
+}
+
+/** One entry per problem of the application check: the type makes a new kind fail to compile until described. */
+const PROBLEM_HELP: Record<ProblemKind, string> = {
+  'unreadable-file': 'a `.md` file of `fiches/` or `textes/` without a header of valid YAML between two `---` lines, or without `id`',
+  'duplicate-id': 'the same `id` used by two entities (sheets, texts, sections of the plan, notes of `inbox/` and its trash)',
+  'format-newer': `\`format\` in \`wyon.yaml\` greater than ${FORMAT_VERSION}`,
+  'unknown-type': 'a sheet `type` that is not in the list of sheet types (an empty type is allowed)',
+  'unknown-field': 'a header key that is not a common key nor a field of the sheet type, or not a key of a text',
+  'invalid-value': 'a value of the wrong kind: a bad date, a list where a string is expected or the reverse, a value outside the listed ones',
+  'broken-link': 'a `links` entry whose `to` is no existing sheet',
+  'broken-reference': 'an identifier in a field, `appearances`, `location`, `characters`, `after`, `before` or `same-time` that does not exist, or is not of the expected kind (sheet or text)',
+  'missing-reverse': 'sheet A links to sheet B but B does not link to A',
+  'self-link': 'a sheet linked to itself',
+  'duplicate-link': 'the same `to` twice in the `links` of a sheet',
+  'order-conflict': 'the `after`, `before` and `same-time` relations form a cycle, or contradict the dates of the elements',
+  'order-missing-reverse': 'an order relation written on one side only (`after` answers `before`, `same-time` answers `same-time`)',
+  'order-self-reference': 'an element ordered relative to itself',
+  'plan-unknown-text': 'a `text:` of `plan.yaml` without a text file',
+  'plan-duplicate-node': 'the same identifier twice in `plan.yaml`',
+};
+
+const CHECK_FILES = (): string =>
+  frontMatter(
+    'wyon-check-files',
+    'List the inconsistencies of the files of a WYON project (broken links, duplicate identifiers, invalid values), as the application does. Use it after creating or changing a file.',
+  ) +
+  `# Check the files
+
+This skill only reads the project. Do not edit any file. It reports the same problems as WYON when it opens a project.
+
+Read [format.md](references/format.md) for the layout, the keys and the value kinds.
+
+1. Choose the scope: the whole project, or the files given. For given files, also read every file they point at
+   or that points at them (search their identifiers), and report only the problems that involve them.
+2. Collect the identifiers of \`fiches/*.md\`, \`textes/*.md\`, \`plan.yaml\`, \`inbox/*.md\` and \`inbox/.trash/*.md\`.
+   Use a search or a script rather than your memory of the files.
+3. Look for every problem of this table.
+
+| Problem | What to look for |
+|---|---|
+${Object.entries(PROBLEM_HELP)
+  .map(([kind, help]) => `| \`${kind}\` | ${help} |`)
+  .join('\n')}
+
+4. Report one line per problem: the kind, the file, the key, and what is wrong, naming elements by their title.
+   An \`unreadable-file\` or a \`duplicate-id\` is an error, the rest are warnings. If there is none, say so.
 `;
 
 const READ_ONLY = `This skill only reads the project. Do not edit any file. Report findings to the author; they decide.
@@ -460,6 +520,8 @@ export function buildAiSkills(): Readonly<Record<string, string>> {
     'wyon-create-link/SKILL.md': CREATE_LINK(),
     'wyon-add-text-to-plan/SKILL.md': ADD_TEXT_TO_PLAN(),
     'wyon-add-text-to-plan/references/format.md': format,
+    'wyon-check-files/SKILL.md': CHECK_FILES(),
+    'wyon-check-files/references/format.md': format,
     'wyon-explore-project/SKILL.md': EXPLORE_PROJECT(),
     'wyon-explore-project/references/format.md': format,
     'wyon-check-story-consistency/SKILL.md': CHECK_STORY(),

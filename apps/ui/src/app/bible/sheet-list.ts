@@ -96,7 +96,8 @@ const TEXT_ICON = 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4';
           <h2 class="group-title">
             <button type="button" wyon-button variant="ghost" class="group-toggle" [attr.aria-expanded]="!isCollapsed(group.type)" [attr.aria-controls]="'group-' + group.type" (click)="collapsedTypes.toggle(group.type)" [attr.data-testid]="'group-toggle-' + group.type">
               <svg wyon-icon class="chevron" name="chevron-down"></svg>
-              <span>{{ 'sheet.type.' + group.type | transloco }}</span>
+              <svg wyon-icon class="type-icon" [d]="typeIcons[group.type]"></svg>
+              <span class="type-name">{{ 'sheet.type.' + group.type | transloco }}</span>
               <span>{{ group.sheets.length }}</span>
             </button>
           </h2>
@@ -138,6 +139,7 @@ export class SheetList {
   readonly requestNew = input<string | undefined>(undefined, { alias: 'new' });
 
   protected readonly types = SHEET_TYPES;
+  protected readonly typeIcons = SHEET_TYPE_ICONS;
   protected readonly creating = signal(false);
   protected readonly newType = signal<SheetType>('character');
   protected readonly newTitle = signal('');

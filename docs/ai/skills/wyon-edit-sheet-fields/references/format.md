@@ -76,29 +76,29 @@ Fields by type. Write a field only when you have a value; the keys below are the
 |---|---|---|
 | `identities` | list of `{firstName, lastName, context, nicknames: [{name, context}]}`, every key optional |  |
 | `role` | free text (YAML string) |  |
+| `goals` | free text (YAML string) |  |
+| `occupation` | free text (YAML string) |  |
+| `personality` | free text (YAML string) |  |
+| `fears` | free text (YAML string) |  |
 | `age` | free text (YAML string) | yes |
 | `birthDate` | partial date `YYYY`, `YYYY-MM` or `YYYY-MM-DD` (a negative year is allowed), written as a YAML string | yes |
 | `deathDate` | partial date `YYYY`, `YYYY-MM` or `YYYY-MM-DD` (a negative year is allowed), written as a YAML string | yes |
 | `height` | free text (YAML string) | yes |
 | `eyes` | free text (YAML string) | yes |
 | `hair` | free text (YAML string) | yes |
-| `distinguishingMarks` | free text (YAML string) | yes |
-| `personality` | free text (YAML string) |  |
 | `backstory` | free text (YAML string) |  |
-| `goals` | free text (YAML string) |  |
-| `fears` | free text (YAML string) |  |
-| `voice` | free text (YAML string) |  |
+| `distinguishingMarks` | free text (YAML string) | yes |
 
 ### `place`
 
 | Field | Value | Checked for consistency |
 |---|---|---|
 | `placeType` | free text (YAML string) |  |
+| `parent` | identifier of one sheet |  |
 | `description` | free text (YAML string) | yes |
 | `sizeAndAspect` | free text (YAML string) | yes |
 | `mood` | free text (YAML string) |  |
 | `landmarks` | free text (YAML string) | yes |
-| `parent` | identifier of one sheet |  |
 | `history` | free text (YAML string) |  |
 
 ### `object`
@@ -115,22 +115,22 @@ Fields by type. Write a field only when you have a value; the keys below are the
 
 | Field | Value | Checked for consistency |
 |---|---|---|
-| `purpose` | free text (YAML string) |  |
 | `members` | YAML list of sheet identifiers |  |
-| `hierarchy` | free text (YAML string) |  |
 | `allies` | YAML list of sheet identifiers |  |
 | `enemies` | YAML list of sheet identifiers |  |
+| `hierarchy` | free text (YAML string) |  |
 | `places` | YAML list of sheet identifiers |  |
 | `history` | free text (YAML string) |  |
+| `purpose` | free text (YAML string) |  |
 
 ### `event`
 
 | Field | Value | Checked for consistency |
 |---|---|---|
 | `date` | partial date `YYYY`, `YYYY-MM` or `YYYY-MM-DD` (a negative year is allowed), written as a YAML string | yes |
-| `after` | YAML list of identifiers of sheets or texts | yes |
-| `before` | YAML list of identifiers of sheets or texts | yes |
 | `same-time` | YAML list of identifiers of sheets or texts | yes |
+| `before` | YAML list of identifiers of sheets or texts | yes |
+| `after` | YAML list of identifiers of sheets or texts | yes |
 | `place` | identifier of one sheet | yes |
 | `characters` | YAML list of sheet identifiers |  |
 | `causes` | free text (YAML string) |  |
@@ -156,8 +156,8 @@ _No suggested field: only the common header and the Markdown body._
 | `docType` | one value among the listed ones: `source`, `reference`, `research` |  |
 | `summary` | free text (YAML string) |  |
 | `provenance` | free text (YAML string) |  |
-| `related` | YAML list of sheet identifiers |  |
 | `media` | YAML list of project-relative file paths (for example `medias/map.png`) |  |
+| `related` | YAML list of sheet identifiers |  |
 
 ### Links
 

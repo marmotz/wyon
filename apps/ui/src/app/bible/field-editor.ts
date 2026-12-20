@@ -41,7 +41,7 @@ const clean = <T extends object>(obj: T): T => Object.fromEntries(Object.entries
     <div wyon-field spaced [label]="'sheet.field.' + def().name | transloco" [for]="'f-' + def().name" [error]="problem()" [attr.data-testid]="'field-' + def().name">
       @switch (def().kind) {
         @case ('text') {
-          <textarea [id]="'f-' + def().name" rows="2" [value]="asText()" (input)="emitText($event)"></textarea>
+          <textarea [id]="'f-' + def().name" rows="3" [value]="asText()" (input)="emitText($event)"></textarea>
         }
         @case ('date') {
           <wyon-date-field [inputId]="'f-' + def().name" [value]="asText()" (valueChange)="emitId($event)" />
@@ -56,7 +56,7 @@ const clean = <T extends object>(obj: T): T => Object.fromEntries(Object.entries
           <wyon-select [label]="'sheet.field.' + def().name | transloco" [inputId]="'f-' + def().name" [invalid]="!!problem()" [block]="true" [options]="textOptions()" emptyLabel="" [value]="asText()" (picked)="emitId($event)" [testId]="'f-' + def().name" />
         }
         @case ('paths') {
-          <textarea [id]="'f-' + def().name" rows="2" [value]="asList().join('\\n')" (input)="emitLines($event)"></textarea>
+          <textarea [id]="'f-' + def().name" rows="3" [value]="asList().join('\\n')" (input)="emitLines($event)"></textarea>
         }
         @case ('identities') {
           <div class="identities">
@@ -65,12 +65,12 @@ const clean = <T extends object>(obj: T): T => Object.fromEntries(Object.entries
                 <div class="row wrap">
                   <input type="text" [attr.aria-label]="'sheet.identity.first-name' | transloco" [placeholder]="'sheet.identity.first-name' | transloco" [value]="identity.firstName ?? ''" (input)="setIdentity(i, 'firstName', $event)" data-testid="identity-first" />
                   <input type="text" [attr.aria-label]="'sheet.identity.last-name' | transloco" [placeholder]="'sheet.identity.last-name' | transloco" [value]="identity.lastName ?? ''" (input)="setIdentity(i, 'lastName', $event)" />
-                  <input type="text" [attr.aria-label]="'sheet.identity.context' | transloco" [placeholder]="'sheet.identity.context' | transloco" [value]="identity.context ?? ''" (input)="setIdentity(i, 'context', $event)" />
+                  <textarea rows="2" [attr.aria-label]="'sheet.identity.context' | transloco" [placeholder]="'sheet.identity.context' | transloco" [value]="identity.context ?? ''" (input)="setIdentity(i, 'context', $event)" data-testid="identity-context"></textarea>
                 </div>
                 @for (nick of identity.nicknames ?? []; track $index; let j = $index) {
                   <div class="row wrap nick deletable">
                     <input type="text" [attr.aria-label]="'sheet.identity.nickname' | transloco" [placeholder]="'sheet.identity.nickname' | transloco" [value]="nick.name" (input)="setNickname(i, j, 'name', $event)" />
-                    <input type="text" [attr.aria-label]="'sheet.identity.context' | transloco" [placeholder]="'sheet.identity.context' | transloco" [value]="nick.context ?? ''" (input)="setNickname(i, j, 'context', $event)" />
+                    <textarea rows="2" [attr.aria-label]="'sheet.identity.context' | transloco" [placeholder]="'sheet.identity.context' | transloco" [value]="nick.context ?? ''" (input)="setNickname(i, j, 'context', $event)" data-testid="nickname-context"></textarea>
                     <wyon-delete-button [label]="'sheet.identity.delete-nickname' | transloco" (pressed)="removeNickname(i, j)" testId="nickname-remove" />
                   </div>
                 }

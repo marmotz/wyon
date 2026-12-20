@@ -18,3 +18,6 @@ Inputs: the type (`character`, `place`, `object`, `organization`, `event`, `idea
 6. Do not add links here: use the wyon-create-link skill, which writes both sides.
 
 Check: the file starts with `---`, has `id` and `type`, and the identifier appears in no other file.
+
+Finally, run the wyon-check-files skill on the new sheet. Fix every problem your change introduced, run it again
+until none is left, and tell the author about the problems that were already there without fixing them.

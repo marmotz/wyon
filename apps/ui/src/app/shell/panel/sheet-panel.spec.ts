@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { BibleStore } from '../../bible/bible-store';
 import { allByTestId, byTestId, fill, setupHarness } from '../../../testing/harness';
 import { SheetPanel } from './sheet-panel';
@@ -15,6 +15,8 @@ async function render() {
 }
 
 describe('SheetPanel', () => {
+  beforeEach(() => localStorage.clear());
+
   it('has a full-width link map button before the title', async () => {
     const { fixture, el } = await render();
     await fixture.whenStable();
@@ -37,6 +39,7 @@ describe('SheetPanel', () => {
       const alice = sheets.find((s) => s.title === 'Alice Martin')!;
       const town = sheets.find((s) => s.title === 'Brindemer')!;
       panel.open(alice.id);
+      panel.toggleCollapse(alice.id);
       await fixture.whenStable();
       await fixture.whenStable();
       const follow = () => allByTestId(byTestId(el, `panel-card-${alice.id}`), 'card-follow').find((f) => f.textContent?.includes('Brindemer'))!;
@@ -61,6 +64,7 @@ describe('SheetPanel', () => {
     const { fixture, panel, sheets, el } = await render();
     const alice = sheets.find((s) => s.title === 'Alice Martin')!;
     panel.open(alice.id);
+    panel.toggleCollapse(alice.id);
     await fixture.whenStable();
     await fixture.whenStable();
     const card = byTestId(el, `panel-card-${alice.id}`);
@@ -78,6 +82,7 @@ describe('SheetPanel', () => {
     const { fixture, panel, sheets, el } = await render();
     const alice = sheets.find((s) => s.title === 'Alice Martin')!;
     panel.open(alice.id);
+    panel.toggleCollapse(alice.id);
     await fixture.whenStable();
     await fixture.whenStable();
     const card = byTestId(el, `panel-card-${alice.id}`);
@@ -97,7 +102,7 @@ describe('SheetPanel', () => {
     expect(toggle.getAttribute('role')).toBe('button');
     toggle.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     await fixture.whenStable();
-    expect(panel.entries()[0]?.collapsed).toBe(true);
+    expect(panel.entries()[0]?.collapsed).toBe(false);
   });
 
   it('pin, collapse and close buttons drive the service', async () => {
@@ -110,6 +115,10 @@ describe('SheetPanel', () => {
     expect(panel.entries()[0]?.pinned).toBe(true);
     expect(byTestId(el, 'card-pin').getAttribute('aria-pressed')).toBe('true');
     expect(byTestId(el, 'card-pin').getAttribute('aria-label')).toBe('Unpin');
+    expect(el.querySelector('.sheet-card-body')).toBeNull();
+    byTestId(el, 'card-collapse').click();
+    await fixture.whenStable();
+    expect(panel.entries()[0]?.collapsed).toBe(false);
     byTestId(el, 'card-collapse').click();
     await fixture.whenStable();
     expect(panel.entries()[0]?.collapsed).toBe(true);
@@ -139,6 +148,7 @@ describe('SheetPanel', () => {
     const { fixture, panel, sheets, el } = await render();
     const alice = sheets.find((s) => s.title === 'Alice Martin')!;
     panel.open(alice.id);
+    panel.toggleCollapse(alice.id);
     await fixture.whenStable();
     await fixture.whenStable();
     const card = byTestId(el, `panel-card-${alice.id}`);
@@ -170,6 +180,7 @@ describe('SheetPanel', () => {
     expect(el.querySelector('[data-testid="panel-toggle-all"]')).toBeNull();
     panel.open(sheets[0]!.id);
     panel.open(sheets[1]!.id);
+    panel.toggleAll();
     await fixture.whenStable();
     const toggle = byTestId(el, 'panel-toggle-all');
     expect(toggle.textContent?.trim()).toBe('Collapse all');

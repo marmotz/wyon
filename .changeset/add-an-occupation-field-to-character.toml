@@ -1,0 +1,9 @@
+type = "feature"
+
+en = """
+Add an occupation field to character sheets.
+"""
+
+fr = """
+Ajout d'un champ « Métier » aux fiches de personnage.
+"""

@@ -1,0 +1,9 @@
+type = "change"
+
+en = """
+The text fields of a sheet show at least three lines and fill their card.
+"""
+
+fr = """
+Les zones de texte d'une fiche affichent au moins trois lignes et remplissent leur carte.
+"""

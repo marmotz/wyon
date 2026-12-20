@@ -25,6 +25,8 @@ So that the AI does things compatible with WYON, for example:
 - create a link between two elements;
 - add a text or a section to the plan.
 
+The `wyon-check-files` skill lists the file problems of the consistency check of the application; every skill that writes files ends by running it.
+
 ### 3. Consistency skills
 
 Checks on the text and the sheets, by order of importance:

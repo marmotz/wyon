@@ -24,11 +24,12 @@ async function render() {
 }
 
 describe('LinkMapPage', () => {
-  it('shows the summary and one filter button per sheet type', async () => {
+  it('shows the summary and one filter button per sheet type in use', async () => {
     const { el } = await render();
     expect(byTestId(el, 'map-summary').textContent).toContain('4 of 4 sheets, 2 links');
     expect(allByTestId(el, 'map-filter-character')).toHaveLength(1);
-    expect(el.querySelectorAll('[data-testid^="map-filter-"]').length).toBeGreaterThanOrEqual(8);
+    expect(el.querySelector('[data-testid="map-filter-object"]')).toBeNull();
+    expect(el.querySelector('[data-testid="map-filter-reset"]')).toBeNull();
   });
 
   it('filters by type, text and linked sheet, and resets', async () => {
@@ -45,6 +46,14 @@ describe('LinkMapPage', () => {
     await chooseOption(fixture, el, 'map-filter-linked', alice.id);
     expect(selectedValue(el, 'map-filter-linked')).toBe(alice.id);
     expect(store.visibleCards()).toHaveLength(3);
+  });
+
+  it('says so when no card matches the filters', async () => {
+    const { fixture, el } = await render();
+    expect(el.querySelector('[data-testid="map-empty"]')).toBeNull();
+    fill(byTestId(el, 'map-filter-text'), 'zzz');
+    await fixture.whenStable();
+    expect(byTestId(el, 'map-empty').textContent).toContain('No sheet matches');
   });
 
   it('inspects a selected card: links, removal, creation, panel', async () => {
@@ -67,5 +76,8 @@ describe('LinkMapPage', () => {
     expect(TestBed.inject(SheetPanelService).entries().map((e) => e.id)).toEqual([alice.id]);
     byTestId(el, 'map-only-linked').click();
     expect(store.filters().linkedTo).toBe(alice.id);
+    byTestId(el, 'map-close').click();
+    await fixture.whenStable();
+    expect(el.querySelector('[data-testid="map-inspector"]')).toBeNull();
   });
 });
