@@ -12,10 +12,8 @@ export interface ProjectGoal {
 }
 
 export interface ProgressGoals {
-  /** Words to write each day (net). */
+  /** Words to write each day (net), as typed by the author; absent, it follows the project date. */
   readonly daily?: number;
-  /** Words to write in one writing session (since the project was opened). */
-  readonly session?: number;
   readonly project?: ProjectGoal;
   /** Target length by text id and by section id. */
   readonly texts: Readonly<Record<string, number>>;
@@ -82,7 +80,6 @@ export function parseProgress(source: string): ProgressFile {
   const projectWords = count(project['words']);
   const projectDate = typeof project['date'] === 'string' && isDay(project['date']) ? project['date'] : undefined;
   const daily = count(g['daily']);
-  const session = count(g['session']);
   const d = record(display);
   const log: Record<string, DayLog> = {};
   for (const [day, value] of Object.entries(record(days))) {
@@ -94,7 +91,6 @@ export function parseProgress(source: string): ProgressFile {
   return {
     goals: {
       ...(daily ? { daily } : {}),
-      ...(session ? { session } : {}),
       ...(projectWords ? { project: { words: projectWords, ...(projectDate ? { date: projectDate } : {}) } } : {}),
       texts: targets(g['texts']),
       sections: targets(g['sections']),
@@ -111,7 +107,6 @@ export function serializeProgress(file: ProgressFile): string {
     Object.fromEntries(Object.entries(r).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
   const goals: Record<string, unknown> = {};
   if (file.goals.daily) goals['daily'] = file.goals.daily;
-  if (file.goals.session) goals['session'] = file.goals.session;
   if (file.goals.project) goals['project'] = { words: file.goals.project.words, ...(file.goals.project.date ? { date: file.goals.project.date } : {}) };
   if (Object.keys(file.goals.texts).length > 0) goals['texts'] = sorted(file.goals.texts);
   if (Object.keys(file.goals.sections).length > 0) goals['sections'] = sorted(file.goals.sections);
@@ -129,7 +124,6 @@ export function serializeProgress(file: ProgressFile): string {
 export interface GoalsPatch {
   /** Null removes the goal. */
   readonly daily?: number | null;
-  readonly session?: number | null;
   readonly project?: { readonly words: number; readonly date?: string | null } | null;
   /** By text id; a null value removes that goal. */
   readonly texts?: Readonly<Record<string, number | null>>;
@@ -155,13 +149,10 @@ function patchTargets(current: Readonly<Record<string, number>>, patch: Readonly
 
 export function applyGoalsPatch(file: ProgressFile, patch: GoalsPatch): ProgressFile {
   let goals: ProgressGoals = file.goals;
-  const withOptional = (key: 'daily' | 'session', value: number | null | undefined): void => {
-    if (value === undefined) return;
-    const { [key]: _dropped, ...rest } = goals;
-    goals = value === null ? { ...rest } : { ...rest, [key]: need(value, key) };
-  };
-  withOptional('daily', patch.daily);
-  withOptional('session', patch.session);
+  if (patch.daily !== undefined) {
+    const { daily: _dropped, ...rest } = goals;
+    goals = patch.daily === null ? rest : { ...rest, daily: need(patch.daily, 'daily') };
+  }
   if (patch.project !== undefined) {
     const { project: _dropped, ...rest } = goals;
     if (patch.project === null) {
@@ -239,4 +230,15 @@ export interface GoalState {
 
 export function goalState(target: number | undefined, done: number): GoalState | undefined {
   return target === undefined ? undefined : { target, done, remaining: Math.max(0, target - done) };
+}
+
+/**
+ * Words to write each day to reach the project goal on its date: what was left this morning, shared between the
+ * days up to and including the date. Undefined once the date is past or the goal was already met this morning.
+ */
+export function dailyTarget(project: ProjectGoal, doneThisMorning: number, today: string): number | undefined {
+  if (!project.date || project.date < today) return undefined;
+  const days = (Date.parse(`${project.date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000 + 1;
+  const left = project.words - doneThisMorning;
+  return left > 0 ? Math.ceil(left / days) : undefined;
 }

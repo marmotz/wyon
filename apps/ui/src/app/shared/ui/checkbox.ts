@@ -22,6 +22,18 @@ import { Component, booleanAttribute, input, output } from '@angular/core';
   `,
   styles: `
     :host { display: contents; }
+    input {
+      appearance: none; position: relative; flex: none; box-sizing: border-box; width: 1.15rem; height: 1.15rem; margin: 0; padding: 0;
+      vertical-align: -0.22em; border: 1.5px solid color-mix(in srgb, var(--muted) 55%, transparent); border-radius: 5px;
+      background: var(--surface); cursor: pointer; transition: background-color 0.12s, border-color 0.12s;
+    }
+    input:hover:not(:disabled) { border-color: var(--accent); }
+    input:checked, input:indeterminate { background: var(--accent); border-color: var(--accent); }
+    /* the tick, then the dash of the mixed state, drawn in the text colour of the accent */
+    input:checked::after { content: ''; position: absolute; left: 0.3rem; top: 0.08rem; width: 0.28rem; height: 0.6rem; border: solid var(--accent-text); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+    input:indeterminate::after { content: ''; position: absolute; left: 0.2rem; right: 0.2rem; top: calc(50% - 1px); border: 0; height: 2px; background: var(--accent-text); transform: none; width: auto; }
+    input:focus:not(:focus-visible) { box-shadow: none; }
+    input:disabled { opacity: 0.5; cursor: default; }
     /* A box without text takes no line of its own: the box itself is the item of the surrounding layout. */
     .alone { display: contents; }
     .stacked { display: flex; flex-direction: column-reverse; align-items: center; gap: 0.25rem; margin-bottom: 0.5rem; }

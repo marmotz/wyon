@@ -62,7 +62,11 @@ describe('Progress', () => {
     await reload();
     expect(await api.getProgressGoals()).toMatchObject({ daily: 300, project: { words: 80000, date: '2027-06-01' } });
     expect(textOf(el, '[data-testid="gauge-daily"]')).toContain('8 / 300');
-    expect(textOf(el, '[data-testid="gauge-project"]')).toContain('2027-06-01');
+    expect(textOf(el, '[data-testid="project-due"]')).toContain('1 Jun 2027');
+    fill(byTestId(el, 'goal-date'), '');
+    byTestId(el, 'goals-form').dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    await reload();
+    expect(textOf(el, '[data-testid="gauge-daily"]')).toContain('8 / 300');
     fill(byTestId(el, 'goal-daily'), '');
     byTestId(el, 'goals-form').dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
     await reload();
@@ -83,12 +87,63 @@ describe('Progress', () => {
 
   it('refuses a goal that is not a whole number of words', async () => {
     const { api, el, fixture } = await render();
-    fill(byTestId(el, 'goal-session'), '-4');
+    fill(byTestId(el, 'goal-daily'), '-4');
     byTestId(el, 'goals-form').dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
     await wait();
     fixture.detectChanges();
     expect(el.querySelector('[data-testid="goals-invalid"]')).not.toBeNull();
-    expect((await api.getProgressGoals()).session).toBeUndefined();
+    expect((await api.getProgressGoals()).daily).toBeUndefined();
+  });
+
+  it('follows the deadline until the author types another daily goal, and warns when it is too low', async () => {
+    const { api, el, reload, fixture } = await render();
+    const save = async () => {
+      field().dispatchEvent(new Event('blur')); // as a browser does when leaving the field
+      byTestId(el, 'goals-form').dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+      await reload();
+    };
+    const field = () => byTestId<HTMLInputElement>(el, 'goal-daily');
+    const box = () => field().closest('[wyon-field]')!;
+    fill(byTestId(el, 'goal-project'), '80000');
+    fill(byTestId(el, 'goal-date'), '2999-01-01');
+    await save();
+    const computed = field().value;
+    expect(field().disabled).toBe(false);
+    expect(Number(computed)).toBeGreaterThan(0);
+    expect(box().textContent).toContain('Worked out from the project deadline');
+
+    fill(field(), computed);
+    await save();
+    expect((await api.getProgressGoals()).daily).toBeUndefined();
+
+    fill(byTestId(el, 'goal-project'), '90000000');
+    await save();
+    expect(Number(field().value)).toBeGreaterThan(Number(computed)); // still automatic
+
+    fill(field(), '1');
+    fixture.detectChanges();
+    expect(box().classList).toContain('invalid');
+    expect(box().textContent).toContain('Below the goal');
+    await save();
+    expect((await api.getProgressGoals()).daily).toBe(1);
+
+    fill(field(), '');
+    await save();
+    expect((await api.getProgressGoals()).daily).toBeUndefined();
+    expect(box().classList).not.toContain('invalid');
+    expect(Number(field().value)).toBeGreaterThan(1);
+  });
+
+  it('sets a target length on a text outside the plan', async () => {
+    const { api, el, text, reload } = await render();
+    await api.detachText(text.id);
+    TestBed.inject(ProjectState).touch();
+    await reload();
+    const row = () => allByTestId(el, 'progress-row').find((r) => r.dataset['id'] === text.id)!;
+    fill(row().querySelector('[data-testid="node-goal"]')!, '100', 'change');
+    await reload();
+    expect((await api.getProgressGoals()).texts[text.id]).toBe(100);
+    expect(textOf(row(), '[data-testid="row-goal"]')).toContain('8 / 100');
   });
 
   it('hides the streak and keeps the preference when the author turns it off', async () => {
@@ -116,6 +171,35 @@ describe('Progress', () => {
     expect(await api.getProgressGoals()).toMatchObject({ texts: { [text.id]: 100 }, sections: { [section.id]: 200 } });
     const after = allByTestId(el, 'progress-row').find((r) => r.dataset['id'] === text.id)!;
     expect(textOf(after, '[data-testid="row-goal"]')).toContain('8 / 100');
+  });
+
+  it('tells the hovered day of the calendar at once, in the interface language', async () => {
+    const { el, fixture } = await render();
+    const today = el.querySelector<HTMLElement>('[data-testid="calendar-cell"][data-level="4"]')!;
+    today.dispatchEvent(new Event('pointerenter'));
+    fixture.detectChanges();
+    const hint = textOf(el, '[data-testid="calendar-tooltip"]');
+    expect(hint).toContain('8 words');
+    expect(hint).toContain(new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' }).format(new Date(`${today.dataset['date']}T12:00:00`)));
+    expect(hint).not.toContain(today.dataset['date']!);
+    today.dispatchEvent(new Event('pointerleave'));
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="calendar-tooltip"]')).toBeNull();
+  });
+
+  it('folds and unfolds the sections of the plan', async () => {
+    const { api, el, text, reload, fixture } = await render();
+    const section = await api.createSection({ title: 'Part' });
+    await api.movePlanNode(text.id, { parentId: section.id });
+    TestBed.inject(ProjectState).touch();
+    await reload();
+    const shown = () => allByTestId(el, 'progress-row').map((r) => r.dataset['id']);
+    byTestId(el, 'progress-fold').click();
+    fixture.detectChanges();
+    expect(shown()).not.toContain(text.id);
+    byTestId(el, 'progress-toggle-all').click();
+    fixture.detectChanges();
+    expect(shown()).toContain(text.id);
   });
 
   it('counts the texts by status, with the names the author chose', async () => {

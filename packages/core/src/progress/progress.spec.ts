@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EMPTY_PROGRESS, applyGoalsPatch, computeStreak, goalState, logWords, parseProgress, serializeProgress } from './progress';
+import { EMPTY_PROGRESS, applyGoalsPatch, computeStreak, dailyTarget, goalState, logWords, parseProgress, serializeProgress } from './progress';
 
 describe('progress file', () => {
   it('is empty and writes nothing for a project without goals or days', () => {
@@ -25,11 +25,11 @@ describe('progress file', () => {
   });
 
   it('applies goal changes, refusing bad ones', () => {
-    const file = applyGoalsPatch(EMPTY_PROGRESS, { daily: 300, session: 100, project: { words: 1000 }, texts: { a: 5 }, sections: { s: 50 }, display: { counter: false } });
-    expect(file.goals).toEqual({ daily: 300, session: 100, project: { words: 1000 }, texts: { a: 5 }, sections: { s: 50 } });
+    const file = applyGoalsPatch(EMPTY_PROGRESS, { daily: 300, project: { words: 1000 }, texts: { a: 5 }, sections: { s: 50 }, display: { counter: false } });
+    expect(file.goals).toEqual({ daily: 300, project: { words: 1000 }, texts: { a: 5 }, sections: { s: 50 } });
     expect(file.display.counter).toBe(false);
     const removed = applyGoalsPatch(file, { daily: null, project: null, texts: { a: null } });
-    expect(removed.goals).toEqual({ session: 100, texts: {}, sections: { s: 50 } });
+    expect(removed.goals).toEqual({ texts: {}, sections: { s: 50 } });
     expect(() => applyGoalsPatch(file, { daily: 1.5 })).toThrow(/whole number/);
     expect(() => applyGoalsPatch(file, { texts: { a: 0 } })).toThrow(/whole number/);
     expect(() => applyGoalsPatch(file, { project: { words: 10, date: '2027-13-01' } })).toThrow(/YYYY-MM-DD/);
@@ -58,5 +58,21 @@ describe('streak and goals', () => {
     expect(goalState(undefined, 5)).toBeUndefined();
     expect(goalState(10, 4)).toEqual({ target: 10, done: 4, remaining: 6 });
     expect(goalState(10, 40)).toEqual({ target: 10, done: 40, remaining: 0 });
+  });
+});
+
+describe('dailyTarget', () => {
+  const project = { words: 1000, date: '2026-12-24' };
+
+  it('shares what was left this morning between the days up to the date included', () => {
+    expect(dailyTarget(project, 500, '2026-12-20')).toBe(100);
+    expect(dailyTarget(project, 999, '2026-12-20')).toBe(1);
+    expect(dailyTarget(project, 0, '2026-12-24')).toBe(1000);
+  });
+
+  it('gives nothing without a date, past the date or once the goal is met', () => {
+    expect(dailyTarget({ words: 1000 }, 0, '2026-12-20')).toBeUndefined();
+    expect(dailyTarget(project, 0, '2026-12-25')).toBeUndefined();
+    expect(dailyTarget(project, 1000, '2026-12-20')).toBeUndefined();
   });
 });

@@ -73,9 +73,16 @@ describe('progress (progress.md)', () => {
     });
     expect(goals).toMatchObject({ daily: base + 10, project: { words: 1000, date: '2027-06-01' }, display: { counter: true, streak: true } });
     const progress = await service.getProgress();
-    expect(progress.goals.daily).toEqual({ target: base + 10, done: base, remaining: 10 });
+    expect(progress.goals.daily).toEqual({ target: base + 10, done: base, remaining: 10 }); // the typed figure wins
+    expect(progress.computedDaily).toBeGreaterThan(0);
+    await service.updateProgressGoals({ daily: null });
+    const auto = await service.getProgress();
+    expect(auto.goals.daily).toMatchObject({ computed: true, target: auto.computedDaily });
+    await service.updateProgressGoals({ daily: base + 10 });
     expect(progress.goals.project).toMatchObject({ target: 1000, date: '2027-06-01', remaining: 1000 - progress.totalWords });
     expect(progress.items[0]).toMatchObject({ goal: { target: 2000 } });
+    await service.updateProgressGoals({ project: { words: 1000 } });
+    expect((await service.getProgress()).goals.daily).toEqual({ target: base + 10, done: base, remaining: 10 });
     await service.saveText(harbour.id, `${HARBOUR}${'word '.repeat(30)}\n`);
     expect((await service.getProgress()).goals.daily).toMatchObject({ remaining: 0 });
     await expect(service.updateProgressGoals({ daily: 0 })).rejects.toMatchObject({ code: 'invalid' });

@@ -4,6 +4,7 @@ import type { PlanNode } from '../plan';
 import type { WyonText } from '../text';
 import {
   computeStreak,
+  dailyTarget,
   dayEntry,
   goalState,
   type DayEntry,
@@ -45,10 +46,12 @@ export interface ProgressView {
   readonly today: DayEntry;
   readonly session: DayEntry;
   readonly goals: {
-    readonly daily?: GoalState;
-    readonly session?: GoalState;
+    /** `computed` when the author typed no figure and it comes from the project goal and its date. */
+    readonly daily?: GoalState & { readonly computed?: boolean };
     readonly project?: GoalState & { readonly date?: string };
   };
+  /** Words a day needed to meet the project date, whether or not the author set their own figure. */
+  readonly computedDaily?: number;
   readonly streak: Streak;
   readonly display: ProgressDisplay;
   readonly textCount: number;
@@ -122,8 +125,9 @@ export function buildProgress(input: {
   const session = dayEntry(input.today, input.session);
   const project = file.goals.project;
   const projectState = project ? goalState(project.words, totalWords) : undefined;
-  const daily = goalState(file.goals.daily, Math.max(0, today.net));
-  const sessionGoal = goalState(file.goals.session, Math.max(0, session.net));
+  const computed = project ? dailyTarget(project, totalWords - today.net, input.today) : undefined;
+  const dailyState = goalState(file.goals.daily ?? computed, Math.max(0, today.net));
+  const daily = dailyState && file.goals.daily === undefined ? { ...dailyState, computed: true } : dailyState;
 
   return {
     totalWords,
@@ -131,9 +135,9 @@ export function buildProgress(input: {
     session,
     goals: {
       ...(daily ? { daily } : {}),
-      ...(sessionGoal ? { session: sessionGoal } : {}),
       ...(projectState ? { project: { ...projectState, ...(project?.date ? { date: project.date } : {}) } } : {}),
     },
+    ...(computed === undefined ? {} : { computedDaily: computed }),
     streak: computeStreak(file.days, input.today),
     display: file.display,
     textCount: texts.size,
