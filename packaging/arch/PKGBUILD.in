@@ -1,0 +1,20 @@
+# Maintainer: WYON <contact@marmotz.dev>
+pkgname=wyon
+pkgver=@PKGVER@
+pkgrel=@PKGREL@
+pkgdesc='Desktop application for novel writing'
+arch=('x86_64')
+url='https://github.com/marmotz/wyon'
+license=('GPL-3.0-or-later')
+depends=('alsa-lib' 'at-spi2-core' 'gtk3' 'libnotify' 'libsecret' 'libxss' 'libxtst' 'nss' 'xdg-utils')
+options=('!debug' '!strip')
+
+# The files are copied next to this PKGBUILD by scripts/build-arch-package.sh.
+package() {
+  install -d "$pkgdir/opt/wyon" "$pkgdir/usr/bin"
+  cp -r --no-preserve=ownership "$startdir/app/." "$pkgdir/opt/wyon/"
+  ln -s /opt/wyon/wyon "$pkgdir/usr/bin/wyon"
+  install -Dm644 "$startdir/wyon.desktop" "$pkgdir/usr/share/applications/wyon.desktop"
+  install -Dm644 "$startdir/wyon.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/wyon.svg"
+  install -Dm644 "$startdir/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

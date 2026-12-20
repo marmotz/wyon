@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=WYON
+GenericName=Novel writing
+Comment=Desktop application for novel writing
+Exec=wyon
+Icon=wyon
+Terminal=false
+Categories=Office;

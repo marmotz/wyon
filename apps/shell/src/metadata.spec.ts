@@ -18,6 +18,11 @@ describe('package metadata', () => {
     expect(root.bugs.url).toBe(`${home}/issues`);
   });
 
+  it('names the settings folder wyon, not after the npm package', () => {
+    // Electron names the userData folder (~/.config/<name>) after the top-level productName.
+    expect(JSON.parse(read('apps/shell/package.json')).productName).toBe('wyon');
+  });
+
   it('has no placeholder in the packaged application', () => {
     const shell = JSON.parse(read('apps/shell/package.json'));
     expect(shell.author).toBe(contact);

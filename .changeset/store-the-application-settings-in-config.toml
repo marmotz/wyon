@@ -1,0 +1,9 @@
+type = "fix"
+
+en = """
+Store the application settings in `~/.config/wyon` (or the equivalent folder of your system) instead of `@wyon/shell`. To keep your settings, move the old folder there before starting the application.
+"""
+
+fr = """
+Les réglages de l'application sont enregistrés dans `~/.config/wyon` (ou le dossier équivalent de votre système) au lieu de `@wyon/shell`. Pour conserver vos réglages, déplacez l'ancien dossier à cet emplacement avant de lancer l'application.
+"""

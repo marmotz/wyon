@@ -49,6 +49,7 @@ Run everything from the repository root.
 | `npm run e2e` | Build, then run the Playwright end-to-end tests on the real Electron app. |
 | `npm run docs:ai -w @wyon/core` | Regenerate `docs/ai/` from the code (a unit test fails when the committed files are stale). |
 | `npm run pack -w @wyon/shell` | Build an unpacked application with electron-builder (`apps/shell/release`). |
+| `scripts/build-arch-package.sh` | Build a local Arch Linux package (`dist/arch`) to install with `pacman -U`. |
 
 Development shortcuts:
 
