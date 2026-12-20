@@ -36,13 +36,15 @@ async function install(files: readonly string[] = FILES): Promise<void> {
 const read = (path: string) => readFile(join(root, path), 'utf8');
 const stat = (path: string) => lstat(join(root, path)).catch(() => null);
 const source = `${AI_SKILLS_DIR}/wyon-one/SKILL.md`;
+/** Windows gives the target of a link back with backslashes. */
+const target = async (path: string) => (await readlink(join(root, path))).replaceAll('\\', '/');
 
 describe('exposeAiSkills', () => {
   it('links every skill, relatively, and stays quiet the next time', async () => {
     await install();
-    await exposeAiSkills(root, []);
-    await exposeAiSkills(root, FILES);
-    expect(await readlink(join(root, '.claude/skills/wyon-one'))).toBe('../../.agents/skills/wyon-one');
+    await exposeAiSkills(root, [], { platform: 'linux' });
+    await exposeAiSkills(root, FILES, { platform: 'linux' });
+    expect(await target('.claude/skills/wyon-one')).toBe('../../.agents/skills/wyon-one');
     expect(await read('.claude/skills/wyon-two/SKILL.md')).toBe(`${AI_SKILLS_DIR}/wyon-two/SKILL.md`);
   });
 
@@ -72,7 +74,7 @@ describe('exposeAiSkills', () => {
   it('replaces a real folder of a managed skill with the link', async () => {
     await install();
     await put('.claude/skills/wyon-one/SKILL.md', 'stale copy');
-    await exposeAiSkills(root, []);
+    await exposeAiSkills(root, [], { platform: 'linux' });
     expect((await stat('.claude/skills/wyon-one'))?.isSymbolicLink()).toBe(true);
   });
 
@@ -87,14 +89,14 @@ describe('exposeAiSkills', () => {
   it.each([
     ['.claude/skills', '../.agents/skills'],
     ['.claude/skills/wyon-one', '../../.agents/skills/wyon-one'],
-  ])('keeps the source when %s already points to it', async (path, target) => {
+  ])('keeps the source when %s already points to it', async (path, linked) => {
     await install();
     await mkdir(dirname(join(root, path)), { recursive: true });
-    await symlink(target, join(root, path));
+    await symlink(linked, join(root, path), 'dir');
     for (const platform of ['linux', 'win32'] as const) {
       await exposeAiSkills(root, [], { platform });
     }
-    expect(await readlink(join(root, path))).toBe(target);
+    expect(await target(path)).toBe(linked);
     expect(await read(source)).toBe(source);
   });
 
