@@ -1,9 +1,0 @@
-type = "feature"
-
-en = """
-Messages now go away on their own after 30 seconds. The duration can be changed in the settings (0 keeps them until you close them).
-"""
-
-fr = """
-Les messages disparaissent maintenant tout seuls au bout de 30 secondes. La durée se règle dans les réglages (0 pour les garder jusqu'à leur fermeture).
-"""

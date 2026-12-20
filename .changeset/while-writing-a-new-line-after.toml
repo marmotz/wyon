@@ -1,9 +1,0 @@
-type = "feature"
-
-en = """
-While writing, a new line after a line of dialogue starts with the dialogue dash. Backspace removes it, and Enter on a line holding only the dash ends the dialogue.
-"""
-
-fr = """
-Pendant l'écriture, la ligne qui suit une réplique commence par le tiret de dialogue. Retour arrière l'efface, et Entrée sur une ligne qui ne contient que le tiret termine le dialogue.
-"""

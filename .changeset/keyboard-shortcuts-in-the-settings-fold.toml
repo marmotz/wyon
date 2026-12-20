@@ -1,9 +1,0 @@
-type = "feature"
-
-en = """
-Keyboard shortcuts in the settings: fold each category or all of them, and search by name or by typing the combination
-"""
-
-fr = """
-Raccourcis clavier des réglages : repli de chaque catégorie ou de toutes, et recherche par nom ou en tapant la combinaison
-"""

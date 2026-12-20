@@ -1,9 +1,9 @@
 type = "feature"
 
 en = """
-Story bible: typed sheets for characters, places, objects and ideas, with filters, tags, collapsible groups and links between sheets
+Story bible: typed sheets for characters, places, objects and ideas, with filters, tags, collapsible groups, avatars with a colour or an image, links between sheets and a map of these links
 """
 
 fr = """
-Bible de l'univers : fiches typées pour les personnages, lieux, objets et idées, avec filtres, étiquettes, groupes repliables et liens entre fiches
+Bible de l'univers : fiches typées pour les personnages, lieux, objets et idées, avec filtres, étiquettes, groupes repliables, avatar avec une couleur ou une image, liens entre fiches et carte de ces liens
 """

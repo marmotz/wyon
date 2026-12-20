@@ -1,9 +1,0 @@
-type = "change"
-
-en = """
-The appearance settings of the Writing page are now in the right side column, like the writing aids.
-"""
-
-fr = """
-Les réglages d'apparence de la page Écriture sont maintenant dans la colonne de droite, comme les aides à l'écriture.
-"""

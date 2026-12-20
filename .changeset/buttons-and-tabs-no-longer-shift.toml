@@ -1,9 +1,0 @@
-type = "fix"
-
-en = """
-Buttons and tabs no longer shift slightly when selected: their text is not made bolder.
-"""
-
-fr = """
-Les boutons et les onglets ne bougent plus quand on les sélectionne : leur texte n'est plus mis en gras.
-"""

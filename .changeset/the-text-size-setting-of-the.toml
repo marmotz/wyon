@@ -1,9 +1,0 @@
-type = "fix"
-
-en = """
-The text size setting of the editor now works, and the size and line spacing can be read and typed beside their sliders.
-"""
-
-fr = """
-Le réglage de la taille du texte de l'éditeur fonctionne à nouveau, et la taille et l'interligne se lisent et se saisissent à côté de leurs curseurs.
-"""
