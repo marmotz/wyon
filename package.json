@@ -18,7 +18,7 @@
   "scripts": {
     "test": "npm test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "test:scripts": "node --test scripts/changeset.spec.mjs",
+    "test:scripts": "node --test scripts/*.spec.mjs",
     "boundaries": "depcruise --config .dependency-cruiser.cjs packages apps/shell/src apps/ui/src",
     "build": "npm run build -w @wyon/ui && npm run build -w @wyon/shell",
     "e2e": "npm run build && npm run e2e:run -w @wyon/shell",

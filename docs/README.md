@@ -48,6 +48,7 @@ Not verified or still to do: Windows and macOS (no package built), code signing,
 | [features/consistency-check.md](features/consistency-check.md) | Non-blocking consistency check of the files |
 | [features/settings.md](features/settings.md) | Global and per-project settings |
 | [roadmap.md](roadmap.md) | Functional roadmap by phases |
+| [release.md](release.md) | Release procedure |
 | [research/editor-workflow-market.md](research/editor-workflow-market.md) | State of the art: exchanges with editors and reviewers |
 | [technical/README.md](technical/README.md) | Technical phase: topic plan, desktop shell, technical decisions |
 | [decisions.md](decisions.md) | Log of the decisions taken |
