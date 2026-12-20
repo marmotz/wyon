@@ -28,6 +28,13 @@ export const TEXT_FIELDS: readonly FieldSpec[] = [
   f('text.highPunctuation.space', 'space', 'typo.high-space'),
 ];
 
+const startingWith = (...keys: string[]): FieldSpec[] => TEXT_FIELDS.filter((field) => keys.includes(field.path[1]!));
+
+/** The text rules as they are shown, by theme. */
+export const QUOTE_FIELDS = startingWith('quotes', 'spaceInsideQuotes', 'nestedQuotes');
+export const PUNCTUATION_FIELDS = startingWith('apostrophe', 'ellipsis', 'highPunctuation');
+export const DASH_FIELDS = startingWith('asideDash');
+
 /** Layout applied at export only (D86, second part). */
 export const LAYOUT_FIELDS: readonly FieldSpec[] = [
   f('layout.font', 'text', 'typo.font'),

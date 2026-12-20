@@ -32,5 +32,6 @@ export class AppSettingsService {
   private apply(settings: AppSettings): void {
     this.settings.set(settings);
     this.commands.setOverrides(settings.shortcuts);
+    this.notifier.dismissAfterSeconds = settings.noticeSeconds;
   }
 }

@@ -1,4 +1,4 @@
-import { Component, ElementRef, input, output, viewChild } from '@angular/core';
+import { Component, ElementRef, booleanAttribute, input, output, viewChild } from '@angular/core';
 import { Icon } from './icon';
 
 /**
@@ -10,8 +10,10 @@ import { Icon } from './icon';
   imports: [Icon],
   host: { class: 'title-field', '(click)': 'focusEnd($event)' },
   template: `
-    <input #field type="text" class="title-input" [attr.aria-label]="label()" [placeholder]="placeholder()" [value]="value()" (input)="valueChange.emit(read($event))" (change)="committed.emit(read($event))" [attr.data-testid]="testId() || null" />
-    <svg wyon-icon class="nav-icon title-edit-icon" name="pencil" data-testid="title-edit-icon"></svg>
+    <input #field type="text" class="title-input" [attr.aria-label]="label()" [placeholder]="placeholder()" [value]="value()" [readOnly]="readOnly()" (input)="valueChange.emit(read($event))" (change)="committed.emit(read($event))" [attr.data-testid]="testId() || null" />
+    @if (!readOnly()) {
+      <svg wyon-icon class="nav-icon title-edit-icon" name="pencil" data-testid="title-edit-icon"></svg>
+    }
   `,
 })
 export class TitleField {
@@ -20,6 +22,8 @@ export class TitleField {
   readonly placeholder = input('');
   /** Goes on the text input. */
   readonly testId = input('');
+  /** Shows the title without letting it be edited: no pencil. */
+  readonly readOnly = input(false, { transform: booleanAttribute });
   /** Follows the typing. */
   readonly valueChange = output<string>();
   /** The author left the field. */

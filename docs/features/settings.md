@@ -6,6 +6,7 @@ Two levels (D51).
 
 Apply to all the author's projects:
 - application (interface) language;
+- how long the messages of the application stay on screen (30 seconds by default, 0 to keep them until closed);
 - version history (number and/or duration kept, see [writing.md](writing.md));
 - **typography and layout profiles**: created, modified and managed globally, reusable in each work (see [typography-profiles.md](typography-profiles.md));
 - **progress statuses**: editable list (see [progress.md](progress.md));

@@ -46,4 +46,14 @@ describe('TitleField', () => {
     expect(input.selectionStart).toBe(5);
     el.remove();
   });
+
+  it('cannot be edited and shows no pencil when read-only', async () => {
+    const fixture = TestBed.createComponent(TitleField);
+    fixture.componentRef.setInput('label', 'Title');
+    fixture.componentRef.setInput('readOnly', true);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('input')!.readOnly).toBe(true);
+    expect(el.querySelector('[data-testid="title-edit-icon"]')).toBeNull();
+  });
 });

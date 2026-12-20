@@ -1,8 +1,8 @@
 import { Extension, Mark, Node, mergeAttributes } from '@tiptap/core';
-import { Plugin, PluginKey } from '@tiptap/pm/state';
+import { Plugin, PluginKey, type EditorState } from '@tiptap/pm/state';
 import { ReplaceStep } from '@tiptap/pm/transform';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
-import { applyTextRules, type TypographyProfile } from '@wyon/core';
+import { SPACE_CHARS, applyTextRules, type TypographyProfile } from '@wyon/core';
 import type { NoteKind } from './note-syntax';
 
 /** Inline reference to a note: `[^id]`. The note itself lives in the note list, not in the document (T15). */
@@ -198,6 +198,18 @@ function blockText(block: import('@tiptap/pm/model').Node, start: number): Block
   return { text, positions, atom };
 }
 
+/** The paragraph holding a caret set at its end, when its text is a dialogue line; with the dash and its space. */
+function dialogueLine(state: EditorState, profile: TypographyProfile | null): { node: import('@tiptap/pm/model').Node; start: number; prefix: string; bare: boolean } | null {
+  const dash = profile?.text.dialogueDash;
+  const { $head, empty } = state.selection;
+  const node = $head.parent;
+  if (!dash || !empty || node.type.name !== 'paragraph' || $head.parentOffset !== node.content.size) return null;
+  if ($head.node(-1).type.name === 'listItem' || !node.textContent.startsWith(dash.char)) return null;
+  // nothing but the dash: no words, and no note reference either
+  const bare = node.textContent.trim() === dash.char && node.textContent.length === node.content.size;
+  return { node, start: $head.start(), prefix: dash.char + SPACE_CHARS[dash.spaceAfter], bare };
+}
+
 /**
  * Applies the typography profile to the paragraph being typed (T14, T33): guillemets with their spaces, apostrophe,
  * ellipsis, dialogue dash, space before high punctuation, all from the profile of the project. Only a small change
@@ -211,11 +223,54 @@ export const ProfileTypography = Extension.create<object, { profile: TypographyP
     return { profile: null };
   },
 
+  /**
+   * A new line after a line of dialogue starts with the dialogue dash. Enter on a line holding only the dash ends
+   * the dialogue instead, and one Backspace removes the dash with its space.
+   */
+  addKeyboardShortcuts() {
+    const removeBareDash = (): boolean => {
+      const line = dialogueLine(this.editor.state, this.storage.profile);
+      if (!line?.bare) return false;
+      return this.editor.commands.deleteRange({ from: line.start, to: line.start + line.node.content.size });
+    };
+    return {
+      Enter: () => {
+        if (removeBareDash()) return true;
+        const line = dialogueLine(this.editor.state, this.storage.profile);
+        if (!line) return false;
+        return this.editor
+          .chain()
+          .splitBlock()
+          .command(({ tr }) => {
+            tr.insertText(line.prefix).setMeta('wyon-no-typography', true);
+            return true;
+          })
+          .scrollIntoView()
+          .run();
+      },
+      Backspace: removeBareDash,
+    };
+  },
+
   addProseMirrorPlugins() {
     const storage = this.storage;
     return [
       new Plugin({
         key: new PluginKey('wyon-profile-typography'),
+        props: {
+          // marks the lines of dialogue: they are indented even where a first paragraph is not
+          decorations(state) {
+            const char = storage.profile?.text.dialogueDash?.char;
+            if (!char) return null;
+            const marks: Decoration[] = [];
+            state.doc.forEach((node, offset) => {
+              if (node.type.name === 'paragraph' && node.textContent.startsWith(char)) {
+                marks.push(Decoration.node(offset, offset + node.nodeSize, { class: 'dialogue' }));
+              }
+            });
+            return DecorationSet.create(state.doc, marks);
+          },
+        },
         appendTransaction(transactions, _oldState, newState) {
           const profile = storage.profile;
           if (!profile || !transactions.some((tr) => tr.docChanged)) return null;

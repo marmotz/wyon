@@ -1,0 +1,9 @@
+type = "change"
+
+en = """
+Redesign the Typography page: profile list beside the editor, live preview of the rules and layout, rules grouped by theme. The profile of the project is selected when the page opens.
+"""
+
+fr = """
+Refonte de la page Typographie : liste des profils à côté de l'éditeur, aperçu en direct des règles et de la mise en page, règles regroupées par thème. Le profil du projet est sélectionné à l'ouverture de la page.
+"""

@@ -505,6 +505,49 @@ describe('Writing: appearance (editor-appearance.md)', () => {
     expect(selectedValue(el, 'pref-theme')).toBe('sepia');
   });
 
+  it('shows the settings in the side column, one panel at a time', async () => {
+    const { el, settle } = await render();
+    const shown = (): string[] => ['appearance', 'assist', 'outline'].filter((id) => el.querySelector(`[data-testid="${id}"]`));
+    const click = async (id: string): Promise<void> => {
+      byTestId(el, id).click();
+      await settle();
+    };
+    await click('appearance-toggle');
+    expect(shown()).toEqual(['appearance']);
+    expect(byTestId(el, 'appearance-toggle').getAttribute('aria-pressed')).toBe('true');
+    await click('assist-toggle');
+    expect(shown()).toEqual(['assist']);
+    await click('appearance-toggle');
+    await click('outline-toggle');
+    expect(shown()).toEqual(['outline']);
+    await click('appearance-toggle');
+    await click('appearance-toggle');
+    expect(shown()).toEqual(['outline']);
+  });
+
+  it('shows the size and line spacing, and lets them be typed within their range', async () => {
+    const { el, settle } = await render();
+    byTestId(el, 'appearance-toggle').click();
+    await settle();
+    const size = byTestId<HTMLInputElement>(el, 'pref-size-value');
+    const line = byTestId<HTMLInputElement>(el, 'pref-line-value');
+    expect([size.value, line.value]).toEqual(['19', '1.7']);
+    const enter = async (field: HTMLInputElement, value: string): Promise<void> => {
+      fill(field, value, 'change');
+      await settle();
+    };
+    await enter(size, '22');
+    await enter(line, '2.1');
+    expect(TestBed.inject(EditorPrefs).prefs()).toMatchObject({ size: 22, lineHeight: 2.1 });
+    expect(byTestId<HTMLInputElement>(el, 'pref-size').value).toBe('22');
+    await enter(size, '99');
+    expect(size.value).toBe('30');
+    await enter(size, '99');
+    expect(size.value).toBe('30');
+    await enter(size, '');
+    expect(size.value).toBe('30');
+  });
+
   it('changes the appearance from the palette commands', async () => {
     const { settle } = await render();
     const registry = TestBed.inject(CommandRegistry);

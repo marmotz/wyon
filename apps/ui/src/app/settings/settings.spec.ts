@@ -45,6 +45,14 @@ describe('Settings', () => {
     expect((await api.getSettings()).versionsKept).toBe(7);
   });
 
+  it('changes how long the messages stay', async () => {
+    const { api, el } = await render();
+    expect(byTestId<HTMLInputElement>(el, 'notice-seconds').value).toBe('30');
+    fill(byTestId(el, 'notice-seconds'), '0', 'change');
+    await wait();
+    expect((await api.getSettings()).noticeSeconds).toBe(0);
+  });
+
   it('changes the open target for another project', async () => {
     const { api, el, app, fixture } = await render();
     expect(selectedValue(el, 'open-target')).toBe('ask');

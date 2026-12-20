@@ -9,6 +9,9 @@ export const SETTINGS_FILE = 'settings.yaml';
 export const PROFILES_DIR = 'profiles';
 export const MAX_RECENT_PROJECTS = 10;
 
+/** How long a message stays on screen by default. */
+export const DEFAULT_NOTICE_SECONDS = 30;
+
 export type StartupMode = 'home' | 'last-project';
 
 /** What opening a project does when another one is already open in the window: ask, or always the same answer. */
@@ -28,6 +31,8 @@ export interface AppSettings {
   readonly language: string;
   /** Versions kept for each text, 0 for all of them (D30). */
   readonly versionsKept: number;
+  /** Seconds before a message of the application goes away on its own, 0 to keep it until closed. */
+  readonly noticeSeconds: number;
   /** Command id to key combination. Empty: the defaults. */
   readonly shortcuts: Readonly<Record<string, string>>;
   readonly startup: StartupMode;
@@ -45,6 +50,7 @@ export interface AppSettings {
 export const DEFAULT_SETTINGS: AppSettings = {
   language: 'fr',
   versionsKept: DEFAULT_KEEP,
+  noticeSeconds: DEFAULT_NOTICE_SECONDS,
   shortcuts: {},
   startup: 'home',
   openTarget: 'ask',
@@ -56,6 +62,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
 export interface AppSettingsPatch {
   readonly language?: string;
   readonly versionsKept?: number;
+  readonly noticeSeconds?: number;
   /** Replaces all the shortcuts. */
   readonly shortcuts?: Readonly<Record<string, string>>;
   readonly startup?: StartupMode;
@@ -76,10 +83,11 @@ export function parseSettings(source: string | null): AppSettings {
     return DEFAULT_SETTINGS;
   }
   if (!isMap(data)) return DEFAULT_SETTINGS;
-  const { language, versionsKept, shortcuts, startup, openTarget, changelogSeen, showChangelog, recentProjects, ...extra } = data;
+  const { language, versionsKept, noticeSeconds, shortcuts, startup, openTarget, changelogSeen, showChangelog, recentProjects, ...extra } = data;
   return {
     language: typeof language === 'string' && language !== '' ? language : DEFAULT_SETTINGS.language,
     versionsKept: typeof versionsKept === 'number' && Number.isInteger(versionsKept) && versionsKept >= 0 ? versionsKept : DEFAULT_KEEP,
+    noticeSeconds: typeof noticeSeconds === 'number' && Number.isInteger(noticeSeconds) && noticeSeconds >= 0 ? noticeSeconds : DEFAULT_NOTICE_SECONDS,
     shortcuts: isMap(shortcuts) ? Object.fromEntries(Object.entries(shortcuts).filter(([, v]) => typeof v === 'string')) as Record<string, string> : {},
     startup: startup === 'last-project' ? 'last-project' : 'home',
     openTarget: OPEN_TARGET_SETTINGS.find((t) => t === openTarget) ?? 'ask',
@@ -98,6 +106,7 @@ export function serializeSettings(settings: AppSettings): string {
   return dumpYaml({
     language: settings.language,
     versionsKept: settings.versionsKept,
+    noticeSeconds: settings.noticeSeconds,
     shortcuts: Object.keys(settings.shortcuts).length === 0 ? undefined : Object.fromEntries(Object.entries(settings.shortcuts).sort(([a], [b]) => (a < b ? -1 : 1))),
     startup: settings.startup,
     openTarget: settings.openTarget,
@@ -120,6 +129,12 @@ export function applySettingsPatch(settings: AppSettings, patch: AppSettingsPatc
       throw new WyonError('invalid', 'versionsKept must be a whole number from 0 (keep all) to 10000');
     }
     next = { ...next, versionsKept: patch.versionsKept };
+  }
+  if (patch.noticeSeconds !== undefined) {
+    if (!Number.isInteger(patch.noticeSeconds) || patch.noticeSeconds < 0 || patch.noticeSeconds > 3600) {
+      throw new WyonError('invalid', 'noticeSeconds must be a whole number from 0 (never) to 3600');
+    }
+    next = { ...next, noticeSeconds: patch.noticeSeconds };
   }
   if (patch.shortcuts !== undefined) {
     if (!isMap(patch.shortcuts) || !Object.values(patch.shortcuts).every((v) => typeof v === 'string')) {

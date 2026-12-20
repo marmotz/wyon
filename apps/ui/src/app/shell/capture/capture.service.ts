@@ -6,7 +6,7 @@ import { WYON_API } from '../../core/api/wyon-api';
 import { ProjectState } from '../../core/project/project-state';
 import { UiPrefs, type CaptureKind } from '../../core/settings/ui-prefs';
 import { debounced } from '../../core/util/debounce';
-import { NOTICE_AUTO_DISMISS_MS, Notifier } from '../../core/util/notifier';
+import { Notifier } from '../../core/util/notifier';
 
 export const CAPTURE_SAVE_DELAY_MS = 400;
 
@@ -90,11 +90,10 @@ export class CaptureService {
     }
     // The home counters come from the consistency report, which only a check refreshes.
     await this.project.recheck();
-    const opts = { autoDismissMs: NOTICE_AUTO_DISMISS_MS };
     if (result.kind === 'sheet') {
-      this.notifier.info('capture.classified.sheet', { type: this.transloco.translate(`sheet.type.${type}`) }, { ...opts, link: { labelKey: 'capture.open-sheet', url: `/bible/sheets/${result.id}` } });
+      this.notifier.info('capture.classified.sheet', { type: this.transloco.translate(`sheet.type.${type}`) }, { link: { labelKey: 'capture.open-sheet', url: `/bible/sheets/${result.id}` } });
     } else {
-      this.notifier.info('capture.classified.text', undefined, { ...opts, link: { labelKey: 'capture.open-text', url: `/writing/${result.id}` } });
+      this.notifier.info('capture.classified.text', undefined, { link: { labelKey: 'capture.open-text', url: `/writing/${result.id}` } });
     }
   }
 

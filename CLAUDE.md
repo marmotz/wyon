@@ -49,7 +49,7 @@
 | Component | Use |
 |-----------|-----|
 | `wyon-field` | Attribute on a native `<label>` (around an input or textarea) or a `<div>` (around a select): `label`, `for` (caption as a `<label>` of that id), `hint`, `error`; flags `spaced` (sheet fields), `inline` (tool bars). |
-| `wyon-title-field` | The editable title of a sheet, section or text: `value`, `label`, `placeholder`, `testId`, `valueChange` (while typing), `committed`. Never a hand-written title input. |
+| `wyon-title-field` | The editable title of a sheet, section or text: `value`, `label`, `placeholder`, `testId`, `valueChange` (while typing), `committed`; flag `readOnly`. Never a hand-written title input. |
 | `wyonDate` pipe | Every timestamp shown in a template, in the interface language. In TypeScript use `formatTimestamp(iso, transloco)` of `date-format.ts`. Never Angular's `DatePipe` or `toLocale*String`. |
 | `wyon-date-field` | Every date: `value` in the stored form, `inputId`, `testId`, `valueChange` (while typing), `committed` (leaving the field or picking). Never a bare `<input type="date">`; format and parsing are in `date-format.ts`. |
 | `wyon-checkbox` | Every checkbox: projected text, `checked`, `indeterminate`, `disabled`, `ariaLabel`, `testId`, `checkedChange`; flags `row`, `small`, `chip`, `stacked`. Never a bare `<input type="checkbox">`. |

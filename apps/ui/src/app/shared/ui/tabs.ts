@@ -78,7 +78,6 @@ export type TabsVariant = 'document' | 'views';
     :host([data-variant='document']) .tab:not(.active):hover { background: var(--accent-soft); color: var(--text); }
     :host([data-variant='document']) ::ng-deep > [wyon-button] { flex: none; align-self: center; margin: 0 0 0.35rem auto; white-space: nowrap; }
     .tab-label { display: block; max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0.3rem 0.5rem; }
-    .tab.active .tab-label { font-weight: 600; }
     :host([data-variant='document']) .tab .tab-close { padding: 0.1rem 0.4rem; color: var(--muted); line-height: 1.2; }
     :host([data-variant='document']) .tab .tab-close:hover { background: var(--surface-2); color: var(--accent); }
   `,

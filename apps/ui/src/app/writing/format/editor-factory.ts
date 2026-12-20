@@ -61,4 +61,6 @@ export function createWyonEditor(options: WyonEditorOptions = {}): Editor {
 
 export function setProfile(editor: Editor, profile: TypographyProfile | null): void {
   (editor.storage as unknown as Record<string, { profile: TypographyProfile | null }>)['profileTypography']!.profile = profile;
+  // an empty transaction: the marks that depend on the profile are drawn again
+  editor.view.dispatch(editor.state.tr);
 }

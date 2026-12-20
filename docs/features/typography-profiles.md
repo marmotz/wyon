@@ -10,6 +10,10 @@ An answer to the difficulty of setting a single standard per language: typograph
 - The author can **duplicate and modify** a profile, and create as many as they want, including **several for the same language** depending on the genre (poem, short story, novel, etc.).
 - Each work chooses the profile it uses.
 
+- The page of the profiles shows a **preview**: sample text set with the rules and the layout of the profile, updated while it is edited.
+
+- While writing, a new line after a line of dialogue starts with the dialogue dash. Backspace removes it; Enter on a line holding only the dash ends the dialogue. A line of dialogue is always indented, even as the first paragraph.
+
 ## Two parts in a profile
 
 ### Text rules

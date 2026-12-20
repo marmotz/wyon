@@ -1,0 +1,9 @@
+type = "fix"
+
+en = """
+In the editor, a line of dialogue is indented even when it is the first paragraph of a text, so that replies stay aligned.
+"""
+
+fr = """
+Dans l'éditeur, une réplique est indentée même quand c'est le premier paragraphe du texte, pour que les répliques restent alignées.
+"""
