@@ -206,7 +206,6 @@ describe('ProjectState', () => {
     expect(after.isOpen()).toBe(false);
     await after.bootstrap();
     expect(after.project()?.meta.title).toBe('Mid-work');
-    expect(after.reportDismissed()).toBe(false);
   });
 
   it('prefers the window project over the startup setting', async () => {

@@ -1,35 +1,24 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { ConsistencyPanel } from '../consistency/consistency-panel';
 import { ProjectState } from '../core/project/project-state';
 import { NAV_ICONS } from '../shell/nav-icons';
 import { ProjectSettingsForm } from './project-settings-form';
 import { StatusEditor } from './status-editor';
-import { Button } from '../shared/ui/button';
 import { Card } from '../shared/ui/card';
-import { Callout } from '../shared/ui/callout';
 import { List } from '../shared/ui/list';
 import { Icon } from '../shared/ui/icon';
 import { PageHeader } from '../shared/ui/page-header';
 
-/** Entry page of a project (D61): overview and quick access. The opening report is shown, never blocking (D55). */
+/** Entry page of a project (D61): overview and quick access. The consistency report is shown, never blocking (D55). */
 @Component({
   selector: 'wyon-project-home',
-  imports: [PageHeader, Icon, List, Callout, Card, Button, RouterLink, TranslocoPipe, ProjectSettingsForm, StatusEditor],
+  imports: [PageHeader, Icon, List, Card, RouterLink, TranslocoPipe, ConsistencyPanel, ProjectSettingsForm, StatusEditor],
   template: `
     @if (project.project(); as p) {
       <section class="page" data-testid="project-home">
         <wyon-page-header [heading]="p.meta.title" />
-
-        @if (showReport()) {
-          <div wyon-callout variant="warn" role="alert" data-testid="report-banner">
-            <span class="grow">{{ 'home.report' | transloco: { count: project.problemCount() } }}</span>
-            <a wyon-button routerLink="/consistency" data-testid="report-review">{{ 'home.report-review' | transloco }}</a>
-            <button type="button" wyon-button variant="ghost" (click)="project.reportDismissed.set(true)" data-testid="report-dismiss">
-              {{ 'home.report-dismiss' | transloco }}
-            </button>
-          </div>
-        }
 
         <ul wyon-list class="stats" data-testid="stats">
           <li wyon-card variant="plain"><strong data-testid="stat-sheets">{{ report()?.sheets ?? 0 }}</strong> {{ 'home.sheets' | transloco: { count: report()?.sheets ?? 0 } }}</li>
@@ -45,6 +34,8 @@ import { PageHeader } from '../shared/ui/page-header';
             </a>
           }
         </div>
+
+        <wyon-consistency-panel />
 
         <details class="home-settings" data-testid="home-settings">
           <summary data-testid="home-settings-toggle">
@@ -66,6 +57,7 @@ import { PageHeader } from '../shared/ui/page-header';
     .shortcut-cards { display: flex; flex-direction: column; gap: 0.75rem; width: 50%; margin-inline: auto; }
     .shortcut-card:hover { border-color: var(--accent); color: var(--accent); }
     .shortcut-card .nav-icon { width: 2.8rem; height: 2.8rem; }
+    wyon-consistency-panel { margin-top: 1rem; }
     .home-settings { margin-top: auto; padding-top: 2rem; }
     .home-settings > summary .nav-icon { width: 1.3rem; height: 1.3rem; margin-left: 0.5rem; vertical-align: -0.2em; }
     .home-settings > summary { display: list-item; cursor: pointer; font-size: 1.2rem; font-weight: 600; margin-bottom: 0.75rem; }
@@ -76,9 +68,7 @@ export class ProjectHome {
   protected readonly shortcuts = [
     { link: '/bible', icon: 'bible', label: 'nav.bible' },
     { link: '/bible/map', icon: 'map', label: 'bible.map' },
-    { link: '/consistency', icon: 'consistency', label: 'nav.consistency' },
   ];
   protected readonly project = inject(ProjectState);
   protected readonly report = this.project.report;
-  protected readonly showReport = computed(() => this.project.problemCount() > 0 && !this.project.reportDismissed());
 }

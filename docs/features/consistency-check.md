@@ -5,8 +5,8 @@ Vérifie que les fichiers du projet sont utilisables. Rien n'est jamais bloquant
 ## À l'ouverture du projet
 
 1. WYON vérifie la cohérence structurelle des fichiers.
-2. S'il y a des erreurs, une **fenêtre liste les problèmes** et propose des outils pour les corriger.
-3. L'auteur peut corriger, ou passer et continuer : le projet s'ouvre dans tous les cas.
+2. S'il y a des erreurs, le **bloc Cohérence de l'accueil du projet liste les problèmes** et propose des outils pour les corriger.
+3. L'auteur peut corriger, ou les laisser et continuer : le projet s'ouvre dans tous les cas.
 
 ## Problèmes détectés
 

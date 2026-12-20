@@ -11,7 +11,7 @@ const out = process.env['WYON_E2E_SHOTS'];
 
 test.skip(out === undefined, 'set WYON_E2E_SHOTS to take screenshots');
 
-const SCREENS = ['home', 'bible', 'bible/map', 'structure', 'writing', 'progress', 'feedback', 'export', 'typography', 'consistency', 'versions', 'settings'];
+const SCREENS = ['home', 'bible', 'bible/map', 'structure', 'writing', 'progress', 'feedback', 'export', 'typography', 'versions', 'settings'];
 
 test('screenshots of the main screens', async () => {
   const dir = out!;

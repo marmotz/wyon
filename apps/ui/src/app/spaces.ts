@@ -48,6 +48,7 @@ export const SPACES: readonly SpaceDefinition[] = [
     order: 10,
     requiresProject: true,
     placement: 'main',
+    badge: () => inject(ProjectState).problemCount,
     route: { loadComponent: () => import('./home/project-home').then((m) => m.ProjectHome) },
   },
   {
@@ -128,17 +129,6 @@ export const SPACES: readonly SpaceDefinition[] = [
     requiresProject: false,
     placement: 'footer',
     route: { loadComponent: () => import('./typography/typography').then((m) => m.Typography) },
-  },
-  {
-    id: 'consistency',
-    group: 'follow',
-    path: 'consistency',
-    labelKey: 'nav.consistency',
-    order: 80,
-    requiresProject: true,
-    placement: 'main',
-    badge: () => inject(ProjectState).problemCount,
-    route: { loadComponent: () => import('./consistency/consistency').then((m) => m.Consistency) },
   },
   {
     id: 'settings',

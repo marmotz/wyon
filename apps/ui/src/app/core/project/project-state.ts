@@ -23,8 +23,6 @@ export class ProjectState {
   readonly existing = signal<{ readonly folder: string; readonly nested: boolean } | null>(null);
   readonly recent = signal<readonly RecentProject[]>([]);
   readonly busy = signal(false);
-  /** True once the opening report has been looked at (or dismissed) by the author. */
-  readonly reportDismissed = signal(false);
   /** Bumped on every change that other screens may want to reload for. */
   readonly revision = signal(0);
 
@@ -137,7 +135,6 @@ export class ProjectState {
   private apply(opened: OpenedProject): void {
     this.project.set(opened);
     this.report.set(opened);
-    this.reportDismissed.set(false);
     if (opened.migrated) {
       const { from, to, backupPath } = opened.migrated;
       this.notifier.info('project.migrated', { from, to, path: backupPath });

@@ -29,7 +29,10 @@ export interface Problem {
   readonly kind: ProblemKind;
   /** Nothing is ever blocking (D9, D55): `error` means a file cannot be used at all, `warning` the rest. */
   readonly severity: 'error' | 'warning';
+  /** In English, with identifiers; `code` and `params` (titles) let the interface say it in its own language. */
   readonly message: string;
+  readonly code?: string;
+  readonly params?: Readonly<Record<string, string | number>>;
   readonly path?: string;
   /** Entity (sheet, text, section) the problem is shown on. */
   readonly entityId?: string;
@@ -97,38 +100,54 @@ export function checkLoaded(project: LoadedProject): ConsistencyReport {
         kind: 'unreadable-file',
         severity: 'error',
         path: file.path,
+        code: 'unreadable-file',
+        params: { path: file.path, reason: file.reason },
         message: `${file.path} cannot be used (${file.reason}); it has to be fixed by hand`,
       }),
     );
   }
 
   if (project.meta.format > FORMAT_VERSION) {
-    problems.push(problem({ kind: 'format-newer', severity: 'warning', path: META_FILE, message: `the project uses format ${project.meta.format}, newer than ${FORMAT_VERSION}` }));
+    problems.push(problem({ kind: 'format-newer', severity: 'warning', path: META_FILE, code: 'format-newer', params: { format: project.meta.format, supported: FORMAT_VERSION }, message: `the project uses format ${project.meta.format}, newer than ${FORMAT_VERSION}` }));
   }
   const readIssues = (path: string, entityId: string | undefined, issues: readonly ReadIssue[]): void => {
     for (const issue of issues) {
       problems.push(
-        problem({ kind: 'invalid-value', severity: 'warning', path, ...(entityId === undefined ? {} : { entityId }), field: issue.field, message: `${issue.field}: ${issue.reason}` }),
+        problem({ kind: 'invalid-value', severity: 'warning', path, ...(entityId === undefined ? {} : { entityId }), field: issue.field, code: 'invalid-value', params: { field: issue.field, reason: issue.reason }, message: `${issue.field}: ${issue.reason}` }),
       );
     }
   };
   readIssues(META_FILE, undefined, project.meta.readIssues);
   readIssues(PLAN_FILE, undefined, project.plan.readIssues);
 
-  // Identifiers must be unique across sheets, texts and sections.
-  const owners = new Map<string, string[]>();
-  const claim = (id: string, where: string): void => {
-    owners.set(id, [...(owners.get(id) ?? []), where]);
-  };
-  for (const { path, value } of project.sheets) claim(value.id, path);
-  for (const { path, value } of project.texts) claim(value.id, path);
+  /** The title of an element, to name it in `params`; its identifier when it has none or does not exist. */
+  const titles = new Map<string, string>();
   for (const { node } of flattenPlan(project.plan.items)) {
-    if (node.kind === 'section') claim(node.id, `${PLAN_FILE} (section)`);
+    if (node.kind === 'section') titles.set(node.id, node.title);
+  }
+  for (const { value } of [...project.texts, ...project.sheets]) titles.set(value.id, value.title);
+  const name = (id: string): string => titles.get(id) || id;
+
+  // Identifiers must be unique across sheets, texts and sections.
+  const owners = new Map<string, { where: string; title: string }[]>();
+  const claim = (id: string, where: string, title = ''): void => {
+    owners.set(id, [...(owners.get(id) ?? []), { where, title }]);
+  };
+  for (const { path, value } of project.sheets) claim(value.id, path, value.title);
+  for (const { path, value } of project.texts) claim(value.id, path, value.title);
+  for (const { node } of flattenPlan(project.plan.items)) {
+    if (node.kind === 'section') claim(node.id, `${PLAN_FILE} (section)`, node.title);
   }
   for (const { path, value } of [...project.notes, ...project.trash]) claim(value.id, path);
-  for (const [id, where] of owners) {
-    if (where.length > 1) {
-      problems.push(problem({ kind: 'duplicate-id', severity: 'error', entityId: id, path: where[1], message: `identifier ${id} is used by ${where.join(', ')}` }));
+  for (const [id, claims] of owners) {
+    if (claims.length > 1) {
+      const where = claims.map((c) => c.where);
+      // Notes have no title, and two copies of an element often share theirs: the file then tells them apart.
+      const names = claims.map(({ where: file, title }) => {
+        if (title === '') return file;
+        return claims.filter((c) => c.title === title).length > 1 ? `${title} (${file})` : title;
+      });
+      problems.push(problem({ kind: 'duplicate-id', severity: 'error', entityId: id, path: where[1], code: 'duplicate-id', params: { names: names.join(', ') }, message: `identifier ${id} is used by ${where.join(', ')}` }));
     }
   }
 
@@ -137,25 +156,25 @@ export function checkLoaded(project: LoadedProject): ConsistencyReport {
   const firstSheets = firstById(project.sheets);
   const firstTexts = firstById(project.texts);
 
-  const unknownRef = (path: string, entityId: string, field: string, target: string, what: string): void => {
-    problems.push(problem({ kind: 'broken-reference', severity: 'warning', path, entityId, field, related: [target], message: `${field}: ${what} ${target} does not exist` }));
+  const unknownRef = (path: string, entityId: string, field: string, target: string, what: 'sheet' | 'text' | 'entity'): void => {
+    problems.push(problem({ kind: 'broken-reference', severity: 'warning', path, entityId, field, related: [target], code: `broken-reference-${what}`, params: { field, target: name(target) }, message: `${field}: ${what} ${target} does not exist` }));
   };
 
   // Sheets: type, unknown fields, value formats, references.
   for (const { path, value: sheet } of firstSheets) {
     readIssues(path, sheet.id, sheet.readIssues);
     if (sheet.type !== '' && !isSheetType(sheet.type)) {
-      problems.push(problem({ kind: 'unknown-type', severity: 'warning', path, entityId: sheet.id, field: 'type', message: `unknown sheet type "${sheet.type}"` }));
+      problems.push(problem({ kind: 'unknown-type', severity: 'warning', path, entityId: sheet.id, field: 'type', code: 'unknown-type', params: { type: sheet.type }, message: `unknown sheet type "${sheet.type}"` }));
     } else if (isSheetType(sheet.type)) {
       for (const key of Object.keys(sheet.extra)) {
-        problems.push(problem({ kind: 'unknown-field', severity: 'warning', path, entityId: sheet.id, field: key, message: `${key}: not a field of a ${sheet.type} sheet (kept as is)` }));
+        problems.push(problem({ kind: 'unknown-field', severity: 'warning', path, entityId: sheet.id, field: key, code: 'unknown-field-sheet', params: { field: key, type: sheet.type }, message: `${key}: not a field of a ${sheet.type} sheet (kept as is)` }));
       }
       for (const def of fieldDefs(sheet.type)) {
         const value = sheet.fields[def.name];
         if (value === undefined) continue;
         const reason = fieldValueProblem(def, value);
         if (reason) {
-          problems.push(problem({ kind: 'invalid-value', severity: 'warning', path, entityId: sheet.id, field: def.name, message: `${def.name}: ${reason}` }));
+          problems.push(problem({ kind: 'invalid-value', severity: 'warning', path, entityId: sheet.id, field: def.name, code: 'invalid-value', params: { field: def.name, reason }, message: `${def.name}: ${reason}` }));
           continue;
         }
         const refs = referencedIds(def, value);
@@ -173,10 +192,10 @@ export function checkLoaded(project: LoadedProject): ConsistencyReport {
   for (const { path, value: text } of firstTexts) {
     readIssues(path, text.id, text.readIssues);
     for (const key of Object.keys(text.extra)) {
-      problems.push(problem({ kind: 'unknown-field', severity: 'warning', path, entityId: text.id, field: key, message: `${key}: not a field of a text (kept as is)` }));
+      problems.push(problem({ kind: 'unknown-field', severity: 'warning', path, entityId: text.id, field: key, code: 'unknown-field-text', params: { field: key }, message: `${key}: not a field of a text (kept as is)` }));
     }
     if (text.date !== undefined && parsePartialDate(text.date) === null) {
-      problems.push(problem({ kind: 'invalid-value', severity: 'warning', path, entityId: text.id, field: 'date', message: 'date: expected YYYY, YYYY-MM or YYYY-MM-DD' }));
+      problems.push(problem({ kind: 'invalid-value', severity: 'warning', path, entityId: text.id, field: 'date', code: 'invalid-value', params: { field: 'date', reason: 'expected YYYY, YYYY-MM or YYYY-MM-DD' }, message: 'date: expected YYYY, YYYY-MM or YYYY-MM-DD' }));
     }
     if (text.location !== undefined && !sheetIds.has(text.location)) unknownRef(path, text.id, 'location', text.location, 'sheet');
     for (const id of text.characters) if (!sheetIds.has(id)) unknownRef(path, text.id, 'characters', id, 'sheet');
@@ -189,13 +208,13 @@ export function checkLoaded(project: LoadedProject): ConsistencyReport {
   for (const issue of issues) {
     const common = { severity: 'warning' as const, path: pathOf.get(issue.from), entityId: issue.from, field: 'links', related: [issue.to] };
     if (issue.kind === 'unknown-target') {
-      problems.push(problem({ ...common, kind: 'broken-link', message: `link to ${issue.to}, which does not exist` }));
+      problems.push(problem({ ...common, kind: 'broken-link', code: 'broken-link', params: { to: name(issue.to) }, message: `link to ${issue.to}, which does not exist` }));
     } else if (issue.kind === 'missing-reverse') {
-      problems.push(problem({ ...common, kind: 'missing-reverse', repairable: true, message: `${issue.to} does not link back to ${issue.from}` }));
+      problems.push(problem({ ...common, kind: 'missing-reverse', repairable: true, code: 'missing-reverse', params: { to: name(issue.to), from: name(issue.from) }, message: `${issue.to} does not link back to ${issue.from}` }));
     } else if (issue.kind === 'self-link') {
-      problems.push(problem({ ...common, kind: 'self-link', message: 'a sheet linked to itself' }));
+      problems.push(problem({ ...common, kind: 'self-link', code: 'self-link', message: 'a sheet linked to itself' }));
     } else {
-      problems.push(problem({ ...common, kind: 'duplicate-link', message: `link to ${issue.to} declared twice` }));
+      problems.push(problem({ ...common, kind: 'duplicate-link', code: 'duplicate-link', params: { to: name(issue.to) }, message: `link to ${issue.to} declared twice` }));
     }
   }
 
@@ -203,11 +222,11 @@ export function checkLoaded(project: LoadedProject): ConsistencyReport {
   const seenNodes = new Set<string>();
   for (const { node } of flattenPlan(project.plan.items)) {
     if (seenNodes.has(node.id)) {
-      problems.push(problem({ kind: 'plan-duplicate-node', severity: 'warning', path: PLAN_FILE, entityId: node.id, message: `${node.id} appears twice in the plan` }));
+      problems.push(problem({ kind: 'plan-duplicate-node', severity: 'warning', path: PLAN_FILE, entityId: node.id, code: 'plan-duplicate-node', params: { id: name(node.id) }, message: `${node.id} appears twice in the plan` }));
     }
     seenNodes.add(node.id);
     if (node.kind === 'text' && !textIds.has(node.id)) {
-      problems.push(problem({ kind: 'plan-unknown-text', severity: 'warning', path: PLAN_FILE, entityId: node.id, message: `the plan lists text ${node.id}, which does not exist` }));
+      problems.push(problem({ kind: 'plan-unknown-text', severity: 'warning', path: PLAN_FILE, entityId: node.id, code: 'plan-unknown-text', params: { id: name(node.id) }, message: `the plan lists text ${node.id}, which does not exist` }));
     }
   }
 
@@ -219,19 +238,19 @@ export function checkLoaded(project: LoadedProject): ConsistencyReport {
     const common = { severity: 'warning' as const, path: pathById.get(id), entityId: id, related: others };
     switch (issue.kind) {
       case 'missing-reverse':
-        problems.push(problem({ ...common, kind: 'order-missing-reverse', repairable: true, message: `${others[0]} does not declare the matching order relation with ${id}` }));
+        problems.push(problem({ ...common, kind: 'order-missing-reverse', repairable: true, code: 'order-missing-reverse', params: { other: name(others[0]!), id: name(id) }, message: `${others[0]} does not declare the matching order relation with ${id}` }));
         break;
       case 'unknown-reference':
-        problems.push(problem({ ...common, kind: 'broken-reference', field: 'order', message: `order relation to ${others[0]}, which does not exist` }));
+        problems.push(problem({ ...common, kind: 'broken-reference', field: 'order', code: 'order-broken-reference', params: { other: name(others[0]!) }, message: `order relation to ${others[0]}, which does not exist` }));
         break;
       case 'self-reference':
-        problems.push(problem({ ...common, kind: 'order-self-reference', message: 'an element ordered relative to itself' }));
+        problems.push(problem({ ...common, kind: 'order-self-reference', code: 'order-self-reference', message: 'an element ordered relative to itself' }));
         break;
       case 'date-contradiction':
-        problems.push(problem({ ...common, kind: 'order-conflict', message: `the order of ${issue.ids.join(' and ')} contradicts their dates` }));
+        problems.push(problem({ ...common, kind: 'order-conflict', code: 'order-dates', params: { ids: issue.ids.map(name).join(', ') }, message: `the order of ${issue.ids.join(' and ')} contradicts their dates` }));
         break;
       case 'cycle':
-        problems.push(problem({ ...common, kind: 'order-conflict', message: `contradictory order between ${issue.ids.join(', ')}` }));
+        problems.push(problem({ ...common, kind: 'order-conflict', code: 'order-cycle', params: { ids: issue.ids.map(name).join(', ') }, message: `contradictory order between ${issue.ids.join(', ')}` }));
         break;
       case 'invalid-date':
         break; // reported with the entity's own value check

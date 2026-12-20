@@ -8,7 +8,6 @@ export const NAV_ICONS: Readonly<Record<string, string>> = {
   writing: 'M4 20l4-1 11-11-3-3L5 16zM14 6l3 3',
   progress: 'M3 20h18M6 20v-6M11 20V6M16 20v-9',
   feedback: 'M4 5h16v11H9l-5 4z',
-  consistency: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12l3 3 5-6',
   versions: 'M12 7v5l3 2M3 12a9 9 0 1 0 3-6.7M3 4v4h4',
   export: 'M12 15V3M7 8l5-5 5 5M4 15v5h16v-5',
   typography: 'M5 6V4h14v2M12 4v16M9 20h6',

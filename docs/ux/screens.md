@@ -38,14 +38,14 @@ Au lancement, le comportement est **paramétrable** (D61, voir [../features/sett
 
 ## Accueil du projet
 
-Page d'entrée de chaque projet (D61) : quelques **statistiques** (mots écrits, avancement par statut, objectifs, activité récente) et accès rapides (continuer à écrire, bible, problèmes de cohérence en attente).
+Page d'entrée de chaque projet (D61) : quelques **statistiques** (mots écrits, avancement par statut, objectifs, activité récente) et accès rapides (continuer à écrire, bible). Un **bloc Cohérence** y liste les problèmes en attente, avec les outils de correction (au-delà de 5, la liste est repliée).
 
 ## Éléments présents partout
 
 - **Note rapide** : un raccourci ouvre une page vierge quel que soit l'espace, sans perdre sa place (D5).
 - **Panneau de fiches** : à droite ; ouverture automatique en Écriture, gestion manuelle ailleurs.
 - **Palette d'actions** et **recherche globale**.
-- **Indicateur discret** de problèmes de cohérence (voir [../features/consistency-check.md](../features/consistency-check.md)).
+- **Indicateur discret** de problèmes de cohérence sur l'entrée Accueil (voir [../features/consistency-check.md](../features/consistency-check.md)).
 
 ## Disposition type
 

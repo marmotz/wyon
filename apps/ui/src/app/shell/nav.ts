@@ -65,7 +65,7 @@ interface NavItem {
           <svg wyon-icon class="nav-icon" [d]="icon(item.space.id)"></svg>
           <span class="grow">{{ item.space.labelKey | transloco }}</span>
           @if (item.badge && item.badge() > 0) {
-            <span class="badge" [class.warn]="item.space.id === 'consistency'" [attr.data-testid]="'badge-' + item.space.id">{{ item.badge() }}</span>
+            <span class="badge" [class.warn]="item.space.id === 'home'" [attr.data-testid]="'badge-' + item.space.id">{{ item.badge() }}</span>
           }
         </a>
       </li>
