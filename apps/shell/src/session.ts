@@ -24,6 +24,7 @@ import {
   legacyStatuses,
 } from '@wyon/core';
 import { basename, dirname, resolve } from 'node:path';
+import { exposeAiGuide } from './agent-guide';
 import { CHANNELS, appChannel, operationChannel } from './channels';
 import { createFsStore } from './fs-store';
 import { diskFiles, type FileAccess } from './files';
@@ -147,6 +148,7 @@ export function registerProjectIpc({ ipc, dialogs, app, exchange, pdf, appVersio
       const previous = (await readAiSkillsManifest(store))?.files ?? [];
       await installAiSkills(store, appVersion);
       await exposeAiSkills(folder, previous);
+      await exposeAiGuide(folder, appVersion);
     } catch (error) {
       console.warn(`cannot install the AI skills in ${folder}`, error);
     }

@@ -37,4 +37,5 @@ export * from './timeline';
 export * from './typography';
 export * from './versions';
 export * from './ai-docs';
+export * from './ai-guide';
 export * from './ai-skills';

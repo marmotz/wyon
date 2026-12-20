@@ -44,6 +44,8 @@ The author has nothing to do: WYON installs its skills in a project when it crea
 - WYON overwrites its skills without asking and removes those it no longer ships. The skills of the author are never touched.
 - An older WYON leaves the skills written by a newer one.
 - A project that cannot take them (read-only folder) still opens.
+- `AGENTS.md` at the root describes the project, its tree and the skills, between two `wyon:` markers. WYON only rewrites what is between them; the author writes outside.
+- `CLAUDE.md` is a relative link to `AGENTS.md` (a copy on Windows or without symbolic links). A `CLAUDE.md` of the author gets the same block, unless it imports `AGENTS.md`.
 
 ## Tolerance of the software
 

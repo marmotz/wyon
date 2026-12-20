@@ -171,6 +171,8 @@ describe('project IPC (the shell side of WyonApi)', () => {
     const skill = join(folder, '.claude/skills/wyon-create-blank-sheet/SKILL.md');
     expect(await readFile(skill, 'utf8')).toContain('wyon-create-blank-sheet');
 
+    expect(await readFile(join(folder, 'CLAUDE.md'), 'utf8')).toContain('wyon-explore-project');
+
     await api.closeProject();
     await rm(join(folder, '.agents'), { recursive: true });
     await api.openProject();

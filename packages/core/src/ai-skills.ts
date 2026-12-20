@@ -23,7 +23,7 @@ export async function installAiSkills(
   appVersion: string,
 ): Promise<string[]> {
   const previous = await readAiSkillsManifest(store);
-  if (previous !== null && isNewer(previous.version, appVersion)) {
+  if (previous !== null && isNewerVersion(previous.version, appVersion)) {
     return skillNames(previous.files);
   }
   const skills = buildAiSkills();
@@ -86,7 +86,7 @@ function isSkillFile(path: unknown): path is string {
 }
 
 /** Numeric comparison of `major.minor.patch`; a part that is not a number counts as 0. */
-function isNewer(version: string, other: string): boolean {
+export function isNewerVersion(version: string, other: string): boolean {
   const parts = (value: string) =>
     value.split(".").map((part) => Number.parseInt(part, 10) || 0);
   const a = parts(version);
