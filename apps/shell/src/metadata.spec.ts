@@ -1,0 +1,27 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+describe('package metadata', () => {
+  const repo = join(__dirname, '..', '..', '..');
+  const read = (path: string) => readFileSync(join(repo, path), 'utf8');
+  const home = 'https://github.com/marmotz/wyon';
+  const contact = 'WYON <contact@marmotz.dev>';
+
+  it('describes the repository in the root package', () => {
+    const root = JSON.parse(read('package.json'));
+    expect(root.version).toBe('0.0.0');
+    expect(root.repository.url).toBe(`git+${home}.git`);
+    expect(root.homepage).toBe(home);
+    expect(root.bugs.url).toBe(`${home}/issues`);
+  });
+
+  it('has no placeholder in the packaged application', () => {
+    const shell = JSON.parse(read('apps/shell/package.json'));
+    expect(shell.author).toBe(contact);
+    expect(shell.build.linux.maintainer).toBe(contact);
+    expect(shell.homepage).toBe(home);
+    expect(shell.description).not.toMatch(/prototype/i);
+    expect(read('apps/shell/package.json')).not.toContain('.invalid');
+  });
+});

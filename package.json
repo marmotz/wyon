@@ -1,6 +1,15 @@
 {
   "name": "wyon",
+  "version": "0.0.0",
   "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/marmotz/wyon.git"
+  },
+  "homepage": "https://github.com/marmotz/wyon",
+  "bugs": {
+    "url": "https://github.com/marmotz/wyon/issues"
+  },
   "license": "GPL-3.0-or-later",
   "workspaces": [
     "packages/*",

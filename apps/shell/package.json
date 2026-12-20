@@ -3,8 +3,8 @@
   "version": "0.0.0",
   "private": true,
   "license": "GPL-3.0-or-later",
-  "description": "WYON desktop shell prototype",
-  "author": "WYON <contact@wyon.invalid>",
+  "description": "WYON desktop application for novel writing",
+  "author": "WYON <contact@marmotz.dev>",
   "main": "dist/main.js",
   "scripts": {
     "build": "node scripts/build.mjs",
@@ -59,7 +59,7 @@
       ],
       "category": "Office",
       "executableName": "wyon",
-      "maintainer": "WYON <contact@wyon.invalid>"
+      "maintainer": "WYON <contact@marmotz.dev>"
     },
     "win": {
       "target": [
@@ -73,5 +73,5 @@
     },
     "artifactName": "wyon-${version}-${arch}.${ext}"
   },
-  "homepage": "https://wyon.invalid/"
+  "homepage": "https://github.com/marmotz/wyon"
 }
