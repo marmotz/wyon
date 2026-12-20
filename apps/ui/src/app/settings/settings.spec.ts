@@ -112,6 +112,112 @@ describe('Settings', () => {
     expect(registry.shortcutOf('capture.open')).toBe('Alt+N');
   });
 
+  it('groups the shortcuts like the action palette', async () => {
+    const { el } = await render();
+    const table = byTestId(el, 'shortcut-table');
+    const titles = [...table.querySelectorAll('h3')].map((h) => h.textContent?.trim());
+    expect(titles).toEqual(expect.arrayContaining(['General', 'Navigation']));
+    expect(new Set(titles).size).toBe(titles.length);
+    const general = byTestId(el, 'shortcut-capture.open').closest('tbody');
+    expect(general?.querySelector('h3')?.textContent?.trim()).toBe('General');
+  });
+
+  const rows = (el: HTMLElement): string[] => [...el.querySelectorAll<HTMLInputElement>('table input')].map((i) => i.dataset['testid']!.replace('shortcut-', ''));
+
+  it('folds and unfolds a section of shortcuts', async () => {
+    const { fixture, el } = await render();
+    const all = rows(el);
+    const toggle = byTestId(el, 'shortcut-group-cmd.group.general');
+    toggle.click();
+    await fixture.whenStable();
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(rows(el)).not.toContain('capture.open');
+    toggle.click();
+    await fixture.whenStable();
+    expect(rows(el)).toEqual(all);
+  });
+
+  it('folds and unfolds every section at once, except during a search', async () => {
+    const { fixture, el } = await render();
+    const all = rows(el);
+    byTestId(el, 'shortcut-toggle-all').click();
+    await fixture.whenStable();
+    expect(rows(el)).toEqual([]);
+    byTestId(el, 'shortcut-toggle-all').click();
+    await fixture.whenStable();
+    expect(rows(el)).toEqual(all);
+    fill(byTestId(el, 'shortcut-search'), 'quick');
+    await fixture.whenStable();
+    expect(el.querySelector('[data-testid="shortcut-toggle-all"]')).toBeNull();
+  });
+
+  it('searches the shortcuts by command or section name, even in a folded section', async () => {
+    const { fixture, el } = await render();
+    const all = rows(el);
+    const general = [...byTestId(el, 'shortcut-capture.open').closest('tbody')!.querySelectorAll('input')].length;
+    byTestId(el, 'shortcut-group-cmd.group.general').click();
+    fill(byTestId(el, 'shortcut-search'), 'QUICK');
+    await fixture.whenStable();
+    expect(rows(el)).toEqual(['capture.open']);
+    fill(byTestId(el, 'shortcut-search'), 'general');
+    await fixture.whenStable();
+    expect(rows(el)).toHaveLength(general);
+    fill(byTestId(el, 'shortcut-search'), 'zzz');
+    await fixture.whenStable();
+    expect(rows(el)).toEqual([]);
+    expect(byTestId(el, 'shortcut-no-match')).toBeTruthy();
+    fill(byTestId(el, 'shortcut-search'), '');
+    await fixture.whenStable();
+    expect(rows(el)).toHaveLength(all.length - general);
+  });
+
+  it('keeps a single search at a time', async () => {
+    const { fixture, el } = await render();
+    const name = byTestId<HTMLInputElement>(el, 'shortcut-search');
+    const keys = byTestId<HTMLInputElement>(el, 'shortcut-search-keys');
+    fill(name, 'quick');
+    await fixture.whenStable();
+    key(keys, { key: 'k', ctrlKey: true });
+    await fixture.whenStable();
+    expect(name.value).toBe('');
+    expect(rows(el)).toEqual(['palette.open']);
+    fill(name, 'quick');
+    await fixture.whenStable();
+    expect(keys.value).toBe('');
+    expect(rows(el)).toEqual(['capture.open']);
+  });
+
+  it('searches the shortcuts by the typed combination', async () => {
+    const { fixture, el } = await render();
+    const all = rows(el);
+    const field = byTestId<HTMLInputElement>(el, 'shortcut-search-keys');
+    key(field, { key: 'k', ctrlKey: true });
+    await fixture.whenStable();
+    expect(field.value).toBe('Ctrl+K');
+    expect(byTestId<HTMLInputElement>(el, 'shortcut-palette.open').value).toBe('Ctrl+K');
+    expect(rows(el)).toEqual(['palette.open']);
+    byTestId(el, 'shortcut-search-keys-clear').click();
+    await fixture.whenStable();
+    expect(rows(el)).toEqual(all);
+    key(field, { key: 'n', altKey: true });
+    key(field, { key: 'Backspace' });
+    await fixture.whenStable();
+    expect(field.value).toBe('');
+  });
+
+  it('keeps the typed combinations away from the global shortcuts', async () => {
+    const { el } = await render();
+    const reached: string[] = [];
+    const listen = (e: KeyboardEvent): void => void reached.push(e.key);
+    window.addEventListener('keydown', listen);
+    document.body.append(el);
+    key(byTestId(el, 'shortcut-search-keys'), { key: 'k', ctrlKey: true });
+    key(byTestId(el, 'shortcut-capture.open'), { key: 'k', ctrlKey: true });
+    window.removeEventListener('keydown', listen);
+    el.remove();
+    expect(reached).toEqual([]);
+  });
+
   it('ignores a bare key without modifier as a shortcut', async () => {
     const { el } = await render();
     key(byTestId(el, 'shortcut-capture.open'), { key: 'x' });

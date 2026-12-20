@@ -100,6 +100,6 @@ export class Nav {
   }
 
   protected shortcut(id: string): string {
-    return this.registry.shortcutOf(id) ?? '';
+    return this.registry.shortcutLabel(id) ?? '';
   }
 }
