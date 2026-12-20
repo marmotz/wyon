@@ -6,6 +6,8 @@
 - **No distraction-free mode** for the moment.
 - A single text edited at a time, with **tabs** to switch between them (see [writing.md](writing.md)). Side-by-side text only exists as text plus sheets of the [panel](sheet-panel.md).
 
+- The appearance settings of the editor (theme, font, size, line spacing, width, justification) are in the side column, like the writing aids, one panel at a time.
+
 ## Themes (D75)
 
 - Several themes to choose from: everyone has their preferences.

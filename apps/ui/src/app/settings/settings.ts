@@ -43,6 +43,9 @@ import { PageHeader } from '../shared/ui/page-header';
         <label wyon-field [label]="'settings.versions-kept' | transloco" [hint]="'settings.versions-kept-hint' | transloco">
           <input type="number" min="0" [value]="app.settings().versionsKept" (change)="setVersions($event)" data-testid="versions-kept" />
         </label>
+        <label wyon-field [label]="'settings.notice-seconds' | transloco" [hint]="'settings.notice-seconds-hint' | transloco">
+          <input type="number" min="0" max="3600" [value]="app.settings().noticeSeconds" (change)="setNoticeSeconds($event)" data-testid="notice-seconds" />
+        </label>
       </div>
 
       <h2>{{ 'settings.display' | transloco }}</h2>
@@ -141,6 +144,10 @@ export class Settings {
 
   protected setVersions(event: Event): void {
     void this.app.update({ versionsKept: Number(this.value(event)) });
+  }
+
+  protected setNoticeSeconds(event: Event): void {
+    void this.app.update({ noticeSeconds: Number(this.value(event)) });
   }
 
   protected setShowChangelog(showChangelog: boolean): void {

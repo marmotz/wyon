@@ -152,3 +152,26 @@ test('drags a text out of the plan and back into a section', async () => {
     await session.close();
   }
 });
+
+test('applies the size and line spacing typed in the appearance panel to the text', async () => {
+  const session = await launch();
+  const { page } = session;
+  try {
+    await createProject(session, 'Roman', 'fr');
+    await page.getByTestId('nav-writing').click();
+    await page.getByTestId('new-text').first().click();
+    await expect(page.getByTestId('editor')).toHaveAttribute('data-loaded', 'true');
+    await page.getByTestId('appearance-toggle').click();
+    const editor = page.getByTestId('editor').locator('.ProseMirror');
+    await page.getByTestId('pref-size-value').fill('24');
+    await page.getByTestId('pref-size-value').press('Tab');
+    await expect(editor).toHaveCSS('font-size', '24px');
+    await page.getByTestId('pref-line-value').fill('2');
+    await page.getByTestId('pref-line-value').press('Tab');
+    await expect(editor).toHaveCSS('line-height', '48px');
+    if (process.env['WYON_E2E_SHOTS']) await page.screenshot({ path: join(process.env['WYON_E2E_SHOTS'], 'appearance.png') });
+    noErrors(session);
+  } finally {
+    await session.close();
+  }
+});

@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProjectState } from '../../core/project/project-state';
 import { UiPrefs } from '../../core/settings/ui-prefs';
-import { NOTICE_AUTO_DISMISS_MS, Notifier } from '../../core/util/notifier';
+import { Notifier } from '../../core/util/notifier';
 import { setupHarness } from '../../../testing/harness';
 import { CAPTURE_SAVE_DELAY_MS, CaptureService } from './capture.service';
 
@@ -113,7 +113,7 @@ describe('CaptureService', () => {
     expect(state.report()!.texts).toBe(texts + 1);
   });
 
-  it('the notice after the classification goes away by itself after 10 seconds', async () => {
+  it('the notice after the classification goes away by itself after 30 seconds', async () => {
     await setupHarness({ project: true });
     const capture = TestBed.inject(CaptureService);
     capture.open();
@@ -121,7 +121,7 @@ describe('CaptureService', () => {
     await capture.close();
     const notifier = TestBed.inject(Notifier);
     expect(notifier.notices().some((n) => n.key === 'capture.classified.sheet')).toBe(true);
-    await vi.advanceTimersByTimeAsync(NOTICE_AUTO_DISMISS_MS);
+    await vi.advanceTimersByTimeAsync(30_000);
     expect(notifier.notices().some((n) => n.key === 'capture.classified.sheet')).toBe(false);
   });
 

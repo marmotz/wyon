@@ -40,6 +40,35 @@ describe('Typography', () => {
     expect(el.querySelector('[data-testid="profile-save"]')).toBeNull();
   });
 
+  it('previews the sample text with the rules and layout of the profile, as they are edited', async () => {
+    const { el, settle } = await render();
+    allByTestId(el, 'profile').find((p) => p.dataset['key']!.includes('fr'))!.click();
+    await settle();
+    const preview = (): HTMLElement => byTestId(el, 'profile-preview');
+    expect(preview().textContent).toContain('—\u00a0Tu viens vraiment\u00a0?');
+    expect(preview().textContent).toContain('«\u00a0Retrouve-moi');
+    expect(preview().style.textAlign).toBe('justify');
+    byTestId(el, 'profile-duplicate').click();
+    await settle();
+    fill(byTestId(el, 'field-text.ellipsis'), '[...]');
+    await settle();
+    expect(preview().textContent).toContain('urgent[...]');
+  });
+
+  it('samples an English profile with its own quotes', async () => {
+    const { el, settle } = await render();
+    allByTestId(el, 'profile').find((p) => p.dataset['key']!.includes('en-us'))!.click();
+    await settle();
+    expect(byTestId(el, 'profile-preview').textContent).toContain('“Meet me at the ‘old lighthouse’');
+  });
+
+  it('keeps the name of a starting profile read-only', async () => {
+    const { el, settle } = await render();
+    allByTestId(el, 'profile')[0]!.click();
+    await settle();
+    expect(byTestId<HTMLInputElement>(el, 'profile-name').readOnly).toBe(true);
+  });
+
   it('duplicates a starting profile, edits the copy and saves it as a global profile', async () => {
     const { api, el, settle } = await render();
     allByTestId(el, 'profile').find((p) => p.dataset['key']!.includes('fr'))!.click();
@@ -112,6 +141,12 @@ describe('Typography', () => {
     allByTestId(el, 'profile')[0]!.click();
     await settle();
     expect(el.querySelector('[data-testid="profile-delete"]')).toBeNull();
+  });
+
+  it('selects the profile of the project on arrival', async () => {
+    const { el } = await render(true);
+    expect(byTestId(el, 'project-edit').getAttribute('aria-current')).toBe('true');
+    expect(byTestId<HTMLInputElement>(el, 'profile-name').value).toBe(textOf(el, '[data-testid="project-profile-name"]'));
   });
 
   it('shows the profile of the project, then gives the project its own copy of a profile', async () => {

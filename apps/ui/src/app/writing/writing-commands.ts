@@ -84,7 +84,7 @@ export function writingCommands(): readonly Command[] {
       await router.navigateByUrl(`/versions/${id}`);
     } },
 
-    { id: 'writing.assist.toggle', labelKey: 'cmd.writing.assist-toggle', groupKey: group, shortcut: 'Mod+Alt+E', keywords: ['repetition', 'tips', 'conseils'], enabled: inText, run: () => prefs.set({ assistOpen: !prefs.prefs().assistOpen }) },
+    { id: 'writing.assist.toggle', labelKey: 'cmd.writing.assist-toggle', groupKey: group, shortcut: 'Mod+Alt+E', keywords: ['repetition', 'tips', 'conseils'], enabled: inText, run: () => prefs.togglePanel('assist') },
     { id: 'writing.theme.next', labelKey: 'cmd.writing.theme', groupKey: 'cmd.group.display', shortcut: 'Mod+Alt+T', keywords: ['dark', 'light', 'sepia'], run: () => prefs.cycle('theme') },
     { id: 'writing.font.next', labelKey: 'cmd.writing.font', groupKey: 'cmd.group.display', shortcut: 'Mod+Alt+Shift+F', run: () => prefs.cycle('font') },
     { id: 'writing.size.up', labelKey: 'cmd.writing.size-up', groupKey: 'cmd.group.display', shortcut: 'Mod+Alt+=', run: () => prefs.resize(1) },

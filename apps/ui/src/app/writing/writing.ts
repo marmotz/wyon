@@ -49,7 +49,9 @@ const CARD_GAP = 8;
 @Component({
   selector: 'wyon-writing',
   imports: [Confirm, DeleteButton, Empty, TitleField, WritingHome, WritingOutline, List, Card, Autocomplete, ContextMenu, Dialog, Button, Tabs, TiptapEditorDirective, TranslocoPipe, Select, TypeSelect, Field, Checkbox],
-  host: { '(window:resize)': 'layoutMargin()' },
+  host: {
+    '(window:resize)': 'layoutMargin()',
+  },
   template: `
     <section
       class="writing"
@@ -91,38 +93,17 @@ const CARD_GAP = 8;
               <button type="button" wyon-button variant="ghost" size="sm" (mousedown)="$event.preventDefault()" (click)="writing.reapplyProfile()" [title]="'cmd.writing.reapply-profile' | transloco" data-testid="tool-typography">{{ 'writing.tool.typography' | transloco }}</button>
             </div>
             <span class="grow"></span>
-            <span class="muted small" role="status" data-testid="save-state">{{ writing.saveState() === 'idle' ? '' : ('writing.save.' + writing.saveState() | transloco) }}</span>
-            <button type="button" wyon-button variant="ghost" size="sm" [attr.aria-pressed]="!prefs.prefs().assistOpen && prefs.prefs().outlineOpen" (click)="toggleOutline()" data-testid="outline-toggle">
+            <span class="muted small save-state" role="status" data-testid="save-state">{{ writing.saveState() === 'idle' ? '' : ('writing.save.' + writing.saveState() | transloco) }}</span>
+            <button type="button" wyon-button variant="ghost" size="sm" [attr.aria-pressed]="sidePanel() === 'outline'" (click)="toggleOutline()" data-testid="outline-toggle">
               {{ 'writing.outline.title' | transloco }}
             </button>
-            <button type="button" wyon-button variant="ghost" size="sm" [attr.aria-pressed]="prefs.prefs().assistOpen" (click)="prefs.set({ assistOpen: !prefs.prefs().assistOpen })" data-testid="assist-toggle">
+            <button type="button" wyon-button variant="ghost" size="sm" [attr.aria-pressed]="sidePanel() === 'assist'" (click)="prefs.togglePanel('assist')" data-testid="assist-toggle">
               {{ 'writing.assist.title' | transloco }}
             </button>
-            <button type="button" wyon-button variant="ghost" size="sm" [attr.aria-pressed]="appearanceOpen()" (click)="appearanceOpen.set(!appearanceOpen())" data-testid="appearance-toggle">
+            <button type="button" wyon-button variant="ghost" size="sm" [attr.aria-pressed]="sidePanel() === 'appearance'" (click)="prefs.togglePanel('appearance')" data-testid="appearance-toggle">
               {{ 'writing.appearance.title' | transloco }}
             </button>
           </div>
-
-          @if (appearanceOpen()) {
-            <div wyon-card class="appearance row wrap" role="group" [attr.aria-label]="'writing.appearance.title' | transloco" data-testid="appearance">
-              <div wyon-field inline [label]="'writing.appearance.theme' | transloco">
-                <wyon-select [label]="'writing.appearance.theme' | transloco" [options]="themeOptions()" [value]="prefs.prefs().theme" (picked)="prefs.set({ theme: $any($event) })" testId="pref-theme" />
-              </div>
-              <div wyon-field inline [label]="'writing.appearance.font' | transloco">
-                <wyon-select [label]="'writing.appearance.font' | transloco" [options]="fontOptions" [value]="prefs.prefs().font" (picked)="prefs.set({ font: $any($event) })" testId="pref-font" />
-              </div>
-              <label>{{ 'writing.appearance.size' | transloco }}
-                <input type="range" [min]="size.min" [max]="size.max" [step]="size.step" [value]="prefs.prefs().size" (input)="prefs.set({ size: num($event) })" data-testid="pref-size" />
-              </label>
-              <label>{{ 'writing.appearance.line' | transloco }}
-                <input type="range" [min]="line.min" [max]="line.max" [step]="line.step" [value]="prefs.prefs().lineHeight" (input)="prefs.set({ lineHeight: num($event) })" data-testid="pref-line" />
-              </label>
-              <div wyon-field inline [label]="'writing.appearance.width' | transloco">
-                <wyon-select [label]="'writing.appearance.width' | transloco" [options]="widthOptions()" [value]="prefs.prefs().width" (picked)="prefs.set({ width: $any($event) })" testId="pref-width" />
-              </div>
-              <wyon-checkbox row [checked]="prefs.prefs().justify" (checkedChange)="prefs.set({ justify: $event })" testId="pref-justify">{{ 'writing.appearance.justify' | transloco }}</wyon-checkbox>
-            </div>
-          }
 
           <div class="scroller" #scroller>
             <div class="page-sheet" #pageSheet [class.has-notes]="controller.margin().length > 0">
@@ -205,7 +186,33 @@ const CARD_GAP = 8;
           </div>
         </div>
 
-        @if (prefs.prefs().assistOpen) {
+        @if (sidePanel() === 'appearance') {
+          <aside class="assist appearance" [attr.aria-label]="'writing.appearance.title' | transloco" data-testid="appearance">
+            <h2>{{ 'writing.appearance.title' | transloco }}</h2>
+            <div wyon-field [label]="'writing.appearance.theme' | transloco">
+              <wyon-select [label]="'writing.appearance.theme' | transloco" [options]="themeOptions()" [value]="prefs.prefs().theme" [block]="true" (picked)="prefs.set({ theme: $any($event) })" testId="pref-theme" />
+            </div>
+            <div wyon-field [label]="'writing.appearance.font' | transloco">
+              <wyon-select [label]="'writing.appearance.font' | transloco" [options]="fontOptions" [value]="prefs.prefs().font" [block]="true" (picked)="prefs.set({ font: $any($event) })" testId="pref-font" />
+            </div>
+            <div wyon-field [label]="'writing.appearance.size' | transloco">
+              <div class="slider">
+                <input type="range" [attr.aria-label]="'writing.appearance.size' | transloco" [min]="size.min" [max]="size.max" [step]="size.step" [value]="prefs.prefs().size" (input)="prefs.set({ size: num($event) })" data-testid="pref-size" />
+                <input type="number" [attr.aria-label]="'writing.appearance.size' | transloco" [min]="size.min" [max]="size.max" [step]="size.step" [value]="prefs.prefs().size" (change)="typeNumber('size', $event)" data-testid="pref-size-value" />
+              </div>
+            </div>
+            <div wyon-field [label]="'writing.appearance.line' | transloco">
+              <div class="slider">
+                <input type="range" [attr.aria-label]="'writing.appearance.line' | transloco" [min]="line.min" [max]="line.max" [step]="line.step" [value]="prefs.prefs().lineHeight" (input)="prefs.set({ lineHeight: num($event) })" data-testid="pref-line" />
+                <input type="number" [attr.aria-label]="'writing.appearance.line' | transloco" [min]="line.min" [max]="line.max" [step]="line.step" [value]="prefs.prefs().lineHeight" (change)="typeNumber('lineHeight', $event)" data-testid="pref-line-value" />
+              </div>
+            </div>
+            <div wyon-field [label]="'writing.appearance.width' | transloco">
+              <wyon-select [label]="'writing.appearance.width' | transloco" [options]="widthOptions()" [value]="prefs.prefs().width" [block]="true" (picked)="prefs.set({ width: $any($event) })" testId="pref-width" />
+            </div>
+            <wyon-checkbox row [checked]="prefs.prefs().justify" (checkedChange)="prefs.set({ justify: $event })" testId="pref-justify">{{ 'writing.appearance.justify' | transloco }}</wyon-checkbox>
+          </aside>
+        } @else if (sidePanel() === 'assist') {
           <aside class="assist" [attr.aria-label]="'writing.assist.title' | transloco" data-testid="assist">
             <h2>{{ 'writing.assist.title' | transloco }}</h2>
             <div class="column">
@@ -246,7 +253,7 @@ const CARD_GAP = 8;
               </ul>
             }
           </aside>
-        } @else if (prefs.prefs().outlineOpen) {
+        } @else if (sidePanel() === 'outline') {
           <aside class="assist" [attr.aria-label]="'writing.outline.title' | transloco" data-testid="outline">
             <wyon-writing-outline [groups]="groups()" [active]="writing.activeId()" [words]="controller.words()" (picked)="openText($event)" (removeAsked)="askRemoval($event)" />
           </aside>
@@ -385,7 +392,11 @@ export class Writing implements OnDestroy {
     if (!group) return '';
     return group.unplaced ? this.transloco.translate('writing.outline.unplaced') : group.path.join(' · ');
   });
-  protected readonly appearanceOpen = signal(false);
+  /** What the side column shows: one thing at a time. */
+  protected readonly sidePanel = computed(() => {
+    const { appearanceOpen, assistOpen, outlineOpen } = this.prefs.prefs();
+    return appearanceOpen ? 'appearance' : assistOpen ? 'assist' : outlineOpen ? 'outline' : null;
+  });
   protected readonly menu = signal<{ x: number; y: number } | null>(null);
   protected readonly tops = signal<ReadonlyMap<string, number>>(new Map());
   protected readonly dismissedTips = signal<ReadonlySet<string>>(new Set());
@@ -617,8 +628,7 @@ export class Writing implements OnDestroy {
   }
 
   protected toggleOutline(): void {
-    const { assistOpen, outlineOpen } = this.prefs.prefs();
-    this.prefs.set({ assistOpen: false, outlineOpen: assistOpen || !outlineOpen });
+    this.prefs.set({ assistOpen: false, appearanceOpen: false, outlineOpen: this.sidePanel() !== 'outline' });
   }
 
   protected askRemoval(removal: TextRemoval): void {
@@ -789,6 +799,15 @@ export class Writing implements OnDestroy {
 
   protected text(event: Event): string {
     return (event.target as HTMLInputElement).value;
+  }
+
+  /** A typed size or line spacing: kept within its range, and the field shows what was kept. */
+  protected typeNumber(key: 'size' | 'lineHeight', event: Event): void {
+    const field = event.target as HTMLInputElement;
+    if (field.value.trim() !== '') {
+      this.prefs.set({ [key]: Number(field.value) });
+    }
+    field.value = String(this.prefs.prefs()[key]);
   }
 
   protected num(event: Event): number {

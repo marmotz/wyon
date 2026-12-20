@@ -1,5 +1,5 @@
 import { Service, signal } from '@angular/core';
-import { WyonError } from '@wyon/core';
+import { DEFAULT_NOTICE_SECONDS, WyonError } from '@wyon/core';
 
 export interface Notice {
   readonly id: number;
@@ -21,25 +21,19 @@ export interface NoticeLink {
 }
 
 export interface InfoOptions {
-  /** Removes the notice by itself after this many milliseconds. */
-  readonly autoDismissMs?: number;
   readonly link?: NoticeLink;
 }
 
-/** How long a notice with a link stays before it goes away on its own. */
-export const NOTICE_AUTO_DISMISS_MS = 10_000;
-
-/** Passive messages (D9): they never block, and the author can dismiss them. */
+/** Passive messages (D9): they never block, the author can dismiss them and they go away on their own. */
 @Service()
 export class Notifier {
   readonly notices = signal<readonly Notice[]>([]);
   private nextId = 1;
+  /** Set from the settings; 0 keeps the messages until the author closes them. */
+  dismissAfterSeconds = DEFAULT_NOTICE_SECONDS;
 
   info(key: string, params?: Readonly<Record<string, string | number>>, options: InfoOptions = {}): void {
-    const id = this.push({ kind: 'info', key, ...(params ? { params } : {}), ...(options.link ? { link: options.link } : {}) });
-    if (options.autoDismissMs !== undefined) {
-      setTimeout(() => this.dismiss(id), options.autoDismissMs);
-    }
+    this.push({ kind: 'info', key, ...(params ? { params } : {}), ...(options.link ? { link: options.link } : {}) });
   }
 
   error(error: unknown): void {
@@ -66,9 +60,11 @@ export class Notifier {
     }
   }
 
-  private push(notice: Omit<Notice, 'id'>): number {
+  private push(notice: Omit<Notice, 'id'>): void {
     const id = this.nextId++;
     this.notices.update((list) => [...list.slice(-4), { ...notice, id }]);
-    return id;
+    if (this.dismissAfterSeconds > 0) {
+      setTimeout(() => this.dismiss(id), this.dismissAfterSeconds * 1000);
+    }
   }
 }

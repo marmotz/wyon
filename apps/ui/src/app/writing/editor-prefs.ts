@@ -36,6 +36,8 @@ export interface EditorPrefsData {
   readonly repetitions: boolean;
   readonly weakWords: boolean;
   readonly tips: boolean;
+  /** The appearance settings are shown in the side column. */
+  readonly appearanceOpen: boolean;
   /** The side list of the aids is shown. */
   readonly assistOpen: boolean;
   /** The plan is shown beside the text, when the aids are not. */
@@ -54,6 +56,7 @@ export const DEFAULT_EDITOR_PREFS: EditorPrefsData = {
   repetitions: true,
   weakWords: false,
   tips: true,
+  appearanceOpen: false,
   assistOpen: false,
   outlineOpen: true,
 };
@@ -75,6 +78,7 @@ export function normaliseEditorPrefs(raw: Partial<Record<keyof EditorPrefsData, 
     repetitions: bool(raw.repetitions, d.repetitions),
     weakWords: bool(raw.weakWords, d.weakWords),
     tips: bool(raw.tips, d.tips),
+    appearanceOpen: bool(raw.appearanceOpen, d.appearanceOpen),
     assistOpen: bool(raw.assistOpen, d.assistOpen),
     outlineOpen: bool(raw.outlineOpen, d.outlineOpen),
   };
@@ -101,6 +105,12 @@ export class EditorPrefs {
     } catch {
       // Storage unavailable: the preferences simply do not persist.
     }
+  }
+
+  /** Shows or hides the aids or the appearance settings; opening one closes the other. */
+  togglePanel(panel: 'assist' | 'appearance'): void {
+    const open = !this.prefs()[`${panel}Open`];
+    this.set({ assistOpen: false, appearanceOpen: false, [`${panel}Open`]: open });
   }
 
   /** Next value of a list-valued preference, wrapping around. */

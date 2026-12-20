@@ -31,6 +31,17 @@ async function render() {
 const DATA = ['data-variant', 'data-size', 'data-icon', 'data-left', 'data-block'];
 
 describe('Button', () => {
+  it('keeps the same font weight when selected, so that the buttons do not move', async () => {
+    const { get } = await render();
+    const button = get('plain');
+    const before = getComputedStyle(button).fontWeight;
+    for (const state of ['aria-pressed', 'aria-selected']) {
+      button.setAttribute(state, 'true');
+      expect(getComputedStyle(button).fontWeight).toBe(before);
+      button.removeAttribute(state);
+    }
+  });
+
   it('renders a default medium button on the native element, with its content and events', async () => {
     const { host, get } = await render();
     const button = get('plain');

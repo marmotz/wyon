@@ -49,6 +49,65 @@ describe('typography profile while typing (T14, T33)', () => {
     expect(editor.getText()).toBe('—\u00a0Bonjour');
   });
 
+  it('turns a spaced hyphen or double dash inside a sentence into the aside dash', () => {
+    type(editor, 'Le vent -- froid - se leva');
+    expect(editor.getText()).toBe('Le vent – froid – se leva');
+  });
+
+  /** A real key press: `commands.keyboardShortcut` replays the steps and loses what the handler set. */
+  const press = (key: string): void => {
+    editor.view.someProp('handleKeyDown', (f) => f(editor.view, new KeyboardEvent('keydown', { key })));
+  };
+  const lines = (): string[] => editor.getText({ blockSeparator: '\n' }).split('\n');
+
+  it('starts the line after a line of dialogue with the dialogue dash', () => {
+    type(editor, '-- Bonjour');
+    press('Enter');
+    type(editor, 'Salut');
+    expect(lines()).toEqual(['—\u00a0Bonjour', '—\u00a0Salut']);
+  });
+
+  it('removes the dash and its space with one Backspace', () => {
+    type(editor, '-- Bonjour');
+    press('Enter');
+    press('Backspace');
+    type(editor, 'Il sort.');
+    expect(lines()).toEqual(['—\u00a0Bonjour', 'Il sort.']);
+  });
+
+  it('ends the dialogue on Enter on a line holding only the dash', () => {
+    type(editor, '-- Bonjour');
+    press('Enter');
+    press('Enter');
+    expect(lines()).toEqual(['—\u00a0Bonjour', '']);
+  });
+
+  it('adds no dash after a narration line, in the middle of a line, or without a dialogue dash in the profile', () => {
+    type(editor, 'Il sort.');
+    press('Enter');
+    type(editor, '-- Bonjour');
+    editor.commands.setTextSelection(editor.state.selection.from - 3);
+    press('Enter');
+    expect(lines()).toEqual(['Il sort.', '—\u00a0Bonj', 'our']);
+    editor.commands.focus('end');
+    setProfile(editor, { ...FRENCH_PROFILE, text: { ...FRENCH_PROFILE.text, dialogueDash: null } });
+    editor.commands.setContent('— Oui', { emitUpdate: false });
+    editor.commands.focus('end');
+    press('Enter');
+    expect(lines()).toEqual(['— Oui', '']);
+  });
+
+  it('marks the lines of dialogue, the first one included, and follows the profile', () => {
+    type(editor, '-- Bonjour');
+    press('Enter');
+    press('Backspace');
+    type(editor, 'Il sort.');
+    const marked = (): boolean[] => [...editor.view.dom.querySelectorAll('p')].map((p) => p.classList.contains('dialogue'));
+    expect(marked()).toEqual([true, false]);
+    setProfile(editor, { ...FRENCH_PROFILE, text: { ...FRENCH_PROFILE.text, dialogueDash: null } });
+    expect(marked()).toEqual([false, false]);
+  });
+
   it('does nothing without a profile', () => {
     setProfile(editor, null);
     type(editor, 'Il dit "Viens"...');

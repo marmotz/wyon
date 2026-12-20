@@ -5,7 +5,8 @@ export type ButtonSize = 'md' | 'sm';
 
 /**
  * The button of the application, on a native `<button>` or `<a>` so that type, disabled, aria attributes and
- * events stay the native ones. `aria-pressed` / `aria-selected` give the selected look. An `icon` button holds
+ * events stay the native ones. `aria-pressed` / `aria-selected` give the selected look, with the same font weight so
+ * that nothing moves on click. An `icon` button holds
  * a single SVG and needs an accessible name from the caller.
  */
 @Component({
@@ -41,7 +42,7 @@ export type ButtonSize = 'md' | 'sm';
     :host([data-left]) { justify-content: flex-start; text-align: left; }
     :host([data-block]) { display: flex; flex-direction: column; align-items: flex-start; width: 100%; }
     :host([data-size='sm']) { padding: 0.3rem 0.75rem; font-size: 0.85rem; }
-    :host([aria-pressed='true']), :host([aria-selected='true']) { background: var(--accent-soft); color: var(--accent); border-color: transparent; font-weight: 600; }
+    :host([aria-pressed='true']), :host([aria-selected='true']) { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
   `,
 })
 export class Button {

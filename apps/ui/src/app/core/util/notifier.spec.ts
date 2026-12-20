@@ -38,13 +38,26 @@ describe('Notifier', () => {
     beforeEach(() => vi.useFakeTimers());
     afterEach(() => vi.useRealTimers());
 
-    it('removes a notice by itself after the delay, and only that one', () => {
+    it('removes every notice, errors included, after 30 seconds by default', () => {
       const notifier = TestBed.inject(Notifier);
-      notifier.info('stays');
-      notifier.info('goes', undefined, { autoDismissMs: 10_000 });
-      vi.advanceTimersByTime(9_999);
-      expect(notifier.notices().map((n) => n.key)).toEqual(['stays', 'goes']);
+      notifier.info('first');
+      vi.advanceTimersByTime(1_000);
+      notifier.error(new Error('boom'));
+      vi.advanceTimersByTime(28_999);
+      expect(notifier.notices()).toHaveLength(2);
       vi.advanceTimersByTime(1);
+      expect(notifier.notices().map((n) => n.key)).toEqual(['error.unknown']);
+      vi.advanceTimersByTime(1_000);
+      expect(notifier.notices()).toEqual([]);
+    });
+
+    it('follows the chosen duration, 0 keeping the notice', () => {
+      const notifier = TestBed.inject(Notifier);
+      notifier.dismissAfterSeconds = 0;
+      notifier.info('stays');
+      notifier.dismissAfterSeconds = 5;
+      notifier.info('goes');
+      vi.advanceTimersByTime(3_600_000);
       expect(notifier.notices().map((n) => n.key)).toEqual(['stays']);
     });
 

@@ -35,7 +35,7 @@ describe('global settings (settings.md)', () => {
   it('starts from sensible defaults without writing anything', async () => {
     const { app, config } = service();
     expect(await app.getSettings()).toEqual(DEFAULT_SETTINGS);
-    expect(DEFAULT_SETTINGS).toMatchObject({ versionsKept: 10, startup: 'home', openTarget: 'ask' });
+    expect(DEFAULT_SETTINGS).toMatchObject({ versionsKept: 10, noticeSeconds: 30, startup: 'home', openTarget: 'ask' });
     expect(DEFAULT_SETTINGS).not.toHaveProperty('statuses');
     expect(config.files.size).toBe(0);
   });
@@ -51,7 +51,7 @@ describe('global settings (settings.md)', () => {
     });
     expect(next).toMatchObject({ language: 'en-GB', versionsKept: 0, startup: 'last-project' });
     expect(config.files.get('settings.yaml')).toBe(
-      'language: en-GB\nversionsKept: 0\nshortcuts:\n  text.save: Ctrl+S\nstartup: last-project\nopenTarget: new-window\nshowChangelog: true\n',
+      'language: en-GB\nversionsKept: 0\nnoticeSeconds: 30\nshortcuts:\n  text.save: Ctrl+S\nstartup: last-project\nopenTarget: new-window\nshowChangelog: true\n',
     );
     expect(await service().app.getSettings()).toEqual(DEFAULT_SETTINGS);
     expect(parseSettings(config.files.get('settings.yaml')!)).toEqual(next);
@@ -63,6 +63,9 @@ describe('global settings (settings.md)', () => {
       { language: ' ' },
       { versionsKept: -1 },
       { versionsKept: 1.5 },
+      { noticeSeconds: -1 },
+      { noticeSeconds: 1.5 },
+      { noticeSeconds: 3601 },
       { shortcuts: { a: 1 } as never },
       { startup: 'never' as never },
       { openTarget: 'sometimes' as never },
@@ -75,8 +78,8 @@ describe('global settings (settings.md)', () => {
   it('reads a damaged or foreign file without failing, and keeps unknown keys', () => {
     expect(parseSettings(': : not yaml [')).toEqual(DEFAULT_SETTINGS);
     expect(parseSettings('- a list')).toEqual(DEFAULT_SETTINGS);
-    const odd = parseSettings('language: 12\nversionsKept: many\nstatuses:\n  - id: a\n  - 5\n  - id: a\n  - todo\nstartup: sometimes\nopenTarget: elsewhere\ntheme: dark\n');
-    expect(odd).toMatchObject({ language: 'fr', versionsKept: 10, startup: 'home', openTarget: 'ask', extra: { theme: 'dark' } });
+    const odd = parseSettings('language: 12\nversionsKept: many\nnoticeSeconds: -4\nstatuses:\n  - id: a\n  - 5\n  - id: a\n  - todo\nstartup: sometimes\nopenTarget: elsewhere\ntheme: dark\n');
+    expect(odd).toMatchObject({ language: 'fr', versionsKept: 10, noticeSeconds: 30, startup: 'home', openTarget: 'ask', extra: { theme: 'dark' } });
     expect(odd).not.toHaveProperty('statuses');
     expect(odd.extra).toHaveProperty('statuses'); // an old key is kept, not interpreted
     expect(legacyStatuses(odd)).toEqual([{ id: 'a' }, { id: 'todo' }]);

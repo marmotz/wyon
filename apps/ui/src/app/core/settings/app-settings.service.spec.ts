@@ -21,6 +21,13 @@ describe('AppSettingsService', () => {
     expect(service.settings().versionsKept).toBe(5);
   });
 
+  it('gives the message duration to the notifier', async () => {
+    await setupHarness();
+    const service = TestBed.inject(AppSettingsService);
+    await service.update({ noticeSeconds: 5 });
+    expect(TestBed.inject(Notifier).dismissAfterSeconds).toBe(5);
+  });
+
   it('keeps the old value and tells the author when the core refuses a change', async () => {
     await setupHarness();
     const service = TestBed.inject(AppSettingsService);

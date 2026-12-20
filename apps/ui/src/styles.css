@@ -197,10 +197,6 @@ f-flow .map-card .map-card-body.f-connector { position: static; width: auto; hei
 .writing .writing-bar [wyon-button] { color: var(--ed-muted); padding-inline: 0.45rem; white-space: nowrap; }
 .writing .writing-bar [wyon-button]:hover:not(:disabled) { color: var(--text); }
 .writing .writing-bar [wyon-button][aria-pressed='true'] { color: var(--accent); }
-.writing .appearance { position: absolute; top: 3rem; right: 1.25rem; z-index: 6; width: 22rem; box-shadow: var(--shadow); color: var(--text); }
-.writing .appearance.row { flex-direction: column; align-items: stretch; gap: 0.6rem; }
-.writing .appearance > label, .writing .appearance > [wyon-field] { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 0; }
-.writing .appearance input[type='range'] { width: 11rem; accent-color: var(--accent); }
 .writing .scroller { flex: 1 1 auto; overflow: auto; padding: 3rem 2rem 6rem; }
 .writing .page-sheet { position: relative; margin: 0 auto; display: grid; grid-template-columns: minmax(0, var(--measure, 40rem)); column-gap: 2rem; justify-content: center; }
 .writing .page-sheet.has-notes { grid-template-columns: minmax(0, var(--measure, 40rem)) 18rem; }
@@ -218,10 +214,11 @@ f-flow .map-card .map-card-body.f-connector { position: static; width: auto; hei
 .writing[data-width='narrow'] { --measure: 32rem; }
 .writing[data-width='medium'] { --measure: 40rem; }
 .writing[data-width='wide'] { --measure: 52rem; }
-.writing .editor { font-family: var(--editor-font, system-ui, sans-serif); font-size: calc(var(--editor-size, 19) * 1px); line-height: var(--editor-line, 1.7); min-width: 0; }
+.writing .editor { font-family: var(--editor-font, system-ui, sans-serif); font-size: var(--editor-size, 19px); line-height: var(--editor-line, 1.7); min-width: 0; }
 .writing .editor .ProseMirror { outline: none; min-height: 60vh; }
 .writing .editor .ProseMirror p { margin: 0 0 0.2em; text-indent: 1.5em; }
 .writing .editor .ProseMirror p:first-child, .writing .editor .ProseMirror h1 + p, .writing .editor .ProseMirror h2 + p, .writing .editor .ProseMirror h3 + p, .writing .editor .ProseMirror hr + p { text-indent: 0; }
+.writing .editor .ProseMirror > p.dialogue.dialogue { text-indent: 1.5em; }
 .writing.justify .editor .ProseMirror p { text-align: justify; hyphens: auto; }
 .writing .editor .ProseMirror h1, .writing .editor .ProseMirror h2, .writing .editor .ProseMirror h3 { text-align: center; text-indent: 0; margin: 1.6em 0 0.8em; line-height: 1.25; }
 .writing .editor .ProseMirror h1 { font-size: 1.6em; } .writing .editor .ProseMirror h2 { font-size: 1.3em; } .writing .editor .ProseMirror h3 { font-size: 1.1em; }
@@ -262,6 +259,10 @@ f-flow .map-card .map-card-body.f-connector { position: static; width: auto; hei
 .writing .margin-item[data-kind='comment'] .note-icon::before { content: '💬'; }
 .writing .assist { flex: 0 0 17rem; border-left: 1px solid var(--ed-border); background: var(--side); color: var(--text); overflow: auto; padding: 1.1rem 0.7rem; }
 .writing .assist > h2 { margin-top: 0; }
+.writing .appearance .slider { display: flex; align-items: center; gap: 0.6rem; }
+.writing .appearance input[type='range'] { flex: 1 1 auto; min-width: 0; margin: 0; padding: 0; accent-color: var(--accent); }
+.writing .appearance input[type='number'] { flex: none; width: 4.5rem; box-sizing: border-box; }
+.writing .appearance [wyon-field] { margin-bottom: 0.9rem; }
 .writing .tip { margin-bottom: 0.5rem; }
 
 /* ---------- Structure space (structure.md) ---------- */
@@ -527,6 +528,7 @@ fieldset[wyon-card].identity { border-radius: var(--radius); transition: backgro
 wyon-bible-layout { display: block; height: 100%; }
 .bible-detail > wyon-sheet-editor { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
 .save-state { white-space: nowrap; }
+.writing .writing-bar .save-state { margin-right: 1rem; opacity: 0.6; }
 .title-row { display: flex; align-items: center; gap: 0.5rem; }
 .title-row .title-input { flex: 1 1 auto; min-width: 0; }
 /* A pencil right after the title text shows on hover (it can be edited) and hides while editing. */
