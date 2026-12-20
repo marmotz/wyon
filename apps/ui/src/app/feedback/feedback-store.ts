@@ -1,7 +1,6 @@
 import { Service, computed, inject, signal } from '@angular/core';
 import {
   WyonError,
-  type ExportSnapshotSummary,
   type FeedbackFilter,
   type FeedbackItem,
   type FeedbackRoundSummary,
@@ -25,7 +24,6 @@ export class FeedbackStore {
 
   readonly rounds = signal<readonly FeedbackRoundSummary[]>([]);
   readonly items = signal<readonly FeedbackItem[]>([]);
-  readonly snapshots = signal<readonly ExportSnapshotSummary[]>([]);
   readonly texts = signal<readonly TextSummary[]>([]);
   readonly filter = signal<FeedbackFilter>({});
   readonly selectedId = signal<string | null>(null);
@@ -50,15 +48,13 @@ export class FeedbackStore {
       return;
     }
     const filter = this.filter();
-    const [rounds, items, snapshots, texts] = await Promise.all([
+    const [rounds, items, texts] = await Promise.all([
       this.notifier.attempt(() => this.api.listFeedbackRounds()),
       this.notifier.attempt(() => this.api.listFeedback(filter)),
-      this.notifier.attempt(() => this.api.listExportSnapshots()),
       this.notifier.attempt(() => this.api.listTexts()),
     ]);
     this.rounds.set(rounds ?? []);
     this.items.set(items ?? []);
-    this.snapshots.set(snapshots ?? []);
     this.texts.set(texts ?? []);
     if (!this.items().some((i) => i.id === this.selectedId())) {
       this.selectedId.set(this.items()[0]?.id ?? null);
@@ -193,9 +189,5 @@ export class FeedbackStore {
       await this.setFilter({ roundId: null });
     }
     return done;
-  }
-
-  async deleteSnapshot(exportId: string): Promise<boolean> {
-    return this.change(() => this.api.deleteExportSnapshot(exportId));
   }
 }

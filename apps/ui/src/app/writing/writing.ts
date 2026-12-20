@@ -16,6 +16,7 @@ import { TypeSelect } from '../shared/ui/type-select';
 import { Autocomplete } from '../shared/ui/autocomplete';
 import { fold } from '../shared/ui/match-segments';
 import { SheetPanelService } from '../shell/panel/sheet-panel.service';
+import { FeedbackStore } from '../feedback/feedback-store';
 import { EditorController, type MarginItem } from './editor-controller';
 import { EDITOR_FONTS, EDITOR_THEMES, EDITOR_WIDTHS, EditorPrefs, LINE_RANGE, SIZE_RANGE, type EditorTheme } from './editor-prefs';
 import { sheetIdOfHref } from './format/editor-factory';
@@ -131,42 +132,65 @@ const CARD_GAP = 8;
               @for (item of controller.margin(); track item.key) {
                 <div
                   class="margin-item"
+                  [attr.data-entry]="item.key"
                   [class.placed]="tops().has(item.key)"
                   [style.top.px]="tops().get(item.key) ?? null"
                   [attr.data-kind]="item.kind"
                   [class.done]="item.done"
                   data-testid="margin-item"
                 >
-                  <div class="margin-head">
-                    <button type="button" wyon-button variant="ghost" size="sm" class="margin-go" (click)="controller.reveal(item)" [title]="'writing.note.go' | transloco" data-testid="margin-go">
-                      <span class="note-icon" aria-hidden="true"></span> {{ 'writing.note.' + item.kind | transloco }} {{ item.n }}
-                    </button>
-                    <wyon-delete-button [label]="'writing.note.remove' | transloco" testId="margin-remove" (pressed)="removeItem(item)" />
-                  </div>
-                  <textarea
-                    rows="1"
-                    class="margin-text"
-                    [attr.data-key]="item.key"
-                    [attr.aria-label]="'writing.note.text-label' | transloco"
-                    [placeholder]="'writing.note.placeholder' | transloco"
-                    [value]="item.text"
-                    (input)="onMarginInput(item, $event)"
-                    (change)="onMarginChange(item, $event)"
-                    (keydown.enter)="$event.preventDefault(); controller.focus()"
-                    (keydown.escape)="controller.focus()"
-                    data-testid="margin-text"
-                  ></textarea>
-                  @if (item.kind !== 'comment') {
-                    <div class="margin-foot">
-                      @if (item.kind !== 'footnote') {
-                        <wyon-checkbox row small [checked]="item.done" (checkedChange)="controller.toggleNoteDone(item.id)" testId="margin-done">{{ 'writing.note.done' | transloco }}</wyon-checkbox>
+                  @if (item.review; as review) {
+                    <div class="margin-head">
+                      <button type="button" wyon-button variant="ghost" size="sm" class="margin-go" [disabled]="!item.range" (click)="controller.reveal(item)" [title]="'writing.note.go' | transloco" data-testid="margin-go">
+                        <span class="note-icon" aria-hidden="true"></span> {{ 'writing.note.feedback' | transloco }} {{ item.n }} - {{ review.author }}
+                      </button>
+                    </div>
+                    <div class="margin-review" data-testid="margin-review">
+                      @if (!item.range && review.anchor) {
+                        <blockquote>{{ review.anchor }}</blockquote>
+                        <p class="muted small" data-testid="margin-lost">{{ 'writing.note.passage-lost' | transloco }}</p>
                       }
-                      @if (item.kind !== 'review') {
-                        <button type="button" wyon-button variant="ghost" size="sm" class="margin-convert" (click)="convert(item)" data-testid="margin-convert">
-                          {{ (item.kind === 'footnote' ? 'writing.note.to-author' : 'writing.note.to-footnote') | transloco }}
-                        </button>
+                      <p>{{ review.text }}</p>
+                      @for (reply of review.replies; track $index) {
+                        <p class="small"><strong>{{ reply.author }}</strong> {{ reply.text }}</p>
                       }
                     </div>
+                    <div class="margin-foot">
+                      <button type="button" wyon-button variant="ghost" size="sm" (click)="resolveReview(item.id)" data-testid="margin-resolve">{{ 'feedback.resolve' | transloco }}</button>
+                      <button type="button" wyon-button variant="ghost" size="sm" class="margin-convert" (click)="openReview(item.id)" data-testid="margin-open-feedback">{{ 'writing.note.open-feedback' | transloco }}</button>
+                    </div>
+                  } @else {
+                    <div class="margin-head">
+                      <button type="button" wyon-button variant="ghost" size="sm" class="margin-go" (click)="controller.reveal(item)" [title]="'writing.note.go' | transloco" data-testid="margin-go">
+                        <span class="note-icon" aria-hidden="true"></span> {{ 'writing.note.' + item.kind | transloco }} {{ item.n }}
+                      </button>
+                      <wyon-delete-button [label]="'writing.note.remove' | transloco" testId="margin-remove" (pressed)="removeItem(item)" />
+                    </div>
+                    <textarea
+                      rows="1"
+                      class="margin-text"
+                      [attr.data-key]="item.key"
+                      [attr.aria-label]="'writing.note.text-label' | transloco"
+                      [placeholder]="'writing.note.placeholder' | transloco"
+                      [value]="item.text"
+                      (input)="onMarginInput(item, $event)"
+                      (change)="onMarginChange(item, $event)"
+                      (keydown.enter)="$event.preventDefault(); controller.focus()"
+                      (keydown.escape)="controller.focus()"
+                      data-testid="margin-text"
+                    ></textarea>
+                    @if (item.kind !== 'comment') {
+                      <div class="margin-foot">
+                        @if (item.kind !== 'footnote') {
+                          <wyon-checkbox row small [checked]="item.done" (checkedChange)="controller.toggleNoteDone(item.id)" testId="margin-done">{{ 'writing.note.done' | transloco }}</wyon-checkbox>
+                        }
+                        @if (item.kind !== 'review') {
+                          <button type="button" wyon-button variant="ghost" size="sm" class="margin-convert" (click)="convert(item)" data-testid="margin-convert">
+                            {{ (item.kind === 'footnote' ? 'writing.note.to-author' : 'writing.note.to-footnote') | transloco }}
+                          </button>
+                        }
+                      </div>
+                    }
                   }
                 </div>
               }
@@ -338,6 +362,7 @@ export class Writing implements OnDestroy {
   private readonly bible = inject(BibleStore);
   private readonly panel = inject(SheetPanelService);
   private readonly notifier = inject(Notifier);
+  private readonly feedback = inject(FeedbackStore);
   private readonly uiPrefs = inject(UiPrefs);
   private readonly registry = inject(CommandRegistry);
   private readonly transloco = inject(TranslocoService);
@@ -482,6 +507,13 @@ export class Writing implements OnDestroy {
       });
     });
 
+    // The open comments of the reviewers on the text shown, read again when the project changes.
+    effect(() => {
+      const id = this.writing.activeId();
+      this.project.revision();
+      untracked(() => void this.refreshReviews(id));
+    });
+
     // The margin follows the notes at the height of their reference.
     effect(() => {
       this.controller.margin();
@@ -617,6 +649,33 @@ export class Writing implements OnDestroy {
     return `${font.stack}, system-ui, sans-serif`;
   }
 
+  private async refreshReviews(id: string | null): Promise<void> {
+    if (!id || !this.project.isOpen()) {
+      this.controller.setReviewComments([]);
+      return;
+    }
+    const items = await this.notifier.attempt(() => this.api.listFeedback({ textId: id, type: 'comment', status: 'open' }));
+    if (!items || id !== this.writing.activeId()) return;
+    this.controller.setReviewComments(
+      items.map((i) => ({ id: i.id, author: i.person ?? i.author, anchor: i.anchor ?? '', text: i.text ?? '', replies: i.replies })),
+    );
+  }
+
+  protected async resolveReview(id: string): Promise<void> {
+    const done = await this.notifier.attempt(async () => {
+      await this.api.resolveFeedback(id);
+      return true;
+    });
+    if (done) this.project.touch();
+  }
+
+  /** Shows the item in the Retours space, where it can be answered. */
+  protected async openReview(id: string): Promise<void> {
+    this.feedback.filter.set({});
+    this.feedback.select(id);
+    await this.router.navigate(['/feedback']);
+  }
+
   private async refreshProgress(): Promise<void> {
     if (!this.project.isOpen()) return;
     const view = await this.notifier.attempt(() => this.api.getProgress());
@@ -729,7 +788,7 @@ export class Writing implements OnDestroy {
         const top = Math.max(this.controller.editor.view.coordsAtPos(item.pos).top - base, floor);
         if (!Number.isFinite(top)) throw new Error('no layout');
         placed.set(item.key, top);
-        const card = sheet.querySelector(`[data-key="${item.key}"]`)?.closest<HTMLElement>('.margin-item');
+        const card = sheet.querySelector<HTMLElement>(`[data-entry="${item.key}"]`);
         floor = top + (card?.offsetHeight ?? 0) + CARD_GAP;
       }
       this.tops.set(placed);

@@ -87,9 +87,9 @@ export class Nav {
   private readonly visible = computed(() => this.items.filter((i) => !i.space.hidden && (!i.space.requiresProject || this.project.isOpen())));
   protected readonly main = computed(() => this.visible().filter((i) => i.space.placement === 'main'));
   protected readonly top = computed(() => this.main().filter((i) => !i.space.group));
-  /** The labelled sections (create, follow), in navigation order; an empty one is left out. */
+  /** The labelled sections (create, follow, exchange), in navigation order; an empty one is left out. */
   protected readonly sections = computed(() =>
-    (['create', 'follow'] as const)
+    (['create', 'follow', 'exchange'] as const)
       .map((group) => ({ group, items: this.main().filter((i) => i.space.group === group) }))
       .filter((section) => section.items.length > 0),
   );

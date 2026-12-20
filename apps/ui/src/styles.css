@@ -225,7 +225,7 @@ f-flow .map-card .map-card-body.f-connector { position: static; width: auto; hei
 .writing .editor .ProseMirror hr { border: none; text-align: center; margin: 1.5em 0; }
 .writing .editor .ProseMirror hr::after { content: '*  *  *'; color: var(--ed-muted); letter-spacing: 0.4em; }
 .writing .editor a.sheet-link { color: var(--ed-link); text-decoration: underline dotted; cursor: text; }
-.writing .editor mark.commented { background: var(--ed-comment); color: inherit; border-radius: 2px; }
+.writing .editor mark.commented, .writing .editor span.commented { background: var(--ed-comment); color: inherit; border-radius: 2px; }
 .writing .editor .note-ref { cursor: default; font-size: 0.7em; font-weight: 700; padding: 0 0.15em; border-radius: 3px; vertical-align: super; line-height: 0; }
 .writing .editor .note-ref::after { content: attr(data-n); }
 .writing .editor .note-footnote { color: var(--ed-footnote); }
@@ -245,7 +245,10 @@ f-flow .map-card .map-card-body.f-connector { position: static; width: auto; hei
 .writing .margin-item:focus-within { border-color: var(--note); }
 .writing .margin-item[data-kind='author'] { --note: var(--ed-author); }
 .writing .margin-item[data-kind='review'] { --note: var(--ed-review); }
-.writing .margin-item[data-kind='comment'] { --note: #c77a1a; }
+.writing .margin-item[data-kind='comment'], .writing .margin-item[data-kind='feedback'] { --note: #c77a1a; }
+.writing .margin-review { padding: 0.3rem 0.35rem 0; overflow-wrap: anywhere; }
+.writing .margin-review p { margin: 0 0 0.3rem; white-space: pre-wrap; }
+.writing .margin-review blockquote { margin: 0 0 0.4rem; padding-left: 0.6rem; border-left: 3px solid var(--border); color: var(--muted); }
 .writing .margin-item.done { opacity: 0.6; }
 .writing .margin-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; border-radius: var(--radius); }
 .writing .margin-go { min-width: 0; padding: 0.15rem 0.35rem; white-space: nowrap; color: var(--note); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; }
@@ -256,7 +259,7 @@ f-flow .map-card .map-card-body.f-connector { position: static; width: auto; hei
 .writing .note-icon::before { content: '†'; }
 .writing .margin-item[data-kind='author'] .note-icon::before { content: '✎'; }
 .writing .margin-item[data-kind='review'] .note-icon::before { content: '✔'; }
-.writing .margin-item[data-kind='comment'] .note-icon::before { content: '💬'; }
+.writing .margin-item[data-kind='feedback'] .note-icon::before, .writing .margin-item[data-kind='comment'] .note-icon::before { content: '💬'; }
 .writing .assist { flex: 0 0 17rem; border-left: 1px solid var(--ed-border); background: var(--side); color: var(--text); overflow: auto; padding: 1.1rem 0.7rem; }
 .writing .assist > h2 { margin-top: 0; }
 .writing .appearance .slider { display: flex; align-items: center; gap: 0.6rem; }

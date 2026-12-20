@@ -5,7 +5,9 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import type { FeedbackItem, FeedbackKind, FeedbackRoundSummary, FeedbackStatus } from '@wyon/core';
 import { ProjectState } from '../core/project/project-state';
 import { Select, type SelectOption } from '../shared/ui/select';
-import { formatTimestamp } from '../shared/ui/date-format';
+import { LocalDatePipe } from '../shared/ui/date-pipe';
+import { DeleteButton } from '../shared/ui/delete-button';
+import { Icon } from '../shared/ui/icon';
 import { FeedbackStore } from './feedback-store';
 import { Button } from '../shared/ui/button';
 import { Field } from '../shared/ui/field';
@@ -31,7 +33,7 @@ export const isChange = (kind: FeedbackKind): boolean => kind !== 'comment';
  */
 @Component({
   selector: 'wyon-feedback',
-  imports: [Empty, PageHeader, List, Callout, Card, Chip, Button, TranslocoPipe, RouterLink, Select, Field, Checkbox, Suggest],
+  imports: [Empty, PageHeader, List, Callout, Card, Chip, Button, TranslocoPipe, RouterLink, Select, Field, Checkbox, Suggest, DeleteButton, Icon, LocalDatePipe],
   template: `
     <section class="page feedback" data-testid="feedback">
       <wyon-page-header [heading]="'nav.feedback' | transloco" [hint]="'feedback.hint' | transloco" actions>
@@ -40,14 +42,18 @@ export const isChange = (kind: FeedbackKind): boolean => kind !== 'comment';
       </wyon-page-header>
 
       @if (store.rounds().length === 0) {
-        <p wyon-empty data-testid="feedback-empty">{{ 'feedback.empty' | transloco }}</p>
+        <div wyon-card class="nothing">
+          <svg wyon-icon name="document"></svg>
+          <p wyon-empty data-testid="feedback-empty">{{ 'feedback.empty' | transloco }}</p>
+        </div>
       }
 
       @for (round of store.rounds(); track round.id) {
-        <div wyon-card class="round" data-testid="round" [attr.data-round]="round.id">
-          <div class="row wrap">
-            <strong class="grow">{{ round.fileName || round.id }}</strong>
-            <span class="muted small">{{ date(round.importedAt) }}</span>
+        <div wyon-card variant="plain" class="round" data-testid="round" [attr.data-round]="round.id">
+          <div class="row wrap round-head deletable">
+            <svg wyon-icon class="node-icon" name="document"></svg>
+            <strong>{{ round.fileName || round.id }}</strong>
+            <span class="grow muted small">{{ round.importedAt | wyonDate }}</span>
             <span wyon-chip data-testid="round-open">{{ 'feedback.round-open' | transloco: { open: round.open, total: round.items } }}</span>
             @if (round.unattached > 0) {
               <span wyon-chip tone="danger" data-testid="round-unattached">{{ 'feedback.round-unattached' | transloco: { count: round.unattached } }}</span>
@@ -55,16 +61,16 @@ export const isChange = (kind: FeedbackKind): boolean => kind !== 'comment';
             @if (round.exportId && !round.snapshotUsed) {
               <span wyon-chip data-testid="round-nosnapshot" [attr.title]="'feedback.no-snapshot-hint' | transloco">{{ 'feedback.no-snapshot' | transloco }}</span>
             }
-            <button type="button" wyon-button variant="ghost" (click)="store.setFilter({ roundId: store.filter().roundId === round.id ? null : round.id })" [attr.aria-pressed]="store.filter().roundId === round.id" data-testid="round-filter">{{ 'feedback.round-show' | transloco }}</button>
-            <button type="button" wyon-button variant="ghost-danger" (click)="store.deleteRound(round.id)" data-testid="round-delete">{{ 'feedback.round-delete' | transloco }}</button>
+            <button type="button" wyon-button variant="ghost" size="sm" (click)="store.setFilter({ roundId: store.filter().roundId === round.id ? null : round.id })" [attr.aria-pressed]="store.filter().roundId === round.id" data-testid="round-filter">{{ 'feedback.round-show' | transloco }}</button>
+            <wyon-delete-button [label]="'feedback.round-delete' | transloco" testId="round-delete" (pressed)="store.deleteRound(round.id)" />
           </div>
           <ul wyon-list data-testid="authors">
             @for (author of round.authors; track author.name) {
-              <li class="row wrap" data-testid="author" [attr.data-author]="author.name">
+              <li class="author" data-testid="author" [attr.data-author]="author.name">
                 <strong>{{ author.name }}</strong>
                 <span class="muted small">{{ 'feedback.author-counts' | transloco: { changes: author.changes, comments: author.comments } }}</span>
-                <label class="row">
-                  <span class="small">{{ 'feedback.person' | transloco }}</span>
+                <label class="row person">
+                  <span class="muted small">{{ 'feedback.person' | transloco }}</span>
                   <wyon-suggest [suggestions]="store.persons()">
                     <input
                       type="text"
@@ -83,56 +89,54 @@ export const isChange = (kind: FeedbackKind): boolean => kind !== 'comment';
 
       @if (store.rounds().length > 0) {
         <h2>{{ 'feedback.items' | transloco }}</h2>
-        <div class="row wrap" role="search" data-testid="filters">
-          <div class="row">
-            <span class="small">{{ 'feedback.filter-person' | transloco }}</span>
-            <wyon-select [label]="'feedback.filter-person' | transloco" [options]="personOptions()" [value]="store.filter().person ?? ''" [emptyLabel]="'feedback.all' | transloco" (picked)="store.setFilter({ person: $event })" testId="filter-person" />
+        <div wyon-card class="filters" role="search" data-testid="filters">
+          <div wyon-field [label]="'feedback.filter-person' | transloco">
+            <wyon-select [label]="'feedback.filter-person' | transloco" [options]="personOptions()" [value]="store.filter().person ?? ''" [emptyLabel]="'feedback.all' | transloco" [block]="true" (picked)="store.setFilter({ person: $event })" testId="filter-person" />
           </div>
-          <div class="row">
-            <span class="small">{{ 'feedback.filter-type' | transloco }}</span>
-            <wyon-select [label]="'feedback.filter-type' | transloco" [options]="typeOptions()" [value]="store.filter().type ?? ''" [emptyLabel]="'feedback.all' | transloco" (picked)="store.setFilter({ type: $event })" testId="filter-type" />
+          <div wyon-field [label]="'feedback.filter-type' | transloco">
+            <wyon-select [label]="'feedback.filter-type' | transloco" [options]="typeOptions()" [value]="store.filter().type ?? ''" [emptyLabel]="'feedback.all' | transloco" [block]="true" (picked)="store.setFilter({ type: $event })" testId="filter-type" />
           </div>
-          <div class="row">
-            <span class="small">{{ 'feedback.filter-status' | transloco }}</span>
-            <wyon-select [label]="'feedback.filter-status' | transloco" [options]="statusOptions()" [value]="store.filter().status ?? ''" [emptyLabel]="'feedback.all' | transloco" (picked)="store.setFilter({ status: $event })" testId="filter-status" />
+          <div wyon-field [label]="'feedback.filter-status' | transloco">
+            <wyon-select [label]="'feedback.filter-status' | transloco" [options]="statusOptions()" [value]="store.filter().status ?? ''" [emptyLabel]="'feedback.all' | transloco" [block]="true" (picked)="store.setFilter({ status: $event })" testId="filter-status" />
           </div>
-          <div class="row">
-            <span class="small">{{ 'feedback.filter-text' | transloco }}</span>
-            <wyon-select [label]="'feedback.filter-text' | transloco" [options]="textOptions()" [value]="store.filter().textId ?? ''" [emptyLabel]="'feedback.all' | transloco" (picked)="store.setFilter({ textId: $event })" testId="filter-text" />
+          <div wyon-field [label]="'feedback.filter-text' | transloco">
+            <wyon-select [label]="'feedback.filter-text' | transloco" [options]="textOptions()" [value]="store.filter().textId ?? ''" [emptyLabel]="'feedback.all' | transloco" [block]="true" (picked)="store.setFilter({ textId: $event })" testId="filter-text" />
           </div>
           <wyon-checkbox row [checked]="store.filter().unattached === true" (checkedChange)="store.setFilter({ unattached: $event })" testId="filter-unattached"><span class="small">{{ 'feedback.filter-unattached' | transloco }}</span></wyon-checkbox>
         </div>
 
         <div class="split">
-          <ul wyon-list variant="lines" data-testid="item-list">
-            @for (item of store.items(); track item.id) {
-              <li [class.selected]="item.id === store.selectedId()">
-                <button type="button" wyon-button variant="ghost" left block (click)="store.select(item.id)" [attr.aria-current]="item.id === store.selectedId()" data-testid="item" [attr.data-item]="item.id" [attr.data-status]="item.status">
-                  <span class="row wrap">
-                    <span wyon-chip>{{ 'feedback.kind.' + item.kind | transloco }}</span>
-                    <span wyon-chip data-testid="item-status">{{ 'feedback.status.' + item.status | transloco }}</span>
-                    <span class="small">{{ item.person ?? item.author }}</span>
-                  </span>
-                  <span class="excerpt">{{ summary(item) }}</span>
-                  @if (item.textId === null) {
-                    <span wyon-chip tone="danger" class="small">{{ 'feedback.unattached' | transloco }}</span>
-                  } @else {
-                    <span class="muted small">{{ store.titleOf(item.textId) }}</span>
-                  }
-                </button>
-              </li>
-            } @empty {
-              <li wyon-empty data-testid="items-empty">{{ 'feedback.no-items' | transloco }}</li>
-            }
-          </ul>
+          <div wyon-card variant="plain" class="items">
+            <ul wyon-list data-testid="item-list">
+              @for (item of store.items(); track item.id) {
+                <li>
+                  <button type="button" wyon-button variant="ghost" left block class="item" (click)="store.select(item.id)" [attr.aria-current]="item.id === store.selectedId()" data-testid="item" [attr.data-item]="item.id" [attr.data-status]="item.status">
+                    <span class="row wrap">
+                      <span wyon-chip>{{ 'feedback.kind.' + item.kind | transloco }}</span>
+                      <span wyon-chip data-testid="item-status">{{ 'feedback.status.' + item.status | transloco }}</span>
+                      <span class="small">{{ item.person ?? item.author }}</span>
+                    </span>
+                    <span class="excerpt">{{ summary(item) }}</span>
+                    @if (item.textId === null) {
+                      <span wyon-chip tone="danger" class="small">{{ 'feedback.unattached' | transloco }}</span>
+                    } @else {
+                      <span class="muted small">{{ store.titleOf(item.textId) }}</span>
+                    }
+                  </button>
+                </li>
+              } @empty {
+                <li wyon-empty class="no-item" data-testid="items-empty">{{ 'feedback.no-items' | transloco }}</li>
+              }
+            </ul>
+          </div>
 
           <div>
             @if (store.selected(); as item) {
-              <article wyon-card data-testid="detail" [attr.data-item]="item.id">
-                <div class="row wrap">
+              <article wyon-card class="detail" data-testid="detail" [attr.data-item]="item.id">
+                <div class="row wrap item-head">
                   <h3 class="grow">{{ 'feedback.kind.' + item.kind | transloco }} - {{ item.person ?? item.author }}</h3>
-                  <button type="button" wyon-button variant="ghost" (click)="store.move(-1)" data-testid="item-previous">{{ 'feedback.previous' | transloco }}</button>
-                  <button type="button" wyon-button variant="ghost" (click)="store.move(1)" data-testid="item-next">{{ 'feedback.next' | transloco }}</button>
+                  <button type="button" wyon-button variant="ghost" size="sm" (click)="store.move(-1)" data-testid="item-previous">{{ 'feedback.previous' | transloco }}</button>
+                  <button type="button" wyon-button variant="ghost" size="sm" (click)="store.move(1)" data-testid="item-next">{{ 'feedback.next' | transloco }}</button>
                 </div>
                 @if (item.textId; as id) {
                   <p class="small">
@@ -142,32 +146,26 @@ export const isChange = (kind: FeedbackKind): boolean => kind !== 'comment';
                   </p>
                 }
 
-                @if (item.kind === 'comment') {
-                  @if (item.anchor) {
-                    <blockquote class="anchor" data-testid="anchor">{{ item.anchor }}</blockquote>
+                <div class="passage">
+                  @if (item.kind === 'comment') {
+                    @if (item.anchor) {
+                      <blockquote class="anchor" data-testid="anchor">{{ item.anchor }}</blockquote>
+                    }
+                    <p data-testid="comment-text">{{ item.text }}</p>
+                  } @else {
+                    <p class="proposal" data-testid="proposal">
+                      @if (item.before) {
+                        <del class="del" data-testid="before">{{ item.before }}</del>
+                      }
+                      @if (item.after) {
+                        <ins class="ins" data-testid="after">{{ item.after }}</ins>
+                      }
+                    </p>
                   }
-                  <p data-testid="comment-text">{{ item.text }}</p>
-                } @else {
-                  <p class="proposal" data-testid="proposal">
-                    @if (item.before) {
-                      <del class="del" data-testid="before">{{ item.before }}</del>
-                    }
-                    @if (item.after) {
-                      <ins class="ins" data-testid="after">{{ item.after }}</ins>
-                    }
-                  </p>
-                }
+                </div>
 
                 @if (store.conflicts().has(item.id)) {
                   <div wyon-callout variant="warn" role="alert" data-testid="item-conflict">{{ 'feedback.conflict' | transloco }}</div>
-                }
-
-                @if (item.replies.length > 0) {
-                  <ul wyon-list data-testid="replies">
-                    @for (r of item.replies; track $index) {
-                      <li class="small"><strong>{{ r.author }}</strong> <span class="muted">{{ date(r.date) }}</span><br />{{ r.text }}</li>
-                    }
-                  </ul>
                 }
 
                 @if (item.textId === null) {
@@ -202,10 +200,19 @@ export const isChange = (kind: FeedbackKind): boolean => kind !== 'comment';
                   }
                 </div>
 
-                <label wyon-field [label]="'feedback.reply' | transloco">
-                  <textarea rows="2" [value]="replyText()" (input)="replyText.set(value($event))" data-testid="reply-text"></textarea>
-                </label>
-                <button type="button" wyon-button [disabled]="replyText().trim() === ''" (click)="sendReply(item)" data-testid="reply-send">{{ 'feedback.reply-send' | transloco }}</button>
+                <div class="replies">
+                  @if (item.replies.length > 0) {
+                    <ul wyon-list data-testid="replies">
+                      @for (r of item.replies; track $index) {
+                        <li class="small reply"><strong>{{ r.author }}</strong> <span class="muted">{{ r.date | wyonDate }}</span><br />{{ r.text }}</li>
+                      }
+                    </ul>
+                  }
+                  <label wyon-field [label]="'feedback.reply' | transloco">
+                    <textarea rows="2" [value]="replyText()" (input)="replyText.set(value($event))" data-testid="reply-text"></textarea>
+                  </label>
+                  <button type="button" wyon-button [disabled]="replyText().trim() === ''" (click)="sendReply(item)" data-testid="reply-send">{{ 'feedback.reply-send' | transloco }}</button>
+                </div>
               </article>
             } @else {
               <p wyon-empty>{{ 'feedback.select' | transloco }}</p>
@@ -213,33 +220,39 @@ export const isChange = (kind: FeedbackKind): boolean => kind !== 'comment';
           </div>
         </div>
       }
-
-      <h2>{{ 'feedback.snapshots' | transloco }}</h2>
-      <p class="muted small">{{ 'feedback.snapshots-hint' | transloco }}</p>
-      <ul wyon-list variant="lines" data-testid="snapshots">
-        @for (s of store.snapshots(); track s.exportId) {
-          <li class="row wrap" data-testid="snapshot" [attr.data-export]="s.exportId">
-            <span class="grow">
-              {{ date(s.createdAt) }}
-              <span class="muted small">{{ 'feedback.snapshot-texts' | transloco: { count: s.texts.length } }}</span>
-              @if (s.targets.length > 0) {
-                <span wyon-chip>{{ s.targets.join(', ') }}</span>
-              }
-            </span>
-            <button type="button" wyon-button variant="ghost-danger" (click)="store.deleteSnapshot(s.exportId)" data-testid="snapshot-delete">{{ 'feedback.snapshot-delete' | transloco }}</button>
-          </li>
-        } @empty {
-          <li wyon-empty data-testid="snapshots-empty">{{ 'feedback.snapshots-empty' | transloco }}</li>
-        }
-      </ul>
     </section>
   `,
   styles: `
-    .round { margin: 0.5rem 0; }
-    .anchor { margin: 0.5rem 0; padding-left: 0.75rem; border-left: 3px solid var(--border); color: var(--muted); }
+    .nothing { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; padding: 2.5rem 1.5rem; text-align: center; }
+    .nothing svg { width: 2.8rem; height: 2.8rem; color: var(--accent); }
+    .nothing p { margin: 0; max-width: 28rem; }
+    .round { display: block; margin-bottom: 0.75rem; }
+    .round-head { padding: 0.55rem 0.75rem 0.55rem 1.1rem; background: var(--surface-2); border-radius: var(--radius) var(--radius) 0 0; }
+    .author { display: grid; grid-template-columns: minmax(6rem, 12rem) minmax(0, 1fr) auto; align-items: center; gap: 0.5rem 1rem; padding: 0.5rem 1.1rem; }
+    .author + .author { border-top: 1px solid var(--border); }
+    .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0 0.75rem; align-items: end; }
+    .filters [wyon-field] { margin: 0; }
+    .filters wyon-checkbox { align-self: center; }
+    .items { display: block; align-self: start; padding: 0.35rem; }
+    .items li + li { border-top: 1px solid var(--border); }
+    .item { gap: 0.3rem; padding: 0.6rem 0.7rem; }
+    .item[aria-current='true'] { background: var(--accent-soft); }
+    .no-item { padding: 0.6rem 0.7rem; }
+    .detail { display: flex; flex-direction: column; gap: 0.75rem; }
+    .detail > * { margin: 0; }
+    .item-head h3 { margin: 0; }
+    .passage { padding: 0.75rem 1rem; border-radius: var(--radius); background: var(--surface-2); }
+    .passage > * { margin: 0; }
+    .passage > * + * { margin-top: 0.6rem; }
+    .anchor { padding-left: 0.75rem; border-left: 3px solid var(--accent); color: var(--muted); }
     .proposal { white-space: pre-wrap; }
     .ins { background: color-mix(in srgb, #1a7f37 22%, transparent); text-decoration: none; }
     .del { background: color-mix(in srgb, var(--danger) 22%, transparent); }
+    .replies { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; padding-top: 0.75rem; border-top: 1px solid var(--border); }
+    .replies > * { align-self: stretch; margin: 0; }
+    .replies > button { align-self: flex-start; }
+    .reply + .reply { margin-top: 0.5rem; }
+    @container (max-width: 34rem) { .author { grid-template-columns: minmax(0, 1fr); } }
   `,
 })
 export class Feedback {
@@ -283,10 +296,6 @@ export class Feedback {
 
   protected value(event: Event): string {
     return (event.target as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement).value;
-  }
-
-  protected date(iso: string): string {
-    return iso === '' ? '' : formatTimestamp(iso, this.transloco);
   }
 
   protected summary(item: FeedbackItem): string {
