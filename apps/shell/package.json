@@ -2,6 +2,7 @@
   "name": "@wyon/shell",
   "version": "0.0.0",
   "private": true,
+  "license": "GPL-3.0-or-later",
   "description": "WYON desktop shell prototype",
   "author": "WYON <contact@wyon.invalid>",
   "main": "dist/main.js",
