@@ -1,4 +1,5 @@
 import { Service, computed, inject, signal } from '@angular/core';
+import type { SheetSummary } from '@wyon/core';
 import { BibleStore, linkKey, type SheetLinkView } from '../bible-store';
 import { ProjectState } from '../../core/project/project-state';
 
@@ -11,6 +12,7 @@ export interface MapCard {
   readonly id: string;
   readonly title: string;
   readonly type: string;
+  readonly avatar?: SheetSummary['avatar'];
 }
 
 export interface MapLink {
@@ -30,8 +32,9 @@ export interface MapFilters {
 export const EMPTY_FILTERS: MapFilters = { types: new Set(), text: '', linkedTo: null };
 export const POSITIONS_KEY_PREFIX = 'wyon.link-map.positions.';
 
-const CARD_WIDTH = 220;
-const CARD_HEIGHT = 120;
+/** Cell of the default grid: a card and the room around it for its lines. */
+const CARD_WIDTH = 270;
+const CARD_HEIGHT = 150;
 
 /** Pure filter (D65): by type, by title text, by neighbourhood of a card. */
 export function filterCards(cards: readonly MapCard[], links: readonly MapLink[], filters: MapFilters): MapCard[] {
@@ -73,7 +76,7 @@ export class LinkMapStore {
   private readonly remembered = signal<Readonly<Record<string, Position>>>({});
   private loadedFolder: string | null = null;
 
-  readonly cards = computed<MapCard[]>(() => this.bible.sheets().map((s) => ({ id: s.id, title: s.title || s.id, type: s.type })));
+  readonly cards = computed<MapCard[]>(() => this.bible.sheets().map((s) => ({ id: s.id, title: s.title || s.id, type: s.type, avatar: s.avatar })));
   readonly links = computed<MapLink[]>(() =>
     this.bible.links().map((l: SheetLinkView) => ({ id: l.key, source: l.a, target: l.b, label: [l.labelA, l.labelB].filter(Boolean).join(' / ') })),
   );

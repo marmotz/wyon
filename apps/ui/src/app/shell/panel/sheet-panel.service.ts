@@ -2,6 +2,7 @@ import { Service, computed, inject, signal } from '@angular/core';
 import { BibleStore } from '../../bible/bible-store';
 import { WYON_API } from '../../core/api/wyon-api';
 import { Notifier } from '../../core/util/notifier';
+import { ExpandedCards } from './expanded-cards';
 
 export interface PanelEntry {
   readonly id: string;
@@ -18,6 +19,7 @@ export interface PanelEntry {
  * - the editor calls `showForText(textId)` (or `setAutomatic(ids, context)`) when a text opens: everything
  *   linked to it appears at once (D53);
  * - the author keeps the hand (D54): `open`, `close`, `togglePin`, `toggleCollapse`, `moveTo`;
+ * - a card is folded by default, and its sheet remembers whether the author unfolded it;
  * - "the automatic proposes, the author disposes": a sheet the author closed stays closed until the context changes.
  */
 @Service()
@@ -25,6 +27,7 @@ export class SheetPanelService {
   private readonly api = inject(WYON_API);
   private readonly bible = inject(BibleStore);
   private readonly notifier = inject(Notifier);
+  private readonly expandedCards = inject(ExpandedCards);
 
   readonly entries = signal<readonly PanelEntry[]>([]);
   /** Whether the panel is shown in the layout. */
@@ -48,15 +51,18 @@ export class SheetPanelService {
     this.visible.update((v) => !v);
   }
 
-  /** Opens a sheet by hand, or promotes an automatic one to manual so it survives the next context. */
+  /**
+   * Opens a sheet by hand, or promotes an automatic one to manual so it survives the next context.
+   * Asking again for a card already there unfolds it.
+   */
   open(id: string): void {
     this.dismissed.delete(id);
-    this.entries.update((list) => {
-      const existing = list.find((e) => e.id === id);
-      return existing
-        ? list.map((e) => (e.id === id ? { ...e, origin: 'manual' as const, collapsed: false } : e))
-        : [...list, { id, origin: 'manual' as const, pinned: false, collapsed: false }];
-    });
+    if (this.entries().some((e) => e.id === id)) {
+      this.expandedCards.set([id], true);
+      this.patch(id, (e) => ({ ...e, origin: 'manual', collapsed: false }));
+    } else {
+      this.entries.update((list) => [...list, { id, origin: 'manual' as const, pinned: false, collapsed: !this.expandedCards.has(id) }]);
+    }
     this.visible.set(true);
     this.toReveal.set({ id });
   }
@@ -74,7 +80,10 @@ export class SheetPanelService {
   }
 
   toggleCollapse(id: string): void {
-    this.patch(id, (e) => ({ ...e, collapsed: !e.collapsed }));
+    this.patch(id, (e) => {
+      this.expandedCards.set([id], e.collapsed);
+      return { ...e, collapsed: !e.collapsed };
+    });
   }
 
   /** True when at least one card is open (so the global toggle would fold them). */
@@ -83,6 +92,7 @@ export class SheetPanelService {
   /** Folds every card when one is open, else unfolds them all. */
   toggleAll(): void {
     const collapsed = this.anyExpanded();
+    this.expandedCards.set(this.entries().map((e) => e.id), !collapsed);
     this.entries.update((list) => list.map((e) => ({ ...e, collapsed })));
   }
 
@@ -119,7 +129,7 @@ export class SheetPanelService {
       const known = new Set(stay.map((e) => e.id));
       const fresh = ids
         .filter((id) => !known.has(id) && !this.dismissed.has(id))
-        .map((id) => ({ id, origin: 'auto' as const, pinned: false, collapsed: false }));
+        .map((id) => ({ id, origin: 'auto' as const, pinned: false, collapsed: !this.expandedCards.has(id) }));
       return [...stay, ...fresh];
     });
     if (ids.length > 0) {

@@ -1,0 +1,9 @@
+type = "feature"
+
+en = """
+A new AI skill lists the inconsistencies of the project files, and the skills that create or change files use it to verify their work.
+"""
+
+fr = """
+Une nouvelle skill IA liste les incohérences des fichiers du projet, et les skills qui créent ou modifient des fichiers l’utilisent pour vérifier leur travail.
+"""

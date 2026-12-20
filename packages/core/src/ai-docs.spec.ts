@@ -119,6 +119,7 @@ describe('the skills', () => {
       'wyon-add-text-to-plan',
       'wyon-check-character-physical',
       'wyon-check-chronology',
+      'wyon-check-files',
       'wyon-check-settings',
       'wyon-check-story-consistency',
       'wyon-create-blank-sheet',
@@ -141,6 +142,23 @@ describe('the skills', () => {
     expect(skill).toContain('nickname');
     expect(skill).toContain('plan.yaml');
     expect(docs['skills/wyon-explore-project/references/format.md']).toBeDefined();
+  });
+
+  it('has a read-only skill that lists the same file problems as the application', async () => {
+    const skill = docs['skills/wyon-check-files/SKILL.md']!;
+    expect(skill).toContain('Do not edit any file');
+    expect(docs['skills/wyon-check-files/references/format.md']).toBeDefined();
+    const report = checkLoaded(
+      await loadProject(createMemoryStore({ 'wyon.yaml': 'format: 1\ntitle: T\nlanguage: fr\n', 'fiches/a.md': '---\nid: a\nlinks:\n  - to: a\n---\n' })),
+    );
+    for (const { kind } of report.problems) {
+      expect(skill).toContain(`| \`${kind}\` |`);
+    }
+    expect(report.problems).not.toEqual([]);
+  });
+
+  it.each(['wyon-create-blank-sheet', 'wyon-edit-sheet-fields', 'wyon-create-link', 'wyon-add-text-to-plan'])('%s ends by checking the files it wrote', (name) => {
+    expect(docs[`skills/${name}/SKILL.md`]).toContain('run the wyon-check-files skill');
   });
 
   it('consistency skills never edit anything', () => {

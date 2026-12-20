@@ -136,6 +136,20 @@ describe('FieldEditor', () => {
     expect(host.emitted).toEqual([['a.png', 'b.mp3']]);
   });
 
+  it('takes the context of an identity and of a nickname in a text area', async () => {
+    const { host, fixture, el } = await render(def('character', 'identities'));
+    byTestId(el, 'identity-add').click();
+    await fixture.whenStable();
+    byTestId(el, 'nickname-add').click();
+    await fixture.whenStable();
+    expect(byTestId(el, 'identity-context').tagName).toBe('TEXTAREA');
+    fill(byTestId(el, 'identity-context'), 'Borrowed\nidentity');
+    await fixture.whenStable();
+    fill(byTestId(el, 'nickname-context'), 'At work');
+    await fixture.whenStable();
+    expect(host.value()).toEqual([{ firstName: '', context: 'Borrowed\nidentity', nicknames: [{ name: '', context: 'At work' }] }]);
+  });
+
   it('edits character identities with nicknames and their context', async () => {
     const { host, fixture, el } = await render(def('character', 'identities'));
     byTestId(el, 'identity-add').click();
@@ -144,7 +158,7 @@ describe('FieldEditor', () => {
     await fixture.whenStable();
     byTestId(el, 'nickname-add').click();
     await fixture.whenStable();
-    const nick = el.querySelectorAll<HTMLInputElement>('.nick input');
+    const nick = el.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('.nick input, .nick textarea');
     fill(nick[0]!, 'Bobby');
     await fixture.whenStable();
     fill(nick[1]!, 'close friends');

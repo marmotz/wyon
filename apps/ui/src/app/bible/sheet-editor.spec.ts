@@ -84,7 +84,7 @@ describe('SheetEditor', () => {
     expect(byTestId<HTMLInputElement>(el, 'title').value).toBe('Alice Martin');
     expect(selectedValue(el, 'type')).toBe('character');
     const names = allByTestId(el, 'type-fields').flatMap((f) => [...f.querySelectorAll('[data-testid^="field-"]')].map((e) => e.getAttribute('data-testid')));
-    expect(names).toEqual(expect.arrayContaining(['field-identities', 'field-role', 'field-birthDate', 'field-voice']));
+    expect(names).toEqual(expect.arrayContaining(['field-identities', 'field-role', 'field-birthDate', 'field-fears']));
     expect(el.querySelector('[data-testid="save"]')).toBeNull();
     expect(byTestId(el, 'save-state').textContent).toContain('Saved');
   });

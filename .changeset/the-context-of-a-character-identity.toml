@@ -1,0 +1,9 @@
+type = "change"
+
+en = """
+The context of a character identity or nickname is written in a two-line text area.
+"""
+
+fr = """
+Le contexte d'une identité ou d'un surnom de personnage se saisit dans une zone de texte de deux lignes.
+"""

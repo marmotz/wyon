@@ -21,7 +21,7 @@ No fields that evolve within the sheet. When a character, a place or an object d
 ### Character
 - **Identities**: a character has one or several identities. Most have only one.
 - For **each identity**: first name, last name, nicknames with their context (for example "Bobby" for close friends, "The village killer" for the police and the press), context of the identity (other family, false identity, etc.).
-- Role in the story, age or birth date (C), death date (C), physical appearance (C) (height, eyes, hair, distinctive marks), personality, backstory, goals, fears, voice and way of speaking.
+- Role in the story, occupation, age or birth date (C), death date (C), physical appearance (C) (height, eyes, hair, distinctive marks), personality, backstory, goals, fears.
 
 Example: Robert MACHIN, nickname "Bobby" for close friends, "The village killer" for the police and the press, and a second identity under another name in another life.
 

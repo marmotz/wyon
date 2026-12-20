@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { BibleStore } from '../../bible/bible-store';
 import { setupHarness } from '../../../testing/harness';
 import { SheetPanelService } from './sheet-panel.service';
@@ -7,14 +7,17 @@ import { SheetPanelService } from './sheet-panel.service';
 const ids = (panel: SheetPanelService): string[] => panel.entries().map((e) => e.id);
 
 describe('SheetPanelService', () => {
+  beforeEach(() => localStorage.clear());
+
   it('opens a sheet by hand once, and shows the panel', async () => {
     await setupHarness({ project: true });
     const panel = TestBed.inject(SheetPanelService);
     expect(panel.visible()).toBe(false);
     panel.open('a');
+    expect(panel.entries()[0]).toMatchObject({ origin: 'manual', pinned: false, collapsed: true });
     panel.open('a');
     expect(ids(panel)).toEqual(['a']);
-    expect(panel.entries()[0]).toMatchObject({ origin: 'manual', pinned: false, collapsed: false });
+    expect(panel.entries()[0]?.collapsed).toBe(false);
     expect(panel.visible()).toBe(true);
   });
 
@@ -27,7 +30,7 @@ describe('SheetPanelService', () => {
     panel.togglePin('a');
     panel.toggleCollapse('b');
     expect(panel.entries().find((e) => e.id === 'a')?.pinned).toBe(true);
-    expect(panel.entries().find((e) => e.id === 'b')?.collapsed).toBe(true);
+    expect(panel.entries().find((e) => e.id === 'b')?.collapsed).toBe(false);
     panel.close('c');
     expect(ids(panel)).toEqual(['a', 'b']);
   });
@@ -51,8 +54,29 @@ describe('SheetPanelService', () => {
     panel.setAutomatic(['a', 'b'], 't1');
     panel.toggleCollapse('a');
     panel.setAutomatic(['a', 'b'], 't1');
-    expect(panel.entries().find((e) => e.id === 'a')?.collapsed).toBe(true);
-    expect(panel.entries().find((e) => e.id === 'b')?.collapsed).toBe(false);
+    expect(panel.entries().find((e) => e.id === 'a')?.collapsed).toBe(false);
+    expect(panel.entries().find((e) => e.id === 'b')?.collapsed).toBe(true);
+  });
+
+  it('remembers per project which cards were unfolded, however they come back', async () => {
+    await setupHarness({ project: true });
+    const panel = TestBed.inject(SheetPanelService);
+    const collapsed = (id: string): boolean | undefined => panel.entries().find((e) => e.id === id)?.collapsed;
+    panel.open('a');
+    panel.open('b');
+    panel.toggleCollapse('a');
+    panel.close('a');
+    panel.close('b');
+    panel.setAutomatic(['a', 'b'], 't1');
+    expect(collapsed('a')).toBe(false);
+    expect(collapsed('b')).toBe(true);
+    panel.toggleCollapse('a');
+    panel.clearAutomatic();
+    panel.open('a');
+    expect(collapsed('a')).toBe(true);
+    panel.open('a');
+    expect(collapsed('a')).toBe(false);
+    expect(Object.entries(localStorage).find(([k]) => k.startsWith('wyon.expanded-cards:'))?.[1]).toBe('["a"]');
   });
 
   it('setAutomatic keeps the order the author gave to automatic entries', async () => {

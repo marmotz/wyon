@@ -1,0 +1,9 @@
+type = "change"
+
+en = """
+The cards of the sheet panel are folded by default, and each sheet remembers whether you unfolded it.
+"""
+
+fr = """
+Les cartes du panneau des fiches sont repliées par défaut, et chaque fiche retient si vous l'avez dépliée.
+"""

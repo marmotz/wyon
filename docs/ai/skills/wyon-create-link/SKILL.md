@@ -20,3 +20,6 @@ links:
 ```
 
 Check: both files changed, each pointing at the other's identifier. A link on one side only is reported by WYON.
+
+Finally, run the wyon-check-files skill on both sheets. Fix every problem your change introduced, run it again
+until none is left, and tell the author about the problems that were already there without fixing them.

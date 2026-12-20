@@ -27,6 +27,8 @@ import { LastSheet } from './last-sheet';
 import { SheetPanelService } from '../shell/panel/sheet-panel.service';
 import { toAvatarPng } from './avatar-image';
 import { BibleStore } from './bible-store';
+import { fieldRows } from './field-rows';
+import { SHEET_TYPE_ICONS } from './sheet-type-icons';
 import { FieldEditor } from './field-editor';
 import { cleanFieldValue, sameValue } from './field-format';
 import { LinksEditor } from './links-editor';
@@ -76,6 +78,9 @@ const AVATAR_DEFAULT = 'default';
         </div>
         <wyon-confirm #confirmDelete testId="delete-confirm" [message]="'sheet.delete-confirm' | transloco" [confirmLabel]="'sheet.delete' | transloco" (confirmed)="remove()" />
         <div class="row wrap detail-bar">
+          @if (typeIcon(); as icon) {
+            <svg wyon-icon class="kind-icon" [d]="icon"></svg>
+          }
           <span class="kind grow">{{ knownType() ? ('sheet.type.' + type() | transloco) : type() }}</span>
           <span class="muted small save-state" aria-live="polite" data-testid="save-state">
             @if (saving()) {
@@ -124,16 +129,20 @@ const AVATAR_DEFAULT = 'default';
         </div>
 
         <div class="fields" data-testid="type-fields">
-          @for (def of defs(); track def.name) {
-            <wyon-field-editor
-              [def]="def"
-              [value]="fields()[def.name]"
-              [sheets]="store.sheets()"
-              [texts]="store.texts()"
-              [selfId]="sheet.id"
-              [problem]="problemOf(def.name)"
-              (valueChange)="setField(def.name, $event)"
-            />
+          @for (row of rows(); track $index) {
+            <div class="field-row" [class.auto]="row.auto" [style.--cols]="row.fields.length" data-testid="field-row">
+              @for (def of row.fields; track def.name) {
+                <wyon-field-editor
+                  [def]="def"
+                  [value]="fields()[def.name]"
+                  [sheets]="store.sheets()"
+                  [texts]="store.texts()"
+                  [selfId]="sheet.id"
+                  [problem]="problemOf(def.name)"
+                  (valueChange)="setField(def.name, $event)"
+                />
+              }
+            </div>
           }
         </div>
 
@@ -188,7 +197,7 @@ export class SheetEditor {
   /** The known types, plus the stored one when it is not (it stays selectable as it is). */
   protected readonly typeOptions = computed<SelectOption[]>(() => {
     this.lang();
-    const options = SHEET_TYPES.map((t) => ({ id: t, label: this.transloco.translate(`sheet.type.${t}`) }));
+    const options = SHEET_TYPES.map((t) => ({ id: t, label: this.transloco.translate(`sheet.type.${t}`), icon: SHEET_TYPE_ICONS[t] }));
     return this.knownType() ? options : [...options, { id: this.type(), label: this.type() }];
   });
   protected readonly hasAvatarImage = computed(() => {
@@ -221,6 +230,14 @@ export class SheetEditor {
   protected readonly defs = computed(() => {
     const type = this.type();
     return isSheetType(type) ? SHEET_FIELDS[type] : [];
+  });
+  protected readonly rows = computed(() => {
+    const type = this.type();
+    return isSheetType(type) ? fieldRows(type) : [];
+  });
+  protected readonly typeIcon = computed(() => {
+    const type = this.type();
+    return isSheetType(type) ? SHEET_TYPE_ICONS[type] : null;
   });
   /** The sheet as the list sees it: the avatar changes at once, outside the draft. */
   protected readonly avatarSheet = computed<Pick<SheetSummary, 'id' | 'title' | 'avatar'>>(() => {

@@ -1,0 +1,9 @@
+type = "change"
+
+en = """
+Redesign the link map: sheet cards with avatar and link count, lighter filters, floating details of the selected sheet.
+"""
+
+fr = """
+Nouvelle présentation de la carte de liens : cartes avec avatar et nombre de liens, filtres allégés, détails de la fiche sélectionnée en surimpression.
+"""
