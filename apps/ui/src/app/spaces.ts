@@ -131,6 +131,15 @@ export const SPACES: readonly SpaceDefinition[] = [
     route: { loadComponent: () => import('./typography/typography').then((m) => m.Typography) },
   },
   {
+    id: 'changelog',
+    path: 'changelog',
+    labelKey: 'nav.changelog',
+    order: 80,
+    requiresProject: false,
+    placement: 'footer',
+    route: { loadComponent: () => import('./changelog/changelog').then((m) => m.Changelog) },
+  },
+  {
     id: 'settings',
     path: 'settings',
     labelKey: 'nav.settings',

@@ -1,5 +1,6 @@
 import { ApplicationConfig, inject, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideRouter, withComponentInputBinding, withHashLocation } from '@angular/router';
+import { ChangelogState } from './changelog/changelog-state';
 import { provideCommands } from './core/commands/command-registry';
 import { LanguageService, provideI18n } from './core/i18n/i18n';
 import { ProjectState } from './core/project/project-state';
@@ -25,8 +26,10 @@ export const appConfig: ApplicationConfig = {
       // inject() only works before the first await
       const language = inject(LanguageService);
       const project = inject(ProjectState);
+      const changelog = inject(ChangelogState);
       await language.init();
       await project.bootstrap();
+      await changelog.check();
     }),
   ],
 };
