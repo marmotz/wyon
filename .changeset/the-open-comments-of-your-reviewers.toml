@@ -1,0 +1,9 @@
+type = "feature"
+
+en = """
+The open comments of your reviewers now show in the margin of the writing screen, beside the passage they are about.
+"""
+
+fr = """
+Les commentaires ouverts de vos relecteurs s'affichent maintenant dans la marge de la page Écriture, à côté du passage concerné.
+"""

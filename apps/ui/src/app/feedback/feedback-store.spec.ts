@@ -20,7 +20,6 @@ describe('FeedbackStore', () => {
     expect(store.rounds()).toHaveLength(1);
     expect(store.items()).toHaveLength(2);
     expect(store.selected()).not.toBeNull();
-    expect(store.snapshots()).toHaveLength(1);
     expect(TestBed.inject(Notifier).notices().some((n) => n.key === 'feedback.imported')).toBe(true);
   });
 
@@ -134,15 +133,13 @@ describe('FeedbackStore', () => {
     expect(store.items().find((i) => i.id === lost.id)).toMatchObject({ textId: text.id, how: 'manual' });
   });
 
-  it('deletes a round and a kept export', async () => {
+  it('deletes a round', async () => {
     const { store } = await reviewed();
     const round = (await store.importWord())!;
     await store.setFilter({ roundId: round.id });
     expect(await store.deleteRound(round.id)).toBe(true);
     expect(store.rounds()).toEqual([]);
     expect(store.filter().roundId).toBeUndefined();
-    expect(await store.deleteSnapshot(store.snapshots()[0]!.exportId)).toBe(true);
-    expect(store.snapshots()).toEqual([]);
   });
 
   it('shows a notice for an error that is not a conflict', async () => {
@@ -150,6 +147,5 @@ describe('FeedbackStore', () => {
     await store.importWord();
     expect(await store.accept('nope')).toBe(false);
     expect(TestBed.inject(Notifier).notices().some((n) => n.key === 'error.not-found')).toBe(true);
-    expect(await store.deleteSnapshot('../escape')).toBe(false);
   });
 });

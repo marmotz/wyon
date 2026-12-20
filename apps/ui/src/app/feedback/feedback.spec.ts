@@ -36,8 +36,8 @@ describe('Feedback', () => {
     const { el, importRound } = await render();
     expect(el.querySelector('[data-testid="feedback-empty"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="filters"]')).toBeNull();
-    // the export the review started from is kept
-    expect(allByTestId(el, 'snapshot')).toHaveLength(1);
+    // kept exports are listed on the Export screen
+    expect(el.querySelector('[data-testid="snapshots"]')).toBeNull();
   });
 
   it('imports a Word file: the round, the items and the kept export appear', async () => {
@@ -46,7 +46,6 @@ describe('Feedback', () => {
     expect(allByTestId(el, 'round')).toHaveLength(1);
     expect(textOf(el, '[data-testid="round-open"]')).toBe('2 open of 2');
     expect(allByTestId(el, 'item')).toHaveLength(2);
-    expect(allByTestId(el, 'snapshot')).toHaveLength(1);
     expect(allByTestId(el, 'author').map((a) => a.dataset['author']).sort()).toEqual(['Alice', 'Bob']);
     expect(el.querySelector('[data-testid="detail"]')).not.toBeNull();
   });
@@ -175,12 +174,9 @@ describe('Feedback', () => {
     expect(placed).toMatchObject({ textId: text.id, how: 'manual' });
   });
 
-  it('deletes a round and a kept export', async () => {
+  it('deletes a round', async () => {
     const { el, settle, importRound } = await render();
     await importRound();
-    byTestId(el, 'snapshot-delete').click();
-    await settle();
-    expect(el.querySelector('[data-testid="snapshots-empty"]')).not.toBeNull();
     byTestId(el, 'round-delete').click();
     await settle();
     expect(el.querySelector('[data-testid="feedback-empty"]')).not.toBeNull();

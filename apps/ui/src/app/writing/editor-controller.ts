@@ -8,10 +8,19 @@ import { decorationsKey, type DecorationMeta, type Highlight, type NoteView } fr
 import { isDone, nextNoteId, noteKind, withDone, withKind, type Note, type NoteKind } from './format/note-syntax';
 import { plainDoc } from './plain-text';
 
-/** One entry of the margin (D78): a note by its reference, or a comment on a passage. */
+/** An open comment of a Word reviewer (Retours space), shown beside its passage. It is not part of the text. */
+export interface ReviewComment {
+  readonly id: string;
+  readonly author: string;
+  readonly anchor: string;
+  readonly text: string;
+  readonly replies: readonly { readonly author: string; readonly text: string }[];
+}
+
+/** One entry of the margin (D78): a note by its reference, a comment on a passage, or a reviewer's comment. */
 export interface MarginItem {
   readonly key: string;
-  readonly kind: NoteKind | 'comment';
+  readonly kind: NoteKind | 'comment' | 'feedback';
   /** Note id, or the position of the comment among the comments of the text. */
   readonly id: string;
   /** Number among the entries of the same sort. */
@@ -20,8 +29,9 @@ export interface MarginItem {
   readonly done: boolean;
   /** Document position of the reference or of the start of the passage, to place the entry at its height. */
   readonly pos: number;
-  /** Passage of a comment. */
+  /** Passage of a comment; absent when a reviewer's passage is no longer in the text. */
   readonly range?: { readonly from: number; readonly to: number };
+  readonly review?: ReviewComment;
 }
 
 export interface AssistFlags {
@@ -61,6 +71,7 @@ export class EditorController {
   private readonly refreshSoon = debounced(() => this.refreshMargin(), REFRESH_MS);
   private readonly statsSoon = debounced(() => this.refreshStats(), STATS_MS);
   private destroyed = false;
+  private reviews: readonly ReviewComment[] = [];
 
   constructor(private readonly options: EditorControllerOptions = {}) {
     this.editor = createWyonEditor({ ...(options.element ? { element: options.element } : {}), profile: options.profile ?? null });
@@ -123,6 +134,12 @@ export class EditorController {
     this.refreshSoon.cancel();
     this.statsSoon.cancel();
     this.editor.destroy();
+  }
+
+  /** Replaces the reviewer comments shown in the margin. Not an edit. */
+  setReviewComments(reviews: readonly ReviewComment[]): void {
+    this.reviews = reviews;
+    this.refreshMargin();
   }
 
   // ---------- formatting ----------
@@ -290,7 +307,7 @@ export class EditorController {
     if (this.destroyed) return;
     this.refreshSoon.cancel();
     const byId = new Map(this.notes().map((n) => [n.id, n]));
-    const counters: Record<NoteKind | 'comment', number> = { footnote: 0, author: 0, review: 0, comment: 0 };
+    const counters: Record<NoteKind | 'comment' | 'feedback', number> = { footnote: 0, author: 0, review: 0, comment: 0, feedback: 0 };
     const seen = new Set<string>();
     const items: MarginItem[] = [];
     let comment: { text: string; from: number; to: number } | null = null;
@@ -326,9 +343,18 @@ export class EditorController {
       return true;
     });
     flush();
+    const passages: { from: number; to: number }[] = [];
+    const plain = this.reviews.length > 0 ? plainDoc(this.editor.state.doc) : null;
+    for (const review of this.reviews) {
+      // a passage that was rewritten since the review stays listed, at the top of the text
+      const at = review.anchor === '' ? -1 : (plain?.text.indexOf(review.anchor) ?? -1);
+      const range = at < 0 ? null : plain!.rangeOf(at, at + review.anchor.length);
+      if (range) passages.push(range);
+      items.push({ key: `feedback:${review.id}`, kind: 'feedback', id: review.id, n: ++counters.feedback, text: review.text, done: false, pos: range?.from ?? 0, ...(range ? { range } : {}), review });
+    }
     this.margin.set(items.sort((a, b) => a.pos - b.pos));
     const views = new Map<string, NoteView>(this.notes().map((n) => [n.id, { kind: noteKind(n), done: isDone(n), text: n.text }]));
-    this.dispatchMeta({ notes: views });
+    this.dispatchMeta({ notes: views, passages });
   }
 
   // ---------- word count and writing aids ----------

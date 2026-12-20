@@ -83,6 +83,8 @@ interface DecorationState {
   readonly notes: ReadonlyMap<string, NoteView>;
   readonly kinds: DecorationSet;
   readonly highlights: DecorationSet;
+  /** Passages commented by a reviewer. */
+  readonly passages: DecorationSet;
 }
 
 export const decorationsKey = new PluginKey<DecorationState>('wyon-decorations');
@@ -90,6 +92,7 @@ export const decorationsKey = new PluginKey<DecorationState>('wyon-decorations')
 export interface DecorationMeta {
   readonly notes?: ReadonlyMap<string, NoteView>;
   readonly highlights?: readonly Highlight[];
+  readonly passages?: readonly { readonly from: number; readonly to: number }[];
 }
 
 function noteDecorations(doc: import('@tiptap/pm/model').Node, notes: ReadonlyMap<string, NoteView>): DecorationSet {
@@ -129,7 +132,7 @@ export const WyonDecorations = Extension.create({
       new Plugin({
         key: decorationsKey,
         state: {
-          init: (_config, state): DecorationState => ({ notes: new Map(), kinds: noteDecorations(state.doc, new Map()), highlights: DecorationSet.empty }),
+          init: (_config, state): DecorationState => ({ notes: new Map(), kinds: noteDecorations(state.doc, new Map()), highlights: DecorationSet.empty, passages: DecorationSet.empty }),
           apply(tr, value): DecorationState {
             const meta = tr.getMeta(decorationsKey) as DecorationMeta | undefined;
             const notes = meta?.notes ?? value.notes;
@@ -142,14 +145,21 @@ export const WyonDecorations = Extension.create({
                 meta.highlights.filter((h) => h.from < h.to && h.to <= size).map((h) => Decoration.inline(h.from, h.to, { class: h.cls })),
               );
             }
-            return { notes, kinds, highlights };
+            let passages = tr.docChanged ? value.passages.map(tr.mapping, tr.doc) : value.passages;
+            if (meta?.passages) {
+              passages = DecorationSet.create(
+                tr.doc,
+                meta.passages.map((p) => Decoration.inline(p.from, p.to, { class: 'commented' })),
+              );
+            }
+            return { notes, kinds, highlights, passages };
           },
         },
         props: {
           decorations(state) {
             const value = decorationsKey.getState(state);
             if (!value) return null;
-            return value.highlights === DecorationSet.empty ? value.kinds : value.kinds.add(state.doc, value.highlights.find());
+            return value.kinds.add(state.doc, [...value.highlights.find(), ...value.passages.find()]);
           },
         },
       }),

@@ -39,6 +39,7 @@ describe('Export', () => {
     expect(allByTestId(el, 'selection-row').map((r) => r.textContent!.trim())).toEqual(['Chapter 1', 'Part one', 'Alpha', 'Beta']);
     expect(textOf(el, '[data-testid="selection-count"]')).toBe('3 of 3 texts');
     expect(store.format()).toBe('docx');
+    expect(byTestId(el, 'format-docx').getAttribute('aria-checked')).toBe('true');
     expect(store.request()).toEqual({ format: 'docx' });
     expect(['docx', 'markdown', 'txt', 'epub', 'pdf'].every((f) => el.querySelector(`[data-testid="format-${f}"]`))).toBe(true);
   });
@@ -136,6 +137,17 @@ describe('Export', () => {
     await run();
     expect(el.querySelector('[data-testid="export-word-hint"]')).not.toBeNull();
     expect(await api.listExportSnapshots()).toHaveLength(1);
+  });
+
+  it('lists the kept Word exports and deletes one', async () => {
+    const { el, settle, run } = await render();
+    expect(el.querySelector('[data-testid="snapshots-empty"]')).not.toBeNull();
+    await run();
+    expect(allByTestId(el, 'snapshot')).toHaveLength(1);
+    byTestId(el, 'snapshot-delete').click();
+    await settle();
+    expect(allByTestId(el, 'snapshot')).toHaveLength(0);
+    expect(el.querySelector('[data-testid="snapshots-empty"]')).not.toBeNull();
   });
 
   it('offers the page size and margins for a PDF only', async () => {

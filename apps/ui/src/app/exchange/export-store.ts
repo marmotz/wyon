@@ -4,6 +4,7 @@ import {
   type ExportFormat,
   type ExportRequest,
   type ExportResult,
+  type ExportSnapshotSummary,
   type FootnotePlacement,
   type PlanView,
   type ProjectSettings,
@@ -41,6 +42,8 @@ export class ExportStore {
   readonly settings = signal<ProjectSettings | null>(null);
   /** People the author already knows from the feedback rounds, offered as recipients. */
   readonly knownPeople = signal<readonly string[]>([]);
+  /** The Word exports kept to find untracked edits on import. */
+  readonly snapshots = signal<readonly ExportSnapshotSummary[]>([]);
   readonly busy = signal(false);
   readonly result = signal<ExportResult | null>(null);
   readonly cancelled = signal(false);
@@ -76,11 +79,13 @@ export class ExportStore {
   }
 
   async load(): Promise<void> {
-    const [plan, settings, rounds] = await Promise.all([
+    const [plan, settings, rounds, snapshots] = await Promise.all([
       this.notifier.attempt(() => this.api.getPlan()),
       this.notifier.attempt(() => this.api.getProjectSettings()),
       this.notifier.attempt(() => this.api.listFeedbackRounds()),
+      this.notifier.attempt(() => this.api.listExportSnapshots()),
     ]);
+    this.snapshots.set(snapshots ?? []);
     if (plan) {
       const ids = allTextIds(plan.items);
       // texts that appeared since are checked, texts the author unchecked stay unchecked
@@ -93,6 +98,17 @@ export class ExportStore {
       this.settings.set(settings);
     }
     this.knownPeople.set([...new Set((rounds ?? []).flatMap((r) => r.authors.map((a) => a.person ?? a.name)))].sort());
+  }
+
+  async deleteSnapshot(exportId: string): Promise<boolean> {
+    try {
+      await this.api.deleteExportSnapshot(exportId);
+    } catch (error) {
+      this.notifier.error(error);
+      return false;
+    }
+    await this.load();
+    return true;
   }
 
   toggleNode(node: Parameters<typeof setChecked>[1], on: boolean): void {
@@ -135,7 +151,7 @@ export class ExportStore {
     this.result.set(result);
     this.cancelled.set(!failed && result === null);
     if (result?.format === 'docx') {
-      // a Word export keeps a snapshot: the Retours space lists it
+      // a Word export keeps a snapshot: the Export screen lists it
       this.project.touch();
     }
     return result;

@@ -110,6 +110,24 @@ describe('EditorController: the margin (D78)', () => {
     expect(controller.margin()).toEqual([]);
   });
 
+  it('shows reviewer comments beside their passage without touching the text', () => {
+    controller.load('Il marchait lentement vers la porte.');
+    controller.setReviewComments([
+      { id: 'f1', author: 'Bob', anchor: 'lentement', text: 'trop vague', replies: [] },
+      { id: 'f2', author: 'Bob', anchor: 'disparu', text: 'et ici ?', replies: [] },
+    ]);
+    const [lost, found] = controller.margin();
+    expect(lost).toMatchObject({ kind: 'feedback', id: 'f2', pos: 0 });
+    expect(lost!.range).toBeUndefined();
+    expect(found).toMatchObject({ kind: 'feedback', id: 'f1', text: 'trop vague' });
+    expect(controller.editor.state.doc.textBetween(found!.range!.from, found!.range!.to)).toBe('lentement');
+    expect(controller.editor.view.dom.querySelector('span.commented')?.textContent).toBe('lentement');
+    expect(controller.serialize()).toBe('Il marchait lentement vers la porte.\n');
+    controller.setReviewComments([]);
+    expect(controller.margin()).toEqual([]);
+    expect(controller.editor.view.dom.querySelector('span.commented')).toBeNull();
+  });
+
   it('reveals the place of a note in the text', () => {
     controller.load('Début[^n1] fin.\n\n[^n1]: Note.\n');
     controller.reveal(controller.margin()[0]!);

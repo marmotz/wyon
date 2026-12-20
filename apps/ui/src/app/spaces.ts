@@ -21,8 +21,8 @@ export interface SpaceDefinition {
   readonly requiresProject: boolean;
   /** `main` spaces get an `Alt+<n>` shortcut by default; `footer` ones sit at the bottom of the bar. */
   readonly placement: 'main' | 'footer';
-  /** Section of the navigation for `main` spaces: none for the first block, `create` and `follow` for the labelled ones. */
-  readonly group?: 'create' | 'follow';
+  /** Section of the navigation for `main` spaces: none for the first block, `create`, `follow` and `exchange` for the labelled ones. */
+  readonly group?: 'create' | 'follow' | 'exchange';
   /** Reachable by route and palette only: no entry in the navigation bar (e.g. a screen opened from a text). */
   readonly hidden?: boolean;
   /** Passive counter next to the name (D9). Called once, in an injection context. */
@@ -92,24 +92,25 @@ export const SPACES: readonly SpaceDefinition[] = [
     route: { loadComponent: () => import('./progress/progress').then((m) => m.Progress) },
   },
   {
+    id: 'export',
+    group: 'exchange',
+    path: 'export',
+    labelKey: 'nav.export',
+    order: 65,
+    requiresProject: true,
+    placement: 'main',
+    route: { loadComponent: () => import('./exchange/export').then((m) => m.Export) },
+  },
+  {
     id: 'feedback',
-    group: 'follow',
+    group: 'exchange',
     path: 'feedback',
     labelKey: 'nav.feedback',
-    order: 65,
+    order: 70,
     requiresProject: true,
     placement: 'main',
     badge: () => inject(FeedbackBadge).open,
     route: { loadComponent: () => import('./feedback/feedback').then((m) => m.Feedback) },
-  },
-  {
-    id: 'export',
-    path: 'export',
-    labelKey: 'nav.export',
-    order: 70,
-    requiresProject: true,
-    placement: 'footer',
-    route: { loadComponent: () => import('./exchange/export').then((m) => m.Export) },
   },
   {
     id: 'versions',
