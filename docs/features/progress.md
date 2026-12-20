@@ -4,7 +4,7 @@ Pilier validé. Détails en cours de discussion : la partie **Proposition** est 
 
 ## Éléments déjà retenus
 
-- Compteur de mots, objectifs par jour, par session ou par projet.
+- Compteur de mots, objectifs par jour ou par projet.
 - Statut par texte, section ou fiche : **À compléter** et **Fait** au départ, modifiables (voir plus bas).
 - Série d'écriture et statistiques.
 - Échéances et jalons.
@@ -27,7 +27,7 @@ Pilier validé. Détails en cours de discussion : la partie **Proposition** est 
 
 ### Objectifs (tous optionnels)
 
-- **Par jour** ou **par session** : un nombre de mots.
+- **Par jour** : un nombre de mots saisi par l'auteur ; sans saisie, calculé quand le projet a un objectif et une échéance (mots restants au matin, répartis sur les jours restants). Une valeur égale au calcul n'est pas enregistrée, pour qu'elle continue à suivre ; une valeur inférieure est signalée. Pas d'objectif de session.
 - **Pour le projet** : un nombre de mots cible, avec éventuellement une date.
 - **Pour une section ou un texte** : une longueur cible.
 - Aucune pénalité en cas d'objectif manqué : on affiche l'écart, rien de plus.

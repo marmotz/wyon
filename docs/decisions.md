@@ -96,7 +96,7 @@ Journal des décisions fonctionnelles validées.
 | D83 | Raccourcis : toutes les actions en reçoivent un au départ ; on en retire si trop nombreux | Discussion 13 |
 
 | D84 | Statuts de départ : "À compléter" et "Fait", pas de "final" ; liste modifiable par l'auteur dans les réglages de l'application | Discussion 14 |
-| D85 | Suivi de progression validé : comptage (manuscrit, notes de bas de page comprises, total et net du jour), objectifs (jour ou session, projet avec date possible, section ou texte) | Discussion 14 |
+| D85 | Suivi de progression validé : comptage (manuscrit, notes de bas de page comprises, total et net du jour), objectifs (jour, calculé depuis l'échéance ou saisi, projet avec date possible, section ou texte) | Discussion 14 |
 | D86 | Le modèle de manuscrit est fusionné dans le profil de typographie : un seul concept "profil de typographie et de mise en page", en deux parties (règles de texte, mise en page) | Discussion 14 |
 | D87 | Profils de départ (français, anglais, américain) basés sur les résultats de la recherche, à confirmer auprès d'une référence | Discussion 14 |
 

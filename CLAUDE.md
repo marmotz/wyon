@@ -15,6 +15,7 @@
 |-----------|-----|
 | `wyon-page-header` | Every `<h1>`: `heading`, `hint`, projected actions with the `actions` flag (`compact` for the head of a side list). |
 | `wyon-empty` | Attribute on the `<p>` or `<li>` of every "nothing to show" or "pick something" message. |
+| `wyon-tooltip` | Hint shown at once on hover (never `title` when it must be immediate): `text`, `x`, `y` in a positioned parent, `align`. |
 | `wyon-toggle-all` | The "collapse all / expand all" button: `expanded`, `testId`, `toggled`. |
 
 ### Icon catalogue
