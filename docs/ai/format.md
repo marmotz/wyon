@@ -237,7 +237,7 @@ The depth-first order of this file is the narrative (reading) order. A text may 
 ## Inbox (`inbox/*.md`)
 
 `inbox/` is the buffer the quick capture writes into while the author types; it is not a place to drop notes.
-To hand the author an idea, create an `idea` sheet in `fiches/` (see the create-blank-sheet skill and
+To hand the author an idea, create an `idea` sheet in `fiches/` (see the wyon-create-blank-sheet skill and
 [templates/idea.md](templates/idea.md)). A note found in `inbox/` when a project opens is turned into an idea
 sheet automatically.
 

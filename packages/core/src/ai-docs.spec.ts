@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync }
 import { dirname, join, posix, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
-import { NEW_ID_PLACEHOLDER, blankSheetFile, buildAiDocs } from './ai-docs';
+import { NEW_ID_PLACEHOLDER, blankSheetFile, buildAiDocs, buildAiSkills } from './ai-docs';
 import { checkLoaded } from './consistency';
 import { loadProject } from './loader';
 import { createMemoryStore } from './memory-store';
@@ -112,18 +112,18 @@ describe('format.md', () => {
 });
 
 describe('the skills', () => {
-  const skills = Object.keys(docs).filter((p) => p.startsWith('skills/'));
+  const skills = Object.keys(docs).filter((p) => p.startsWith('skills/') && p.endsWith('/SKILL.md'));
 
   it('cover the actions and the four consistency checks of ai-integration.md', () => {
     expect(skills.map((p) => p.split('/')[1]).sort()).toEqual([
-      'add-text-to-plan',
-      'check-character-physical',
-      'check-chronology',
-      'check-settings',
-      'check-story-consistency',
-      'create-blank-sheet',
-      'create-link',
-      'edit-sheet-fields',
+      'wyon-add-text-to-plan',
+      'wyon-check-character-physical',
+      'wyon-check-chronology',
+      'wyon-check-settings',
+      'wyon-check-story-consistency',
+      'wyon-create-blank-sheet',
+      'wyon-create-link',
+      'wyon-edit-sheet-fields',
     ]);
   });
 
@@ -151,6 +151,38 @@ describe('links between the generated files', () => {
         const known = resolved.endsWith('/') ? Object.keys(docs).some((p) => p.startsWith(resolved)) : resolved in docs;
         expect(known, `${path} -> ${target}`).toBe(true);
       }
+    }
+  });
+});
+
+describe('the installable skills', () => {
+  const files = buildAiSkills();
+
+  it('are the skills of docs/ai, all prefixed with wyon-', () => {
+    for (const [path, content] of Object.entries(files)) {
+      expect(path).toMatch(/^wyon-[a-z-]+\//);
+      expect(docs[`skills/${path}`]).toBe(content);
+    }
+    expect(Object.keys(files)).toHaveLength(Object.keys(docs).filter((p) => p.startsWith('skills/')).length);
+  });
+
+  it('never link outside of their own folder', () => {
+    for (const [path, content] of Object.entries(files)) {
+      const folder = `${path.split('/')[0]}/`;
+      for (const match of content.matchAll(/\]\(([^)#]+?)(?:#[^)]*)?\)/g)) {
+        const target = match[1]!;
+        if (/^[a-z]+:/.test(target)) continue;
+        const resolved = posix.normalize(posix.join(posix.dirname(path), target));
+        expect(resolved.startsWith(folder), `${path} -> ${target}`).toBe(true);
+        const known = resolved.endsWith('/') ? Object.keys(files).some((p) => p.startsWith(resolved)) : resolved in files;
+        expect(known, `${path} -> ${target}`).toBe(true);
+      }
+    }
+  });
+
+  it('name every other skill with its prefix', () => {
+    for (const content of Object.values(files)) {
+      expect(content).not.toMatch(/(?<!wyon-)(create-blank-sheet|create-link|edit-sheet-fields|add-text-to-plan)/);
     }
   });
 });

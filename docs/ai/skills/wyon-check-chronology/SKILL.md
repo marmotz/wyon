@@ -1,5 +1,5 @@
 ---
-name: check-chronology
+name: wyon-check-chronology
 description: Check the chronology of a WYON story: dates, order of events, a dead character who returns.
 ---
 

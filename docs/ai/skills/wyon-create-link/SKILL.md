@@ -1,5 +1,5 @@
 ---
-name: create-link
+name: wyon-create-link
 description: Link two WYON sheets, written on both sides, with an optional label for each side.
 ---
 

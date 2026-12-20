@@ -1,5 +1,5 @@
 ---
-name: add-text-to-plan
+name: wyon-add-text-to-plan
 description: Add a text (chapter, scene) or a section to the WYON plan.
 ---
 
@@ -7,9 +7,9 @@ description: Add a text (chapter, scene) or a section to the WYON plan.
 
 Create a text:
 
-1. Make a new identifier (see create-blank-sheet, step 2).
+1. Make a new identifier (see wyon-create-blank-sheet, step 2).
 2. Write `textes/<slug-of-title>.md` with a header holding at least `id` and `title`, then the prose
-   (see "Texts" and "Prose conventions" in [format.md](../../format.md)).
+   (see "Texts" and "Prose conventions" in [format.md](references/format.md)).
 3. Add `- text: <id>` to `plan.yaml`, in the `items` of the section where it belongs, at the right position:
    the order of the file is the reading order.
 

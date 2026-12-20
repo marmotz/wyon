@@ -11,14 +11,14 @@ header, then the steps). Ready-to-copy blank sheets are in [templates/](template
 
 | Skill | Use it to |
 |---|---|
-| [create-blank-sheet](skills/create-blank-sheet/SKILL.md) | create a blank sheet of a given type, then fill it |
-| [edit-sheet-fields](skills/edit-sheet-fields/SKILL.md) | change the fields or the text of an existing sheet |
-| [create-link](skills/create-link/SKILL.md) | link two sheets (written on both sides) |
-| [add-text-to-plan](skills/add-text-to-plan/SKILL.md) | add a text or a section to the plan |
-| [check-story-consistency](skills/check-story-consistency/SKILL.md) | overall consistency of the story |
-| [check-character-physical](skills/check-character-physical/SKILL.md) | physical description of characters across the text |
-| [check-chronology](skills/check-chronology/SKILL.md) | dates, order of events, characters who die and come back |
-| [check-settings](skills/check-settings/SKILL.md) | places and decor that change without explanation |
+| [wyon-create-blank-sheet](skills/wyon-create-blank-sheet/SKILL.md) | create a blank sheet of a given type, then fill it |
+| [wyon-edit-sheet-fields](skills/wyon-edit-sheet-fields/SKILL.md) | change the fields or the text of an existing sheet |
+| [wyon-create-link](skills/wyon-create-link/SKILL.md) | link two sheets (written on both sides) |
+| [wyon-add-text-to-plan](skills/wyon-add-text-to-plan/SKILL.md) | add a text or a section to the plan |
+| [wyon-check-story-consistency](skills/wyon-check-story-consistency/SKILL.md) | overall consistency of the story |
+| [wyon-check-character-physical](skills/wyon-check-character-physical/SKILL.md) | physical description of characters across the text |
+| [wyon-check-chronology](skills/wyon-check-chronology/SKILL.md) | dates, order of events, characters who die and come back |
+| [wyon-check-settings](skills/wyon-check-settings/SKILL.md) | places and decor that change without explanation |
 
 The consistency skills only read: they report, they never edit the author's text.
 
