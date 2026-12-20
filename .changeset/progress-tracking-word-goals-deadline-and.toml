@@ -1,9 +1,0 @@
-type = "feature"
-
-en = """
-Progress tracking: word goals, deadline and coloured statuses configurable per project
-"""
-
-fr = """
-Suivi de la progression : objectifs de mots, échéance et statuts colorés configurables par projet
-"""

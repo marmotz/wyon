@@ -1,9 +1,0 @@
-type = "feature"
-
-en = """
-Light and dark themes, five colour palettes, a command palette, searchable keyboard shortcuts and an interface in French and English
-"""
-
-fr = """
-Thèmes clair et sombre, cinq palettes de couleurs, palette d'actions, raccourcis clavier consultables et recherchables, et interface en français et en anglais
-"""

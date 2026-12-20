@@ -10,7 +10,9 @@ describe('package metadata', () => {
 
   it('describes the repository in the root package', () => {
     const root = JSON.parse(read('package.json'));
-    expect(root.version).toBe('0.0.0');
+    // Bumped by each release: only check that electron-builder gets the same one.
+    expect(root.version).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(JSON.parse(read('apps/shell/package.json')).version).toBe(root.version);
     expect(root.repository.url).toBe(`git+${home}.git`);
     expect(root.homepage).toBe(home);
     expect(root.bugs.url).toBe(`${home}/issues`);

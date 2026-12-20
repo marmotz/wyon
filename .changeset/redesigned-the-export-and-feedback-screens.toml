@@ -1,9 +1,0 @@
-type = "change"
-
-en = """
-Redesigned the Export and Feedback screens, now side by side in a new Exchange section of the menu. The kept Word exports are listed on the Export screen.
-"""
-
-fr = """
-Refonte des pages Export et Retours, désormais réunies dans une nouvelle section Échanger du menu. Les exports Word conservés sont listés sur la page Export.
-"""

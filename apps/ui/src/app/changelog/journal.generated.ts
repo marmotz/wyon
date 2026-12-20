@@ -24,4 +24,96 @@ export interface ChangelogVersion {
 
 /** Newest version first. */
 // prettier-ignore
-export const CHANGELOG: ChangelogVersion[] = [];
+export const CHANGELOG: ChangelogVersion[] = [
+  {
+    "version": "0.1.0",
+    "date": "2026-12-20",
+    "entries": [
+      {
+        "type": "feature",
+        "en": "Add a What's new page, opened after an update",
+        "fr": "Ajout d'une page Nouveautés, ouverte après une mise à jour"
+      },
+      {
+        "type": "feature",
+        "en": "Capture an idea at any time and classify it as a sheet or a text",
+        "fr": "Saisie rapide d'une idée à tout moment, classée en fiche ou en texte"
+      },
+      {
+        "type": "feature",
+        "en": "Export to Word, Markdown, plain text, ePub and PDF",
+        "fr": "Export en Word, Markdown, texte brut, ePub et PDF"
+      },
+      {
+        "type": "feature",
+        "en": "Format documentation and skills to work on a project with an external AI",
+        "fr": "Documentation du format et compétences pour travailler sur un projet avec une IA externe"
+      },
+      {
+        "type": "feature",
+        "en": "Import the feedback of an annotated Word file",
+        "fr": "Import des retours d'un fichier Word annoté"
+      },
+      {
+        "type": "feature",
+        "en": "Light and dark themes, five colour palettes, a command palette, searchable keyboard shortcuts and an interface in French and English",
+        "fr": "Thèmes clair et sombre, cinq palettes de couleurs, palette d'actions, raccourcis clavier consultables et recherchables, et interface en français et en anglais"
+      },
+      {
+        "type": "feature",
+        "en": "Manage novel and short story projects stored as plain local files, readable without the application",
+        "fr": "Gestion de projets de romans et de nouvelles, stockés en fichiers locaux lisibles sans l'application"
+      },
+      {
+        "type": "feature",
+        "en": "Non-blocking consistency check of the project, with repair of the problems found",
+        "fr": "Vérification de cohérence non bloquante du projet, avec réparation des problèmes détectés"
+      },
+      {
+        "type": "feature",
+        "en": "Plan of the work with drag and drop, narrative arcs and a timeline",
+        "fr": "Plan de l'œuvre avec glisser-déposer, arcs narratifs et frise chronologique"
+      },
+      {
+        "type": "feature",
+        "en": "Progress tracking: word goals, deadline and coloured statuses configurable per project",
+        "fr": "Suivi de la progression : objectifs de mots, échéance et statuts colorés configurables par projet"
+      },
+      {
+        "type": "feature",
+        "en": "Several projects open in separate windows, each remembering its size and position",
+        "fr": "Plusieurs projets ouverts dans des fenêtres séparées, chacune mémorisant sa taille et sa position"
+      },
+      {
+        "type": "feature",
+        "en": "Story bible: typed sheets for characters, places, objects and ideas, with filters, tags, collapsible groups, avatars with a colour or an image, links between sheets and a map of these links",
+        "fr": "Bible de l'univers : fiches typées pour les personnages, lieux, objets et idées, avec filtres, étiquettes, groupes repliables, avatar avec une couleur ou une image, liens entre fiches et carte de ces liens"
+      },
+      {
+        "type": "feature",
+        "en": "Text versions, to compare and restore earlier states",
+        "fr": "Versions des textes, pour comparer et restaurer des états antérieurs"
+      },
+      {
+        "type": "feature",
+        "en": "Writing aids without AI: repetition spotting and built-in advice",
+        "fr": "Aides à l'écriture sans IA : repérage des répétitions et conseils intégrés"
+      },
+      {
+        "type": "feature",
+        "en": "Writing space with per-language typography (profiles reusable across projects), automatic dialogue dashes, footnotes, margin notes, editor themes and a panel of linked sheets",
+        "fr": "Espace d'écriture avec typographie par langue (profils réutilisables d'un projet à l'autre), tirets de dialogue automatiques, notes de bas de page, notes en marge, thèmes d'éditeur et panneau des fiches liées"
+      },
+      {
+        "type": "change",
+        "en": "Redesigned the Export and Feedback screens, now side by side in a new Exchange section of the menu. The kept Word exports are listed on the Export screen.",
+        "fr": "Refonte des pages Export et Retours, désormais réunies dans une nouvelle section Échanger du menu. Les exports Word conservés sont listés sur la page Export."
+      },
+      {
+        "type": "feature",
+        "en": "The open comments of your reviewers now show in the margin of the writing screen, beside the passage they are about.",
+        "fr": "Les commentaires ouverts de vos relecteurs s'affichent maintenant dans la marge de la page Écriture, à côté du passage concerné."
+      }
+    ]
+  }
+];

@@ -1,9 +1,0 @@
-type = "feature"
-
-en = """
-Several projects open in separate windows, each remembering its size and position
-"""
-
-fr = """
-Plusieurs projets ouverts dans des fenêtres séparées, chacune mémorisant sa taille et sa position
-"""

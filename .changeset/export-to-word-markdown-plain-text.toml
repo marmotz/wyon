@@ -1,9 +1,0 @@
-type = "feature"
-
-en = """
-Export to Word, Markdown, plain text, ePub and PDF
-"""
-
-fr = """
-Export en Word, Markdown, texte brut, ePub et PDF
-"""

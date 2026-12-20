@@ -1,9 +1,0 @@
-type = "feature"
-
-en = """
-Writing space with per-language typography (profiles reusable across projects), automatic dialogue dashes, footnotes, margin notes, editor themes and a panel of linked sheets
-"""
-
-fr = """
-Espace d'écriture avec typographie par langue (profils réutilisables d'un projet à l'autre), tirets de dialogue automatiques, notes de bas de page, notes en marge, thèmes d'éditeur et panneau des fiches liées
-"""
