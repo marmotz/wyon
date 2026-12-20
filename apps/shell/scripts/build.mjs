@@ -1,7 +1,8 @@
 import { build } from 'esbuild';
-import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildNotices } from './notices.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const uiOut = join(root, '..', 'ui', 'dist', 'ui', 'browser');
@@ -13,7 +14,9 @@ if (!dev && !existsSync(uiOut)) {
 }
 rmSync(join(root, 'dist'), { recursive: true, force: true });
 mkdirSync(join(root, 'dist'), { recursive: true });
-await build({
+const { metafile } = await build({
+  absWorkingDir: root,
+  metafile: true,
   entryPoints: [join(root, 'src', 'main.ts'), join(root, 'src', 'preload.ts')],
   outdir: join(root, 'dist'),
   bundle: true,
@@ -23,7 +26,11 @@ await build({
   external: ['electron'],
   logLevel: 'info',
 });
-if (!dev) cpSync(uiOut, join(root, 'dist', 'ui'), { recursive: true });
+if (!dev) {
+  cpSync(uiOut, join(root, 'dist', 'ui'), { recursive: true });
+  const notices = buildNotices({ angularFile: join(uiOut, '..', '3rdpartylicenses.txt'), metafile, baseDir: root });
+  writeFileSync(join(root, 'dist', 'THIRD-PARTY-LICENSES.txt'), notices);
+}
 // Window icon (also the source of the packaged application icons).
 cpSync(join(root, 'build', 'icon.png'), join(root, 'dist', 'icon.png'));
 // Language packs (T31): data files only, the TypeScript manifests stay out of the application.

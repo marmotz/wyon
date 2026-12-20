@@ -12,4 +12,11 @@ describe('licensing', () => {
     }
     expect(readFileSync(join(repo, 'LICENSE'), 'utf8')).toContain('GNU GENERAL PUBLIC LICENSE');
   });
+
+  it('packages the licence and the notices', () => {
+    expect(manifest('apps/shell').build.extraResources.map((r: { to: string }) => r.to)).toEqual([
+      'LICENSE',
+      'THIRD-PARTY-LICENSES.txt',
+    ]);
+  });
 });
