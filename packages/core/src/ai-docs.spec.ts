@@ -124,6 +124,7 @@ describe('the skills', () => {
       'wyon-create-blank-sheet',
       'wyon-create-link',
       'wyon-edit-sheet-fields',
+      'wyon-explore-project',
     ]);
   });
 
@@ -132,6 +133,14 @@ describe('the skills', () => {
     expect(header).not.toBeNull();
     expect(header![1]).toBe(path.split('/')[1]);
     expect(header![2]!.length).toBeGreaterThan(20);
+  });
+
+  it('has a read-only skill to answer questions about the story', () => {
+    const skill = docs['skills/wyon-explore-project/SKILL.md']!;
+    expect(skill).toContain('Do not edit any file');
+    expect(skill).toContain('nickname');
+    expect(skill).toContain('plan.yaml');
+    expect(docs['skills/wyon-explore-project/references/format.md']).toBeDefined();
   });
 
   it('consistency skills never edit anything', () => {
