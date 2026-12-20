@@ -1,0 +1,5 @@
+type = "none"
+
+en = """
+Add changesets and a generated changelog
+"""
