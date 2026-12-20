@@ -307,6 +307,8 @@
   "feedback.type.change": "Modification",
   "feedback.type.comment": "Commentaire",
   "feedback.unattached": "Non rattaché",
+  "home.ai-skills.example": "Demandez-lui par exemple : « vérifie la chronologie ».",
+  "home.ai-skills.location": "L'IA que vous utilisez dispose de skills WYON dans .agents/skills/. WYON les écrase : ne les modifiez pas.",
   "home.settings": "Paramètres du projet",
   "home.sheets": "{count, plural, one {fiche} other {fiches}}",
   "home.shortcuts": "Accès rapides",

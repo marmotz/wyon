@@ -107,6 +107,22 @@ describe('ProjectHome', () => {
     expect(getComputedStyle((fixture.nativeElement as HTMLElement).querySelector('h1')!).textAlign).toBe('center');
   });
 
+  it('tells where the AI skills are, after the shortcuts and outside the settings', async () => {
+    await setupHarness({ project: true });
+    const fixture = TestBed.createComponent(ProjectHome);
+    await fixture.whenStable();
+    await new Promise((r) => setTimeout(r, 25));
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const notice = el.querySelector('div[wyon-callout][data-testid="ai-skills"]')!;
+    expect(notice.textContent).toContain('.agents/skills/');
+    expect(notice.textContent).toContain('WYON overwrites them');
+    expect(notice.textContent).toContain('check the chronology');
+    expect(notice.closest('details')).toBeNull();
+    const shortcuts = el.querySelector('[data-testid="shortcuts"]')!;
+    expect(shortcuts.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('lists the consistency problems on the page, without blocking', async () => {
     await setupHarness({ project: true });
     const state = TestBed.inject(ProjectState);

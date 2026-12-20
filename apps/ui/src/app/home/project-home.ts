@@ -6,6 +6,7 @@ import { ProjectState } from '../core/project/project-state';
 import { NAV_ICONS } from '../shell/nav-icons';
 import { ProjectSettingsForm } from './project-settings-form';
 import { StatusEditor } from './status-editor';
+import { Callout } from '../shared/ui/callout';
 import { Card } from '../shared/ui/card';
 import { List } from '../shared/ui/list';
 import { Icon } from '../shared/ui/icon';
@@ -14,7 +15,7 @@ import { PageHeader } from '../shared/ui/page-header';
 /** Entry page of a project (D61): overview and quick access. The consistency report is shown, never blocking (D55). */
 @Component({
   selector: 'wyon-project-home',
-  imports: [PageHeader, Icon, List, Card, RouterLink, TranslocoPipe, ConsistencyPanel, ProjectSettingsForm, StatusEditor],
+  imports: [PageHeader, Icon, List, Card, Callout, RouterLink, TranslocoPipe, ConsistencyPanel, ProjectSettingsForm, StatusEditor],
   template: `
     @if (project.project(); as p) {
       <section class="page" data-testid="project-home">
@@ -33,6 +34,11 @@ import { PageHeader } from '../shared/ui/page-header';
               <span>{{ s.label | transloco }}</span>
             </a>
           }
+        </div>
+
+        <div wyon-callout class="ai-skills" data-testid="ai-skills">
+          <span>{{ 'home.ai-skills.location' | transloco }}</span>
+          <span>{{ 'home.ai-skills.example' | transloco }}</span>
         </div>
 
         <wyon-consistency-panel />
@@ -57,6 +63,7 @@ import { PageHeader } from '../shared/ui/page-header';
     .shortcut-cards { display: flex; flex-direction: column; gap: 0.75rem; width: 50%; margin-inline: auto; }
     .shortcut-card:hover { border-color: var(--accent); color: var(--accent); }
     .shortcut-card .nav-icon { width: 2.8rem; height: 2.8rem; }
+    .ai-skills { margin-top: 1rem; justify-content: center; text-align: center; }
     wyon-consistency-panel { margin-top: 1rem; }
     .home-settings { margin-top: auto; padding-top: 2rem; }
     .home-settings > summary .nav-icon { width: 1.3rem; height: 1.3rem; margin-left: 0.5rem; vertical-align: -0.2em; }
