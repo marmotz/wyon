@@ -1,5 +1,10 @@
 # Project conventions
 
+## Changesets
+
+- One changeset per change: `node scripts/changeset.mjs add`, with the texts in `en` and `fr` written for the users (`--type none` when they see no effect). Format in `.changeset/README.md`.
+- Never edit `CHANGELOG.md`, `CHANGELOG.fr.md` or `apps/ui/src/app/changelog/journal.generated.ts` by hand.
+
 ## UI components
 
 - Build the UI from the shared components in `apps/ui/src/app/shared/ui/`. Do not restyle a control page by page.
