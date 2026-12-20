@@ -33,7 +33,26 @@ describe('consistency check (D55)', () => {
     expect(kinds(r)).toEqual(['broken-link', 'duplicate-link', 'missing-reverse', 'self-link']);
     const missing = r.problems.find((p) => p.kind === 'missing-reverse')!;
     expect(missing).toMatchObject({ severity: 'warning', path: 'fiches/a.md', entityId: 'a', related: ['b'], repairable: true });
-    expect(r.problems.find((p) => p.kind === 'broken-link')).toMatchObject({ related: ['ghost'], repairable: false });
+    expect(r.problems.find((p) => p.kind === 'broken-link')).toMatchObject({ related: ['ghost'], fix: 'confirm', repairable: true });
+  });
+
+  it('names elements by their title in the message parameters, by identifier when there is none', async () => {
+    const titled = (id: string, title: string, extra = ''): string => `---\nid: ${id}\ntype: idea\ntitle: ${title}\n${extra}---\n`;
+    const r = await check({
+      'fiches/a.md': titled('a', 'Marie', 'links:\n  - to: b\n  - to: ghost\n'),
+      'fiches/b.md': titled('b', 'Paul'),
+    });
+    const params = (kind: string) => r.problems.find((p) => p.kind === kind)?.params;
+    expect(params('missing-reverse')).toEqual({ to: 'Paul', from: 'Marie' });
+    expect(params('broken-link')).toEqual({ to: 'ghost', subject: 'Marie' });
+  });
+
+  it('names the holders of a duplicated identifier by title, with the file when titles are alike', async () => {
+    const titled = (title: string): string => `---\nid: a\ntype: idea\ntitle: ${title}\n---\n`;
+    const names = async (first: string, second: string) =>
+      (await check({ 'fiches/a.md': titled(first), 'fiches/b.md': titled(second) })).problems.find((p) => p.kind === 'duplicate-id')?.params?.['names'];
+    expect(await names('Marie', 'Paul')).toBe('Marie, Paul');
+    expect(await names('Marie', 'Marie')).toBe('Marie (fiches/a.md), Marie (fiches/b.md)');
   });
 
   it('reports unreadable files as errors but still reads the rest', async () => {

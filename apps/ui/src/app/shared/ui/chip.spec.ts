@@ -47,6 +47,14 @@ describe('Chip', () => {
     expect(host.bubbled()).toBe(false);
   });
 
+  it('keeps the remove button beside a long label', async () => {
+    const { q } = await render();
+    const style = getComputedStyle(q('#link'));
+    expect([style.display, style.alignItems]).toEqual(['inline-flex', 'center']);
+    expect(getComputedStyle(q('#link button')).flexShrink).toBe('0');
+    expect(q('#plain').classList.contains('removable')).toBe(false);
+  });
+
   it('adapts the remove button to the look', async () => {
     const { q } = await render();
     expect(q('#accent').classList.contains('chip')).toBe(false);

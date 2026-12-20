@@ -42,12 +42,12 @@ import { neutralProfile, profileFromRecord, profileToRecord } from './typography
 import type { TypographyProfile } from './typography/profile';
 import { DEFAULT_KEEP, versionsDir, applyHunks, compareWithCurrent, listVersions, parseStamp, readVersion, saveVersion } from './versions';
 import type { PreviousComment } from '@wyon/exchange';
-import { buildTimelineEntries, checkLoaded, type ConsistencyReport } from './consistency';
+import { buildTimelineEntries, checkLoaded, type ConsistencyReport, problemKey, type Problem } from './consistency';
 import { WyonError } from './errors';
 import { normalizeBody } from './front-matter';
 import { freshId, randomId } from './ids';
 import { INBOX_DIR, TRASH_DIR, serializeNote, shortTitle, type Note } from './inbox';
-import { repairLinks, type LinkedSheet, type SheetLink } from './links';
+import type { SheetLink } from './links';
 import {
   META_FILE,
   PLAN_FILE,
@@ -101,6 +101,7 @@ import type {
 } from './ops';
 import { migrateProject, type MigrateOptions, type MigrationAppData } from './migrations';
 import { joinPath, slugify } from './paths';
+import { applyFix, type RepairContext } from './repair';
 import {
   emptyPlan,
   flattenPlan,
@@ -429,23 +430,44 @@ export class ProjectService implements ProjectOps {
     return this.serial(async () => checkLoaded(await this.load()));
   }
 
-  repair(): Promise<RepairResult> {
+  repair(problems?: readonly Problem[]): Promise<RepairResult> {
     return this.serial(async () => {
-      const project = await this.load();
-      let rewritten = 0;
-      const firstSheets = new Map<string, Loaded<Sheet>>();
-      for (const s of project.sheets) if (!firstSheets.has(s.value.id)) firstSheets.set(s.value.id, s);
-      const before: LinkedSheet[] = [...firstSheets.values()].map((s) => ({ id: s.value.id, links: s.value.links }));
-      for (const fixed of repairLinks(before)) {
-        const original = firstSheets.get(fixed.id)!;
-        if (!sameList(original.value.links.map((l) => l.to), fixed.links.map((l) => l.to))) {
-          await this.saveSheet(original.path, { ...original.value, links: fixed.links });
-          rewritten++;
-        }
+      const ctx = this.repairContext();
+      const listed = problems === undefined ? null : new Set(problems.map(problemKey));
+      const wanted = (p: Problem): boolean => (listed === null ? p.fix === 'auto' : p.repairable && listed.has(problemKey(p)));
+      const done = new Set<string>();
+      // One problem at a time, checking again in between: a repair can solve or change the others.
+      for (;;) {
+        const next = checkLoaded(await this.load()).problems.find((p) => wanted(p) && !done.has(problemKey(p)));
+        if (!next) break;
+        done.add(problemKey(next));
+        await applyFix(ctx, next);
       }
-      rewritten += await this.rewriteOrder(project, (entries) => addMissingRelations(entries));
-      return { filesRewritten: rewritten };
+      this.forgetPaths();
+      return { filesRewritten: ctx.written.size };
     });
+  }
+
+  fixProblem(problem: Problem, choice?: string): Promise<RepairResult> {
+    return this.serial(async () => {
+      // The files may have changed since the report: only a problem still there is fixed.
+      const current = checkLoaded(await this.load()).problems.find((p) => problemKey(p) === problemKey(problem));
+      const ctx = this.repairContext();
+      if (current?.fix !== undefined && (current.fix !== 'choice' || current.choices?.some((c) => c.value === choice))) {
+        await applyFix(ctx, current, choice);
+        this.forgetPaths();
+      }
+      return { filesRewritten: ctx.written.size };
+    });
+  }
+
+  private repairContext(): RepairContext {
+    return { store: this.store, newId: this.newId, stamp: this.now().toISOString().replace(/[:.]/g, '-'), written: new Set() };
+  }
+
+  private forgetPaths(): void {
+    this.paths.sheet.clear();
+    this.paths.text.clear();
   }
 
   // ---------- sheets ----------
@@ -1656,18 +1678,6 @@ export class ProjectService implements ProjectOps {
 function textSummary(loaded: Loaded<WyonText>, placed: boolean): TextSummary {
   const t = loaded.value;
   return { id: t.id, title: t.title, ...(t.label === undefined ? {} : { label: t.label }), ...(t.status === undefined ? {} : { status: t.status }), placed, path: loaded.path };
-}
-
-/** Writes the missing side of every one-sided relation between existing entities. Deletes nothing. */
-function addMissingRelations(entries: TimelineEntry[]): TimelineEntry[] {
-  const known = new Set(entries.map((e) => e.id));
-  let result = entries;
-  for (const entry of entries) {
-    for (const other of entry.after ?? []) if (known.has(other) && other !== entry.id) result = setRelation(result, entry.id, 'after', other);
-    for (const other of entry.before ?? []) if (known.has(other) && other !== entry.id) result = setRelation(result, entry.id, 'before', other);
-    for (const other of entry.sameTime ?? []) if (known.has(other) && other !== entry.id) result = setRelation(result, entry.id, 'same-time', other);
-  }
-  return result;
 }
 
 function versionsDirOf(located: Loaded<WyonText>): string {

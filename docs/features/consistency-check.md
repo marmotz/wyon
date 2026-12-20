@@ -5,8 +5,8 @@ Vérifie que les fichiers du projet sont utilisables. Rien n'est jamais bloquant
 ## À l'ouverture du projet
 
 1. WYON vérifie la cohérence structurelle des fichiers.
-2. S'il y a des erreurs, une **fenêtre liste les problèmes** et propose des outils pour les corriger.
-3. L'auteur peut corriger, ou passer et continuer : le projet s'ouvre dans tous les cas.
+2. S'il y a des erreurs, le **bloc Cohérence de l'accueil du projet liste les problèmes** et propose des outils pour les corriger.
+3. L'auteur peut corriger, ou les laisser et continuer : le projet s'ouvre dans tous les cas.
 
 ## Problèmes détectés
 
@@ -17,6 +17,19 @@ Pour l'instant :
 - **format de valeur incompréhensible ou non autorisé** dans un champ.
 
 La liste pourra s'allonger. Ces problèmes viennent d'éditions manuelles ou par une IA (voir [ai-integration.md](ai-integration.md)) ; l'interface de WYON ne peut pas les créer.
+
+## Réparer
+
+Chaque problème a une réparation (bouton sur sa ligne) :
+
+- **immédiate** quand rien n'est perdu : identifiant manquant, lien ou ordre à sens unique, doublon, lien ou ordre vers soi-même ;
+- **après confirmation** quand une information est retirée ou remplacée : référence cassée, valeur ou champ inutilisable, en-tête illisible (l'ancien contenu reste dans le texte) ;
+- **après un choix de l'auteur** : identifiant en double, type inconnu, ordre contradictoire ;
+- un **format plus récent** peut être forcé vers le format connu après avertissement, mettre WYON à jour restant préférable.
+
+Le bouton global traite en une fois tout ce qui ne demande pas de choix (les deux premiers cas), après avoir affiché la liste de ce qui sera fait et des recommandations. Le format plus récent n'en fait jamais partie.
+
+Toute réparation copie d'abord les fichiers modifiés dans `.wyon-repair/`.
 
 ## Sur la fiche concernée
 

@@ -102,3 +102,16 @@ test('a reload (Ctrl+R) keeps the project and the screen the author was on', asy
     await session.close();
   }
 });
+
+test('gives the quick actions of the sidebar a tall target', async () => {
+  const session = await launch();
+  const { page } = session;
+  try {
+    for (const id of ['capture-button', 'palette-button']) {
+      expect((await page.getByTestId(id).boundingBox())!.height).toBeGreaterThanOrEqual(58);
+    }
+    noErrors(session);
+  } finally {
+    await session.close();
+  }
+});

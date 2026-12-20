@@ -5,7 +5,7 @@ import { byTestId, fill, setupHarness, textOf } from '../../testing/harness';
 import { ProjectHome } from './project-home';
 
 describe('ProjectHome', () => {
-  it('shows the title and the counts, and no report banner when consistent', async () => {
+  it('shows the title and the counts, and reports no problem when consistent', async () => {
     await setupHarness({ project: true });
     const fixture = TestBed.createComponent(ProjectHome);
     await fixture.whenStable();
@@ -13,7 +13,7 @@ describe('ProjectHome', () => {
     expect(textOf(el, 'h1')).toBe('Demo project');
     expect(textOf(el, '[data-testid="stat-sheets"]')).toBe('4');
     expect(el.querySelector('[data-testid="stat-notes"]')).toBeNull();
-    expect(el.querySelector('[data-testid="report-banner"]')).toBeNull();
+    expect(el.querySelector('[data-testid="consistency"] [data-testid="all-clear"]')).not.toBeNull();
   });
 
   it('agrees the stat labels with their count', async () => {
@@ -21,6 +21,7 @@ describe('ProjectHome', () => {
     const state = TestBed.inject(ProjectState);
     const fixture = TestBed.createComponent(ProjectHome);
     await fixture.whenStable();
+    await new Promise((r) => setTimeout(r, 25));
     const el = fixture.nativeElement as HTMLElement;
     const items = () => Array.from(el.querySelectorAll('[data-testid="stats"] li')).map((li) => li.textContent?.replace(/\s+/g, ' ').trim());
     expect(items()).toEqual(['4 sheets', expect.stringMatching(/^\d+ texts?$/)]);
@@ -48,6 +49,8 @@ describe('ProjectHome', () => {
     const page = el.querySelector('[data-testid="project-home"]')!;
     expect(page.lastElementChild).toBe(el.querySelector('[data-testid="home-settings"]'));
     expect(shortcuts.compareDocumentPosition(settings!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const consistency = el.querySelector('[data-testid="consistency"]')!;
+    expect(shortcuts.compareDocumentPosition(consistency) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fill(byTestId(el, 'project-title'), 'Renamed', 'change');
     await new Promise((r) => setTimeout(r, 60));
     await fixture.whenStable();
@@ -84,7 +87,7 @@ describe('ProjectHome', () => {
     const fixture = TestBed.createComponent(ProjectHome);
     await fixture.whenStable();
     const cards = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="shortcuts"] a.shortcut-card'));
-    expect(cards.map((c) => c.getAttribute('href'))).toEqual(['/bible', '/bible/map', '/consistency']);
+    expect(cards.map((c) => c.getAttribute('href'))).toEqual(['/bible', '/bible/map']);
     for (const card of cards) {
       expect(card.querySelector('svg path')?.getAttribute('d')).toBeTruthy();
     }
@@ -104,9 +107,12 @@ describe('ProjectHome', () => {
     expect(getComputedStyle((fixture.nativeElement as HTMLElement).querySelector('h1')!).textAlign).toBe('center');
   });
 
-  it('shows the opening report without blocking, and lets the author skip it', async () => {
+  it('lists the consistency problems on the page, without blocking', async () => {
     await setupHarness({ project: true });
     const state = TestBed.inject(ProjectState);
+    const fixture = TestBed.createComponent(ProjectHome);
+    await fixture.whenStable();
+    await new Promise((r) => setTimeout(r, 25));
     state.report.set({
       ...state.report()!,
       problems: [
@@ -114,13 +120,9 @@ describe('ProjectHome', () => {
         { kind: 'broken-link', severity: 'warning', message: 'n', repairable: false },
       ],
     });
-    const fixture = TestBed.createComponent(ProjectHome);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
-    expect(textOf(el, '[data-testid="report-banner"]')).toContain('2 consistency problems');
-    byTestId(el, 'report-dismiss').click();
-    await fixture.whenStable();
-    expect(el.querySelector('[data-testid="report-banner"]')).toBeNull();
+    expect(el.querySelectorAll('[data-testid="consistency"] [data-testid="problem"]')).toHaveLength(2);
     expect(state.isOpen()).toBe(true);
   });
 });

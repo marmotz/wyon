@@ -41,6 +41,7 @@ import { List } from '../shared/ui/list';
 import { Icon } from '../shared/ui/icon';
 import { TitleField } from '../shared/ui/title-field';
 import { Empty } from '../shared/ui/empty';
+import { problemText, reasonText } from '../consistency/problem-text';
 
 /**
  * Form of one sheet: common fields, the fields suggested by its type (all optional, D10), appearances and
@@ -97,7 +98,7 @@ const AVATAR_DEFAULT = 'default';
         @if (sheetProblems().length) {
           <div wyon-callout variant="warn" class="column" role="alert" data-testid="sheet-problems">
             @for (p of sheetProblems(); track $index) {
-              <div>{{ p.message }}</div>
+              <div>{{ problemMessage(p) }}</div>
             }
           </div>
         }
@@ -249,7 +250,7 @@ export class SheetEditor {
       const value = cleanFieldValue(def, this.fields()[def.name]);
       const reason = value === undefined ? null : fieldValueProblem(def, value);
       if (reason !== null) {
-        result[def.name] = this.transloco.translate('sheet.invalid-value', { reason });
+        result[def.name] = this.transloco.translate('sheet.invalid-value', { reason: reasonText(reason, this.transloco) });
       }
     }
     return result;
@@ -321,7 +322,11 @@ export class SheetEditor {
   /** Message for a field: the check's problem if any, else a format error of the current draft. */
   protected problemOf(name: string): string | null {
     const fromCheck = this.sheetProblems().find((p) => p.field === name);
-    return this.formatErrors()[name] ?? fromCheck?.message ?? null;
+    return this.formatErrors()[name] ?? (fromCheck ? this.problemMessage(fromCheck) : null);
+  }
+
+  protected problemMessage(problem: Problem): string {
+    return problemText(problem, this.transloco, { subject: false });
   }
 
   protected setField(name: string, value: unknown): void {

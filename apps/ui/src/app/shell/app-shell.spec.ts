@@ -49,8 +49,8 @@ describe('AppShell', () => {
     await harness.navigateByUrl('/home');
     press({ key: '3', altKey: true });
     await waitFor(() => TestBed.inject(Router).url === '/bible');
-    await TestBed.inject(CommandRegistry).run('nav.consistency');
-    await waitFor(() => TestBed.inject(Router).url === '/consistency');
+    await TestBed.inject(CommandRegistry).run('nav.progress');
+    await waitFor(() => TestBed.inject(Router).url === '/progress');
     void fixture;
   });
 

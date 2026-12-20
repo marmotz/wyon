@@ -3,7 +3,8 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { Button } from './button';
 
 /**
- * Confirmation of a destructive action, in a popover under its trigger (top layer, never clipped).
+ * Confirmation of a destructive action, in a popover under its trigger, or above it when there is no room below
+ * (top layer, never clipped).
  * Call `open(trigger)`; `confirmed` fires on the danger button. Escape, an outside click and Cancel close it.
  */
 @Component({
@@ -42,6 +43,10 @@ export class Confirm {
     this.isOpen.set(true);
     if (typeof popover.showPopover === 'function' && !popover.matches(':popover-open')) {
       popover.showPopover();
+    }
+    // Near the bottom of the window there is no room under the trigger: go above it.
+    if (rect.bottom + 6 + popover.offsetHeight > window.innerHeight) {
+      popover.style.top = `${Math.max(8, rect.top - 6 - popover.offsetHeight)}px`;
     }
   }
 

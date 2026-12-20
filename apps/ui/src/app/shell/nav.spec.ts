@@ -26,11 +26,12 @@ describe('Nav', () => {
     const fixture = TestBed.createComponent(Nav);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
-    for (const id of ['welcome', 'home', 'bible', 'consistency', 'settings']) {
+    for (const id of ['welcome', 'home', 'bible', 'settings']) {
       expect(byTestId(el, `nav-${id}`)).toBeTruthy();
     }
     expect(el.querySelector('[data-testid="nav-inbox"]')).toBeNull();
-    expect(el.querySelector('[data-testid="badge-consistency"]')).toBeNull();
+    expect(el.querySelector('[data-testid="nav-consistency"]')).toBeNull();
+    expect(el.querySelector('[data-testid="badge-home"]')).toBeNull();
   });
 
   it('lists the progress, feedback and export spaces, and leaves out the hidden versions space', async () => {
@@ -47,7 +48,7 @@ describe('Nav', () => {
     expect(TestBed.inject(CommandRegistry).get('nav.versions')).toBeTruthy();
   });
 
-  it('shows the consistency problem count as a discreet badge', async () => {
+  it('shows the consistency problem count as a discreet badge on the home entry', async () => {
     await setupHarness({ project: true });
     TestBed.inject(CommandRegistry).init();
     const state = TestBed.inject(ProjectState);
@@ -58,7 +59,7 @@ describe('Nav', () => {
     });
     const fixture = TestBed.createComponent(Nav);
     await fixture.whenStable();
-    expect(byTestId(fixture.nativeElement, 'badge-consistency').textContent?.trim()).toBe('1');
+    expect(byTestId(fixture.nativeElement, 'badge-home').textContent?.trim()).toBe('1');
   });
 
   it('the always-visible buttons open capture and the palette', async () => {
@@ -95,7 +96,7 @@ describe('Nav', () => {
     const idsOf = (section: Element) => [...section.querySelectorAll('a')].map((a) => a.dataset['testid']);
     expect(sections.map(idsOf)).toEqual([
       ['nav-bible', 'nav-structure', 'nav-writing'],
-      ['nav-progress', 'nav-feedback', 'nav-consistency'],
+      ['nav-progress', 'nav-feedback'],
     ]);
     expect(byTestId(el, 'nav-group-create').textContent?.trim()).toBeTruthy();
     expect(byTestId(el, 'nav-project').textContent?.trim()).not.toBe('');

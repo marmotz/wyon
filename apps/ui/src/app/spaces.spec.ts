@@ -39,8 +39,8 @@ describe('spaces and routes', () => {
   it('lets the author in once a project is open, and starts on the home page', async () => {
     await setupHarness({ routes: buildRoutes(SPACES), project: true });
     const harness = await RouterTestingHarness.create();
-    await harness.navigateByUrl('/consistency');
-    expect(TestBed.inject(Router).url).toBe('/consistency');
+    await harness.navigateByUrl('/progress');
+    expect(TestBed.inject(Router).url).toBe('/progress');
     await harness.navigateByUrl('/');
     expect(TestBed.inject(Router).url).toBe('/home');
     expect(TestBed.inject(ProjectState).isOpen()).toBe(true);

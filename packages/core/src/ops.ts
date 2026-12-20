@@ -1,4 +1,4 @@
-import type { ConsistencyReport } from './consistency';
+import type { ConsistencyReport, Problem } from './consistency';
 import type { ExportArtifact, ExportRequest, FootnotePlacement } from './export/export';
 import type { ExportSnapshotInfo } from './export/snapshots';
 import type {
@@ -321,7 +321,13 @@ export interface ProjectOps {
   /** Consistency check (D55). Reads, never writes. */
   check(): Promise<ConsistencyReport>;
   /** Adds the missing side of one-sided links and order relations. Deletes nothing. */
-  repair(): Promise<RepairResult>;
+  /**
+   * Fixes several problems at once: the ones listed (the author saw and accepted them), else only those that lose
+   * nothing. A problem needing a choice, or a newer format, is never part of it.
+   */
+  repair(problems?: readonly Problem[]): Promise<RepairResult>;
+  /** Fixes one problem as the check reported it; `choice` when its repair needs one. */
+  fixProblem(problem: Problem, choice?: string): Promise<RepairResult>;
 
   listSheets(): Promise<SheetSummary[]>;
   getSheet(id: string): Promise<Sheet>;
@@ -443,6 +449,7 @@ const NAMES: Record<keyof ProjectOps, true> = {
   updateMeta: true,
   check: true,
   repair: true,
+  fixProblem: true,
   listSheets: true,
   getSheet: true,
   createSheet: true,
