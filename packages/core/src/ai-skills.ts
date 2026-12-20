@@ -9,7 +9,7 @@ export const AI_SKILLS_DIR = ".agents/skills";
 /** What WYON delivered in {@link AI_SKILLS_DIR}: the only files it may remove later. */
 export const AI_SKILLS_MANIFEST = `${AI_SKILLS_DIR}/wyon-skills.yaml`;
 
-interface SkillsManifest {
+export interface AiSkillsManifest {
   readonly version: string;
   readonly files: readonly string[];
 }
@@ -22,7 +22,7 @@ export async function installAiSkills(
   store: ProjectStore,
   appVersion: string,
 ): Promise<string[]> {
-  const previous = await readManifest(store);
+  const previous = await readAiSkillsManifest(store);
   if (previous !== null && isNewer(previous.version, appVersion)) {
     return skillNames(previous.files);
   }
@@ -48,9 +48,9 @@ export async function installAiSkills(
  * The manifest, or null when it is missing or unreadable. Anybody can edit it, so only the paths
  * inside a `wyon-*` skill folder are kept.
  */
-async function readManifest(
+export async function readAiSkillsManifest(
   store: ProjectStore,
-): Promise<SkillsManifest | null> {
+): Promise<AiSkillsManifest | null> {
   if (!(await store.exists(AI_SKILLS_MANIFEST))) {
     return null;
   }

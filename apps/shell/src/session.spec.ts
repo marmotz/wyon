@@ -1,7 +1,7 @@
-import { mkdtemp, readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { dirname, join, resolve } from 'node:path';
+import { describe, expect, it, vi } from 'vitest';
 import * as exchange from '@wyon/exchange';
 import {
   APP_OPERATION_NAMES,
@@ -92,6 +92,7 @@ function wire(answers: Partial<Answers> | { next: string | null }, storeFor?: (f
     dialogs: fakeDialogs,
     app,
     exchange,
+    appVersion: '0.1.0',
     pdf: { print: async (html) => (printed.push(html), PDF_BYTES) },
     ...(storeFor ? { storeFor } : {}),
     ...(extras.files ? { files: extras.files } : {}),
@@ -160,6 +161,37 @@ describe('project IPC (the shell side of WyonApi)', () => {
     await expect(api.getNote(note.id)).rejects.toMatchObject({ code: 'not-found' });
     expect((await api.check()).problems).toEqual([]);
     expect((await api.getPlan()).items).toMatchObject([{ kind: 'text', title: 'Chapter' }]);
+  });
+
+  it('installs the AI skills on creation and on opening', async () => {
+    const folder = join(await mkdtemp(join(tmpdir(), 'wyon-skills-')), 'novel');
+    const dialogs = { next: folder as string | null };
+    const { api } = wire(dialogs);
+    await api.createProject({ title: 'Novel' });
+    const skill = join(folder, '.claude/skills/wyon-create-blank-sheet/SKILL.md');
+    expect(await readFile(skill, 'utf8')).toContain('wyon-create-blank-sheet');
+
+    await api.closeProject();
+    await rm(join(folder, '.agents'), { recursive: true });
+    await api.openProject();
+    expect(await readFile(skill, 'utf8')).toContain('wyon-create-blank-sheet');
+    await rm(dirname(folder), { recursive: true });
+  });
+
+  it('opens a project that cannot take the AI skills', async () => {
+    const folders = memoryFolders();
+    const store = folders.storeFor('/p');
+    await ProjectService.create(store, { title: 'Read only' });
+    const write = store.write.bind(store);
+    store.write = async (path, content) => {
+      if (path.startsWith('.agents/')) throw new Error('EROFS');
+      await write(path, content);
+    };
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { api } = wire({ next: '/p' }, folders.storeFor);
+    expect(await api.openProject()).toMatchObject({ kind: 'opened' });
+    expect(warn).toHaveBeenCalledOnce();
+    warn.mockRestore();
   });
 
   it('opens an existing project and returns its consistency report without blocking', async () => {

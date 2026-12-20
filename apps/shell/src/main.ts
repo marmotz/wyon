@@ -155,6 +155,7 @@ app.whenReady().then(() => {
     dialogs,
     pdf,
     exchange,
+    appVersion: app.getVersion(),
     app: new AppService({
       // settings and global profiles live in the user's data folder
       config: createFsStore(app.getPath('userData')),

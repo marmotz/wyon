@@ -30,7 +30,7 @@ async function writeWhole(target: string, content: string | Uint8Array): Promise
 }
 
 /** True when `path` is `folder` or below it. The root of a disk already ends with a separator. */
-const within = (path: string, folder: string): boolean => path === folder || path.startsWith(folder.endsWith(sep) ? folder : folder + sep);
+export const within = (path: string, folder: string): boolean => path === folder || path.startsWith(folder.endsWith(sep) ? folder : folder + sep);
 
 /**
  * Reads and writes a project folder on the disk. The only place where the core meets the file system.

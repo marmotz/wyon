@@ -1,0 +1,9 @@
+type = "feature"
+
+en = """
+Projects now receive skills for your AI assistant in `.agents/skills/`, installed and updated when you create or open them.
+"""
+
+fr = """
+Les projets reçoivent désormais des skills pour votre IA dans `.agents/skills/`, installés et mis à jour quand vous les créez ou les ouvrez.
+"""

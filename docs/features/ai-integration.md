@@ -35,6 +35,16 @@ Checks on the text and the sheets, by order of importance:
 
 They run **outside WYON**, at the author's initiative, with the AI of their choice.
 
+## Skills in the projects
+
+The author has nothing to do: WYON installs its skills in a project when it creates or opens it, and updates them.
+
+- They live in `.agents/skills/`, one folder per skill, prefixed `wyon-`, with the files they need. `wyon-skills.yaml` there records the version of WYON and the files it delivered.
+- `.claude/skills/` holds one relative link per skill. On Windows, or on a disk without symbolic links, the files are copied instead.
+- WYON overwrites its skills without asking and removes those it no longer ships. The skills of the author are never touched.
+- An older WYON leaves the skills written by a newer one.
+- A project that cannot take them (read-only folder) still opens.
+
 ## Tolerance of the software
 
 If a file is imperfect (missing field, misnamed field, file damaged by an AI):

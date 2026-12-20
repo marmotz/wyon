@@ -4,6 +4,8 @@ import {
   META_FILE,
   ProjectService,
   WyonError,
+  installAiSkills,
+  readAiSkillsManifest,
   EXPORT_FORMATS,
   exportFileName,
   type AppService,
@@ -25,6 +27,7 @@ import { basename, dirname, resolve } from 'node:path';
 import { CHANNELS, appChannel, operationChannel } from './channels';
 import { createFsStore } from './fs-store';
 import { diskFiles, type FileAccess } from './files';
+import { exposeAiSkills } from './skill-links';
 
 /** The part of `ipcMain` the session uses (replaced by a fake in tests). */
 export interface IpcRegistry {
@@ -74,6 +77,8 @@ export interface SessionOptions {
   /** Format writers and the Word reader. */
   readonly exchange: ExchangeEngine;
   readonly pdf: PdfRenderer;
+  /** Version of the application, recorded with the AI skills it installs in a project. */
+  readonly appVersion: string;
   /** Disk access for a project folder. Defaults to the real disk. */
   readonly storeFor?: (folder: string) => ProjectStore;
   /** Files outside the project (export target, Word file to read). Defaults to the real disk. */
@@ -120,7 +125,7 @@ const OPEN_CHOICES: readonly (OpenTarget | 'cancel')[] = ['same-window', 'new-wi
  * apply to the project of the calling window. A project is open in one window at most. Application-level
  * operations (settings, language packs) are always available.
  */
-export function registerProjectIpc({ ipc, dialogs, app, exchange, pdf, storeFor = createFsStore, files = diskFiles, host, window }: SessionOptions): SessionHandle {
+export function registerProjectIpc({ ipc, dialogs, app, exchange, pdf, appVersion, storeFor = createFsStore, files = diskFiles, host, window }: SessionOptions): SessionHandle {
   /** The project of each window, by window id. */
   const sessions = new Map<number, Loaded>();
   /** The project each window waits to place (this window or a new one), by window id. */
@@ -136,8 +141,21 @@ export function registerProjectIpc({ ipc, dialogs, app, exchange, pdf, storeFor 
     migrationData: async () => ({ statuses: legacyStatuses(await app.getSettings()) }),
   });
 
+  /** Brings the AI skills of a project up to date. A project that cannot take them still opens. */
+  const installSkills = async (folder: string, store: ProjectStore): Promise<void> => {
+    try {
+      const previous = (await readAiSkillsManifest(store))?.files ?? [];
+      await installAiSkills(store, appVersion);
+      await exposeAiSkills(folder, previous);
+    } catch (error) {
+      console.warn(`cannot install the AI skills in ${folder}`, error);
+    }
+  };
+
   const load = async (folder: string): Promise<Loaded> => {
-    const { service, meta, report, migrated, adopted } = await ProjectService.open(storeFor(folder), deps());
+    const store = storeFor(folder);
+    const { service, meta, report, migrated, adopted } = await ProjectService.open(store, deps());
+    await installSkills(folder, store);
     return { folder, service, meta, report: { ...report, ...(migrated === undefined ? {} : { migrated }), ...(adopted === undefined ? {} : { adopted }) } };
   };
 
