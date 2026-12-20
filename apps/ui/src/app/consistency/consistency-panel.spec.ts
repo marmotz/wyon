@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import type { Problem } from '@wyon/core';
 import { ProjectState } from '../core/project/project-state';
 import { allByTestId, byTestId, setupHarness } from '../../testing/harness';
 import { ConsistencyPanel } from './consistency-panel';
@@ -70,6 +71,8 @@ describe('ConsistencyPanel', () => {
     await fixture.whenStable();
     // The project is consistent, so the real core has nothing to rewrite: the report is refreshed from it.
     byTestId(el, 'repair').click();
+    await fixture.whenStable();
+    byTestId(el, 'repair-apply').click();
     await new Promise((r) => setTimeout(r, 30));
     await fixture.whenStable();
     expect(byTestId(el, 'repaired').textContent).toContain('No file rewritten');
@@ -119,6 +122,96 @@ describe('ConsistencyPanel', () => {
     await fixture.whenStable();
     expect(byTestId(el, 'problem').textContent).toContain('docType : valeurs possibles : a');
     expect(byTestId(el, 'unreadable').textContent).toContain('fiches/x.md: pas d’identifiant');
+  });
+
+  async function broken() {
+    const h = await render();
+    const problem = (p: Partial<Problem>): Problem => ({ kind: 'broken-link', severity: 'warning', message: 'm', repairable: false, ...p });
+    const fix = vi.spyOn(h.api, 'fixProblem').mockResolvedValue({ filesRewritten: 1 });
+    const { fixture, el } = await h.create();
+    const show = async (p: Partial<Problem>) => {
+      h.state.report.set({ ...h.state.report()!, problems: [problem(p)] });
+      await fixture.whenStable();
+    };
+    const settle = async () => {
+      await new Promise((r) => setTimeout(r, 20));
+      await fixture.whenStable();
+    };
+    return { el, fix, show, settle };
+  }
+
+  it('offers no repair for a problem without one', async () => {
+    const { el, show } = await broken();
+    await show({});
+    expect(el.querySelector('[data-testid="problem-fix"]')).toBeNull();
+  });
+
+  it('repairs at once what needs no decision', async () => {
+    const { el, fix, show, settle } = await broken();
+    await show({ kind: 'self-link', fix: 'auto' });
+    byTestId(el, 'problem-fix').click();
+    await settle();
+    expect(fix).toHaveBeenCalledWith(expect.objectContaining({ kind: 'self-link' }), undefined);
+  });
+
+  it('asks before a repair that removes something', async () => {
+    const { el, fix, show, settle } = await broken();
+    await show({ fix: 'confirm' });
+    byTestId(el, 'problem-fix').click();
+    await settle();
+    expect(fix).not.toHaveBeenCalled();
+    expect(el.querySelector('.delete-message')?.textContent).toContain('The link will be removed');
+    byTestId(el, 'fix-confirm').click();
+    await settle();
+    expect(fix).toHaveBeenCalledOnce();
+  });
+
+  it('offers the choices of a repair that needs one', async () => {
+    const { el, fix, show, settle } = await broken();
+    await show({ kind: 'duplicate-id', fix: 'choice', choices: [{ value: '0', params: { name: 'Marie', path: 'fiches/a.md' } }, { value: '1', params: { name: 'Paul', path: 'fiches/b.md' } }] });
+    byTestId(el, 'problem-fix').click();
+    await settle();
+    expect(allByTestId(el, 'fix-choice')[1]!.textContent).toContain('Keep the identifier for Paul (fiches/b.md)');
+    allByTestId(el, 'fix-choice')[1]!.click();
+    await settle();
+    expect(fix).toHaveBeenCalledWith(expect.objectContaining({ kind: 'duplicate-id' }), '1');
+    expect(el.querySelector('[data-testid="fix-choices"]')).toBeNull();
+  });
+
+  it('names the sheet a problem is about', async () => {
+    const { state, create } = await render();
+    const { fixture, el } = await create();
+    state.report.set({
+      ...state.report()!,
+      problems: [{ kind: 'unknown-type', severity: 'warning', message: 'm', code: 'unknown-type', params: { type: 'dragon', subject: 'Marie' }, repairable: false }],
+    });
+    await fixture.whenStable();
+    expect(byTestId(el, 'problem').textContent).toContain('“Marie”: unknown sheet type "dragon"');
+  });
+
+  it('lists what the one-click repair will do, with advice, and leaves out choices and a newer format', async () => {
+    const { state, api, create } = await render();
+    const repair = vi.spyOn(api, 'repair').mockResolvedValue({ filesRewritten: 2 });
+    const { fixture, el } = await create();
+    const problem = (p: Partial<Problem>): Problem => ({ kind: 'broken-link', severity: 'warning', message: 'm', repairable: true, fix: 'confirm', ...p });
+    const link = problem({});
+    state.report.set({
+      ...state.report()!,
+      problems: [link, problem({ kind: 'format-newer', repairable: false }), problem({ kind: 'duplicate-id', fix: 'choice', repairable: false })],
+    });
+    await fixture.whenStable();
+    expect(byTestId(el, 'repair').textContent).toContain('Repair 1 problem');
+    byTestId(el, 'repair').click();
+    await fixture.whenStable();
+    expect(repair).not.toHaveBeenCalled();
+    expect(allByTestId(el, 'planned-fix').map((li) => li.querySelector('strong')?.textContent?.trim())).toEqual(['Remove the link']);
+    const advice = byTestId(el, 'repair-advice').textContent;
+    expect(advice).toContain('newer WYON');
+    expect(advice).toContain('1 problem needs your choice');
+    byTestId(el, 'repair-apply').click();
+    await fixture.whenStable();
+    expect(repair).toHaveBeenCalledWith([link]);
+    expect(el.querySelector('[data-testid="repair-plan"]')).toBeNull();
   });
 
   it('folds a long list to five problems until asked for all of them', async () => {

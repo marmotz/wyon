@@ -33,7 +33,7 @@ describe('consistency check (D55)', () => {
     expect(kinds(r)).toEqual(['broken-link', 'duplicate-link', 'missing-reverse', 'self-link']);
     const missing = r.problems.find((p) => p.kind === 'missing-reverse')!;
     expect(missing).toMatchObject({ severity: 'warning', path: 'fiches/a.md', entityId: 'a', related: ['b'], repairable: true });
-    expect(r.problems.find((p) => p.kind === 'broken-link')).toMatchObject({ related: ['ghost'], repairable: false });
+    expect(r.problems.find((p) => p.kind === 'broken-link')).toMatchObject({ related: ['ghost'], fix: 'confirm', repairable: true });
   });
 
   it('names elements by their title in the message parameters, by identifier when there is none', async () => {
@@ -44,7 +44,7 @@ describe('consistency check (D55)', () => {
     });
     const params = (kind: string) => r.problems.find((p) => p.kind === kind)?.params;
     expect(params('missing-reverse')).toEqual({ to: 'Paul', from: 'Marie' });
-    expect(params('broken-link')).toEqual({ to: 'ghost' });
+    expect(params('broken-link')).toEqual({ to: 'ghost', subject: 'Marie' });
   });
 
   it('names the holders of a duplicated identifier by title, with the file when titles are alike', async () => {

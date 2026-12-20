@@ -326,7 +326,7 @@ export class SheetEditor {
   }
 
   protected problemMessage(problem: Problem): string {
-    return problemText(problem, this.transloco);
+    return problemText(problem, this.transloco, { subject: false });
   }
 
   protected setField(name: string, value: unknown): void {

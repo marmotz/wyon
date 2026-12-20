@@ -1,6 +1,6 @@
 import { Service, computed, effect, inject, signal } from '@angular/core';
 import { Title } from '@angular/platform-browser';
-import type { ConsistencyReport, CreateProjectInput, OpenedProject, OpenOutcome, OpenTarget, RecentProject } from '@wyon/core';
+import type { ConsistencyReport, CreateProjectInput, OpenedProject, OpenOutcome, OpenTarget, Problem, RecentProject } from '@wyon/core';
 import { WYON_API } from '../api/wyon-api';
 import { AppSettingsService } from '../settings/app-settings.service';
 import { Notifier } from '../util/notifier';
@@ -94,9 +94,17 @@ export class ProjectState {
     }
   }
 
-  /** Adds the missing side of one-sided links, then checks again. Returns the number of rewritten files. */
-  async repair(): Promise<number> {
-    const result = await this.notifier.attempt(() => this.api.repair());
+  /** Fixes one problem, then checks again. Returns the number of rewritten files. */
+  async fix(problem: Problem, choice?: string): Promise<number> {
+    const result = await this.notifier.attempt(() => this.api.fixProblem(problem, choice));
+    await this.recheck();
+    this.touch();
+    return result?.filesRewritten ?? 0;
+  }
+
+  /** Fixes the listed problems (else what loses nothing), then checks again. Returns the number of rewritten files. */
+  async repair(problems?: readonly Problem[]): Promise<number> {
+    const result = await this.notifier.attempt(() => this.api.repair(problems));
     await this.recheck();
     this.touch();
     return result?.filesRewritten ?? 0;

@@ -7,10 +7,15 @@ export function reasonText(reason: string, transloco: TranslocoService): string 
   return known === null ? reason : transloco.translate(`consistency.reason.${known.code}`, { value: known.value ?? '' });
 }
 
-/** The message of a problem in the interface language. */
-export function problemText(problem: Problem, transloco: TranslocoService): string {
+/**
+ * The message of a problem in the interface language, preceded by the title of the sheet or text it is about
+ * unless the reader is already on it (`subject: false`).
+ */
+export function problemText(problem: Problem, transloco: TranslocoService, { subject = true } = {}): string {
   if (problem.code === undefined) return problem.message;
   const reason = problem.params?.['reason'];
   const params = { ...problem.params, ...(typeof reason === 'string' ? { reason: reasonText(reason, transloco) } : {}) };
-  return transloco.translate(`consistency.message.${problem.code}`, params);
+  const message = transloco.translate(`consistency.message.${problem.code}`, params);
+  const about = problem.params?.['subject'];
+  return subject && about !== undefined ? transloco.translate('consistency.about', { subject: about, message }) : message;
 }

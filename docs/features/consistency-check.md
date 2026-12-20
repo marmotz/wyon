@@ -18,6 +18,19 @@ Pour l'instant :
 
 La liste pourra s'allonger. Ces problèmes viennent d'éditions manuelles ou par une IA (voir [ai-integration.md](ai-integration.md)) ; l'interface de WYON ne peut pas les créer.
 
+## Réparer
+
+Chaque problème a une réparation (bouton sur sa ligne) :
+
+- **immédiate** quand rien n'est perdu : identifiant manquant, lien ou ordre à sens unique, doublon, lien ou ordre vers soi-même ;
+- **après confirmation** quand une information est retirée ou remplacée : référence cassée, valeur ou champ inutilisable, en-tête illisible (l'ancien contenu reste dans le texte) ;
+- **après un choix de l'auteur** : identifiant en double, type inconnu, ordre contradictoire ;
+- un **format plus récent** peut être forcé vers le format connu après avertissement, mettre WYON à jour restant préférable.
+
+Le bouton global traite en une fois tout ce qui ne demande pas de choix (les deux premiers cas), après avoir affiché la liste de ce qui sera fait et des recommandations. Le format plus récent n'en fait jamais partie.
+
+Toute réparation copie d'abord les fichiers modifiés dans `.wyon-repair/`.
+
 ## Sur la fiche concernée
 
 Le problème est **ré-affiché là où il se trouve** : sur la fiche A, le champ d'ordre en conflit est mis en **rouge** avec un message ("incohérent"). Même chose pour un champ au format incorrect. Les **mêmes outils de correction** qu'à l'ouverture sont disponibles ; l'auteur peut aussi ignorer l'erreur.
