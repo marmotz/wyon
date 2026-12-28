@@ -7,6 +7,7 @@ export * from './assistance';
 export * from './app-settings';
 export * from './consistency';
 export * from './dates';
+export * from './dictionary';
 export * from './entity';
 export * from './errors';
 export * from './export';

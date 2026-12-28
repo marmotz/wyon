@@ -10,6 +10,7 @@ import {
   type AppSettingsPatch,
   type RecentProject,
 } from './app-settings';
+import { addToDictionary, readDictionary } from './dictionary';
 import { WyonError } from './errors';
 import type { ProjectStore } from './ports';
 import { parseProfile, stringifyProfile, type TypographyProfile } from './typography/profile';
@@ -95,6 +96,16 @@ export class AppService implements AppOps {
       }
       return kept;
     });
+  }
+
+  /** Words of the global spelling dictionary. */
+  getDictionary(): Promise<string[]> {
+    return this.serial(() => readDictionary(this.deps.config));
+  }
+
+  /** Adds a word to the global spelling dictionary. */
+  addDictionaryWord(word: string): Promise<string[]> {
+    return this.serial(() => addToDictionary(this.deps.config, word));
   }
 
   private scan(): Promise<PackScan> {
