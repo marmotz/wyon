@@ -5,16 +5,37 @@ import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { createProject, emptyFolder, launch, noErrors, read, tree, type Session } from './support';
 
+/** Temporary: records what the spell checker of the main process does, to read it in the CI log. */
+async function trace(session: Session): Promise<() => Promise<void>> {
+  await session.app.evaluate(({ session: electronSession, BrowserWindow }) => {
+    const log: string[] = [];
+    (globalThis as unknown as { spellLog: string[] }).spellLog = log;
+    for (const name of ['download-begin', 'download-success', 'download-failure', 'initialized']) {
+      electronSession.defaultSession.on(`spellcheck-dictionary-${name}` as 'spellcheck-dictionary-initialized', (_event, code) => log.push(`${name} ${code}`));
+    }
+    for (const window of BrowserWindow.getAllWindows()) window.on('focus', () => log.push('focus'));
+    log.push(`focused at start: ${BrowserWindow.getFocusedWindow() !== null}`);
+  });
+  return async () => {
+    const state = await session.app.evaluate(({ session: electronSession }) => ({
+      log: (globalThis as unknown as { spellLog: string[] }).spellLog,
+      languages: electronSession.defaultSession.getSpellCheckerLanguages(),
+    }));
+    console.log('spelling trace', process.platform, JSON.stringify(state));
+  };
+}
+
 /** A project in English whose only text starts with a misspelled word, written by a first launch. */
 async function writtenProject(): Promise<string> {
   const userData = await emptyFolder();
   const session = await launch({ userData });
+  const report = await trace(session);
   const folder = await createProject(session, 'Spelling', 'en-GB');
   await session.page.getByTestId('nav-writing').click();
   await session.page.getByTestId('new-text').first().click();
   await expect(session.page.getByTestId('editor')).toHaveAttribute('data-loaded', 'true');
   // the dictionary of the language is downloaded once, then kept in the user data folder
-  await expect.poll(() => tree(userData, 'Dictionaries').catch(() => []), { timeout: 30_000 }).toContain('Dictionaries/en-GB-10-2.bdic');
+  await expect.poll(() => tree(userData, 'Dictionaries').catch(() => []), { timeout: 30_000 }).toContain('Dictionaries/en-GB-10-2.bdic').finally(report);
   await session.close();
   const file = join(folder, (await tree(folder)).find((f) => /^textes\/.+\.md$/.test(f))!);
   await writeFile(file, `${(await readFile(file, 'utf8')).trimEnd()}\n\nmispeled words are here.\n`);
@@ -62,7 +83,9 @@ test('a text opened before the dictionary of its language is loaded gets checked
       ({ session: electronSession }, url) => electronSession.defaultSession.setSpellCheckerDictionaryDownloadURL(url),
       `http://127.0.0.1:${(server.address() as AddressInfo).port}/`,
     );
-    await expectFlaggedOnOpening(session);
+    server.on('request', (request) => console.log('spelling trace request', request.url));
+    const report = await trace(session);
+    await expectFlaggedOnOpening(session).finally(report);
   } finally {
     await session.close();
     server.close();
