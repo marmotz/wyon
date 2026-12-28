@@ -6,6 +6,8 @@ import {
   WyonError,
   createMemoryStore,
   type MemoryStore,
+  type ContextMenuRequest,
+  type DictionaryScope,
   type OpenedProject,
   type OpenOutcome,
   type ExchangeEngine,
@@ -172,6 +174,23 @@ export function createMockApi(options: MockApiOptions = {}): WyonApi {
     appOps[name] = (...args: unknown[]) => target[name]!.apply(app, args);
   }
 
+  // Stands in for the shell, which sees every right click the page did not take. There is no spell checker here.
+  const contextListeners = new Set<(request: ContextMenuRequest) => void>();
+  const onRightClick = (event: MouseEvent): void => {
+    if (event.defaultPrevented) return;
+    event.preventDefault();
+    const request = { x: event.clientX, y: event.clientY, word: '', suggestions: [] };
+    queueMicrotask(() => contextListeners.forEach((listener) => listener(request)));
+  };
+  const onContextMenu = (listener: (request: ContextMenuRequest) => void): (() => void) => {
+    contextListeners.add(listener);
+    document.addEventListener('contextmenu', onRightClick);
+    return () => {
+      contextListeners.delete(listener);
+      if (contextListeners.size === 0) document.removeEventListener('contextmenu', onRightClick);
+    };
+  };
+
   const api = {
     ...appOps,
     ...projectOps,
@@ -235,6 +254,13 @@ export function createMockApi(options: MockApiOptions = {}): WyonApi {
       }
       await loadEngine();
       return service.importWordFeedback(file.buffer, file.fileName);
+    },
+    onContextMenu,
+    async replaceMisspelling() {
+      // nothing is ever flagged here
+    },
+    async addWord(word: string, scope: DictionaryScope) {
+      await (scope === 'project' ? need() : app).addDictionaryWord(word);
     },
   };
   return api as unknown as WyonApi;

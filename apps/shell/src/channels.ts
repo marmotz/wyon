@@ -11,6 +11,10 @@ export const CHANNELS = {
   closeProject: 'project:close',
   exportProject: 'project:export',
   importWord: 'project:import-word',
+  /** Sent by the main process to the window, unlike the others. */
+  contextMenu: 'spelling:context-menu',
+  replaceMisspelling: 'spelling:replace',
+  addWord: 'spelling:add-word',
 } as const;
 
 /** Channel of one project operation (`getSheet`, `saveText`, ...). */

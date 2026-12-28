@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createSpelling, type SpellingState } from './spelling';
+import { contextMenuRequest, createSpelling, type SpellingState } from './spelling';
 import { fakeSpellSession } from './spelling.fake';
 
 describe('spelling', () => {
@@ -51,5 +51,18 @@ describe('spelling', () => {
     expect(warn).toHaveBeenCalledOnce();
     expect(fake.words()).toEqual(['ok']);
     warn.mockRestore();
+  });
+});
+
+describe('contextMenuRequest', () => {
+  const params = { x: 150, y: 76, isEditable: true, misspelledWord: 'helo', dictionarySuggestions: ['hello'] };
+
+  it('turns window pixels into the CSS pixels of the zoomed page', () => {
+    expect(contextMenuRequest(params, 1)).toEqual({ x: 150, y: 76, word: 'helo', suggestions: ['hello'] });
+    expect(contextMenuRequest(params, 1.5)).toEqual({ x: 100, y: 51, word: 'helo', suggestions: ['hello'] });
+  });
+
+  it('flags no word outside an editable field', () => {
+    expect(contextMenuRequest({ ...params, isEditable: false }, 1)).toEqual({ x: 150, y: 76, word: '', suggestions: [] });
   });
 });

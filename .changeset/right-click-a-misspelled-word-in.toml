@@ -1,0 +1,9 @@
+type = "feature"
+
+en = """
+Right-click a misspelled word, in any text field, to pick a correction or add the word to the project or global dictionary.
+"""
+
+fr = """
+Un clic droit sur un mot mal orthographié, dans n'importe quel champ de saisie, propose des corrections ou l'ajout du mot au dictionnaire du projet ou global.
+"""

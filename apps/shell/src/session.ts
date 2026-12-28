@@ -380,6 +380,23 @@ export function registerProjectIpc({ ipc, dialogs, app, exchange, pdf, appVersio
     return service.importWordFeedback(await files.readFile(path, MAX_WORD_BYTES), basename(path));
   });
 
+  ipc.handle(CHANNELS.replaceMisspelling, (event, word) => {
+    senderId(event);
+    if (typeof word !== 'string') {
+      throw new WyonError('invalid', 'word must be a string');
+    }
+    (event as { sender: { replaceMisspelling(text: string): void } }).sender.replaceMisspelling(word);
+  });
+
+  ipc.handle(CHANNELS.addWord, async (event, word, scope) => {
+    senderId(event);
+    if (typeof word !== 'string' || (scope !== 'project' && scope !== 'global')) {
+      throw new WyonError('invalid', 'a word and a scope (project or global) are needed');
+    }
+    await (scope === 'project' ? need(event) : app).addDictionaryWord(word);
+    await resyncSpelling();
+  });
+
   for (const name of PROJECT_OPERATION_NAMES) {
     ipc.handle(operationChannel(name), (event, ...args) => {
       const service = need(event);

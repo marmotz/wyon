@@ -1,5 +1,6 @@
 import '../../testing/dom-polyfills';
 import { TestBed } from '@angular/core/testing';
+import type { ContextMenuRequest, WyonApi } from '@wyon/core';
 import { describe, expect, it, vi } from 'vitest';
 import { FRENCH_PROFILE } from '../../testing/profiles';
 import { allByTestId, byTestId, chooseOption, fakeDataTransfer, fill, fireDrag, selectedValue, setupHarness } from '../../testing/harness';
@@ -14,11 +15,12 @@ import { WritingService } from './writing.service';
 
 const routes = [{ path: 'writing/:id', children: [] }, { path: 'writing', children: [] }];
 
-async function render(options: { open?: 'first' | 'none' } = {}) {
+async function render(options: { open?: 'first' | 'none'; setup?: (api: WyonApi) => void } = {}) {
   localStorage.clear();
   const h = await setupHarness({ project: true, routes, providers: [provideCommands(writingCommands)] });
   const a = await h.api.createText({ title: 'Alpha', body: 'Alpha text.' });
   const b = await h.api.createText({ title: 'Beta', body: 'Beta text.' });
+  options.setup?.(h.api);
   TestBed.inject(CommandRegistry).init();
   const service = TestBed.inject(WritingService);
   const fixture = TestBed.createComponent(Writing);
@@ -695,6 +697,29 @@ describe('Writing: right click and keyboard (D64, D70)', () => {
     allByTestId(el, 'menu-entry')[0]!.click();
     await settle();
     expect(service.dialog()).toBe('link');
+    expect(el.querySelector('[data-testid="context-menu"]')).toBeNull();
+  });
+
+  it('leaves the right click to the shell, and keeps quiet on a misspelled word', async () => {
+    const listeners = new Set<(request: ContextMenuRequest) => void>();
+    const { el, settle } = await render({
+      setup: (api) => void vi.spyOn(api, 'onContextMenu').mockImplementation((listener) => (listeners.add(listener), () => void listeners.delete(listener))),
+    });
+    const click = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 40, clientY: 50 });
+    const rightClick = async (word: string) => {
+      byTestId(el, 'editor').dispatchEvent(click);
+      listeners.forEach((listener) => listener({ x: 0, y: 0, word, suggestions: [] }));
+      await settle();
+    };
+    await rightClick('helo');
+    expect(click.defaultPrevented).toBe(false);
+    expect(el.querySelector('[data-testid="context-menu"]')).toBeNull();
+    await rightClick('');
+    const menu = byTestId(el, 'context-menu');
+    expect([menu.style.left, menu.style.top]).toEqual(['40px', '50px']);
+    // a right click elsewhere closes it
+    listeners.forEach((listener) => listener({ x: 1, y: 1, word: '', suggestions: [] }));
+    await settle();
     expect(el.querySelector('[data-testid="context-menu"]')).toBeNull();
   });
 

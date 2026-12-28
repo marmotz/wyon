@@ -7,7 +7,9 @@ import { directoryExists } from './files';
 import { createFsStore } from './fs-store';
 import { createLanguagePackSource } from './language-source';
 import { menuTemplate } from './menu';
+import { CHANNELS } from './channels';
 import { registerProjectIpc, type Dialogs, type PdfRenderer, type WindowHost, type WindowPort } from './session';
+import { contextMenuRequest } from './spelling';
 import { HOME_KEY, WindowStateTracker, createWindowStateStore, fitToDisplays, type WindowState, type WindowStateStore } from './window-state';
 
 const fit = (state: WindowState | undefined): WindowState =>
@@ -70,6 +72,10 @@ function createWindow(): number {
   // Dev only: the dev server reloads the page by navigating to itself.
   window.webContents.on('will-navigate', (event) => {
     if (!isDevNavigation(event.url, devUrl)) event.preventDefault();
+  });
+  // Fired only when the page did not call preventDefault() on the DOM event.
+  window.webContents.on('context-menu', (_event, params) => {
+    window.webContents.send(CHANNELS.contextMenu, contextMenuRequest(params, window.webContents.getZoomFactor()));
   });
   if (devUrl) {
     // `npm run dev`: the interface comes from the Angular dev server (live reload).

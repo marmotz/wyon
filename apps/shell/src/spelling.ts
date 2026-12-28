@@ -1,3 +1,22 @@
+import type { ContextMenuRequest } from '@wyon/core';
+
+/**
+ * What the window is told of a right click, from the parameters of Electron's `context-menu` event. Electron counts
+ * the pointer in window pixels, the page in CSS pixels: they differ by the zoom factor.
+ */
+export function contextMenuRequest(
+  params: { x: number; y: number; isEditable: boolean; misspelledWord: string; dictionarySuggestions: readonly string[] },
+  zoomFactor: number,
+): ContextMenuRequest {
+  const word = params.isEditable ? params.misspelledWord : '';
+  return {
+    x: Math.round(params.x / zoomFactor),
+    y: Math.round(params.y / zoomFactor),
+    word,
+    suggestions: word ? [...params.dictionarySuggestions] : [],
+  };
+}
+
 /** The part of an Electron `Session` the spell checker needs (replaced by a fake in tests). */
 export interface SpellSession {
   readonly availableSpellCheckerLanguages: readonly string[];

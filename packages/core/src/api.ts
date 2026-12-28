@@ -40,6 +40,20 @@ export interface ExportResult {
   readonly texts: number;
 }
 
+/** A right click in the window, as the shell saw it (it alone knows what the spell checker flagged). */
+export interface ContextMenuRequest {
+  /** Where the pointer was, in CSS pixels of the window. */
+  readonly x: number;
+  readonly y: number;
+  /** The misspelled word under the pointer, empty when there is none. */
+  readonly word: string;
+  /** What the spell checker proposes instead of `word`. */
+  readonly suggestions: readonly string[];
+}
+
+/** The dictionary a word is added to: the one of the open project, or the one of every project. */
+export type DictionaryScope = 'project' | 'global';
+
 /**
  * What the interface may ask of the shell. The only contract between the two (T35).
  * The shell holds the open project: the operations below apply to it and no folder path ever
@@ -70,4 +84,10 @@ export interface WyonApi extends ProjectOps, AppOps {
    * Null when the dialog is cancelled.
    */
   importWord(): Promise<FeedbackRoundSummary | null>;
+  /** Calls `listener` on every right click the page did not take for itself. Returns how to stop. */
+  onContextMenu(listener: (request: ContextMenuRequest) => void): () => void;
+  /** Replaces the misspelled word of the last right click. */
+  replaceMisspelling(word: string): Promise<void>;
+  /** Adds a word to a dictionary; the spell checker accepts it at once. `project` needs an open project. */
+  addWord(word: string, scope: DictionaryScope): Promise<void>;
 }
