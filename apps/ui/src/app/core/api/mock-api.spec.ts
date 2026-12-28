@@ -1,5 +1,5 @@
 import { WyonError } from '@wyon/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createWordDesk } from '../../../testing/word-desk';
 import { addComment, trackReplace } from '../../../testing/word-reviewer';
 import { DEMO_FOLDER, createMockApi } from './mock-api';
@@ -160,5 +160,34 @@ describe('createMockApi', () => {
       await bad.openProject();
       await expect(bad.importWord()).rejects.toMatchObject({ code: 'invalid' });
     });
+  });
+
+  it('adds words to a dictionary, the project one needing an open project', async () => {
+    const api = createMockApi();
+    await expect(api.addWord('Wyon', 'project')).rejects.toMatchObject({ code: 'not-a-project' });
+    await api.addWord('Wyon', 'global');
+    await api.openProject();
+    await api.addWord('Brindemer', 'project');
+    await expect(api.replaceMisspelling('x')).resolves.toBeUndefined();
+  });
+
+  it('hands every listener the right clicks the page left alone, as the shell does', async () => {
+    const api = createMockApi();
+    const first = vi.fn();
+    const second = vi.fn();
+    const stops = [api.onContextMenu(first), api.onContextMenu(second)];
+    const rightClick = async (prevent = false) => {
+      const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 3, clientY: 4 });
+      if (prevent) event.preventDefault();
+      document.body.dispatchEvent(event);
+      await Promise.resolve();
+    };
+    await rightClick(true);
+    expect(first).not.toHaveBeenCalled();
+    await rightClick();
+    expect(second).toHaveBeenCalledWith({ x: 3, y: 4, word: '', suggestions: [] });
+    stops.forEach((stop) => stop());
+    await rightClick();
+    expect(first).toHaveBeenCalledTimes(1);
   });
 });

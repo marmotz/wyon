@@ -29,6 +29,7 @@ import { CHANNELS, appChannel, operationChannel } from './channels';
 import { createFsStore } from './fs-store';
 import { diskFiles, type FileAccess } from './files';
 import { exposeAiSkills } from './skill-links';
+import { createSpelling, type SpellSession } from './spelling';
 
 /** The part of `ipcMain` the session uses (replaced by a fake in tests). */
 export interface IpcRegistry {
@@ -68,6 +69,10 @@ export interface WindowHost {
 export interface SessionHandle {
   /** Forgets the project and the pending open of a window that was closed. */
   release(windowId: number): void;
+  /** A window took the focus: the spell checker follows it. */
+  focus(windowId: number): Promise<void>;
+  /** Applies the language and dictionaries of the focused window again (to call after adding a word). */
+  resyncSpelling(): Promise<void>;
 }
 
 export interface SessionOptions {
@@ -88,6 +93,8 @@ export interface SessionOptions {
   readonly host: WindowHost;
   /** The windows that show the projects, told when the project of one of them changes. */
   readonly window?: WindowPort;
+  /** The session whose spell checker follows the focused window. */
+  readonly spellSession?: SpellSession;
 }
 
 /** A Word file is read whole into memory: refuse the absurd. */
@@ -126,13 +133,30 @@ const OPEN_CHOICES: readonly (OpenTarget | 'cancel')[] = ['same-window', 'new-wi
  * apply to the project of the calling window. A project is open in one window at most. Application-level
  * operations (settings, language packs) are always available.
  */
-export function registerProjectIpc({ ipc, dialogs, app, exchange, pdf, appVersion, storeFor = createFsStore, files = diskFiles, host, window }: SessionOptions): SessionHandle {
+export function registerProjectIpc({ ipc, dialogs, app, exchange, pdf, appVersion, storeFor = createFsStore, files = diskFiles, host, window, spellSession }: SessionOptions): SessionHandle {
   /** The project of each window, by window id. */
   const sessions = new Map<number, Loaded>();
   /** The project each window waits to place (this window or a new one), by window id. */
   const pending = new Map<number, Loaded>();
   /** The existing project that stopped a creation in each window, by window id. */
   const found = new Map<number, string>();
+  /** The window that had the focus last: the spell checker, common to all windows, follows it. */
+  let focused: number | undefined;
+
+  const spelling =
+    spellSession &&
+    createSpelling(spellSession, async () => {
+      const shown = focused === undefined ? undefined : sessions.get(focused);
+      const global = await app.getDictionary();
+      // the home screen checks in the language of the interface
+      if (shown === undefined) {
+        return { language: (await app.getSettings()).language, words: global };
+      }
+      const [meta, words] = await Promise.all([shown.service.getMeta(), shown.service.getDictionary()]);
+      return { language: meta.language, words: [...global, ...words] };
+    });
+
+  const resyncSpelling = (): Promise<void> => spelling?.sync() ?? Promise.resolve();
 
   const deps = (): ProjectDeps => ({
     exchange,
@@ -167,6 +191,7 @@ export function registerProjectIpc({ ipc, dialogs, app, exchange, pdf, appVersio
   const show = async (windowId: number, loaded: Loaded, delivered = true): Promise<OpenedProject> => {
     sessions.set(windowId, delivered ? quiet(loaded) : loaded);
     window?.projectChanged(windowId, loaded.folder);
+    void resyncSpelling();
     await app.rememberProject(loaded.folder, loaded.meta.title).catch(() => undefined); // the recent list is a convenience
     return toOpened(loaded);
   };
@@ -320,6 +345,7 @@ export function registerProjectIpc({ ipc, dialogs, app, exchange, pdf, appVersio
     pending.delete(id);
     found.delete(id);
     window?.projectChanged(id, null);
+    void resyncSpelling();
   });
 
   ipc.handle(CHANNELS.exportProject, async (event, request): Promise<ExportResult | null> => {
@@ -354,18 +380,42 @@ export function registerProjectIpc({ ipc, dialogs, app, exchange, pdf, appVersio
     return service.importWordFeedback(await files.readFile(path, MAX_WORD_BYTES), basename(path));
   });
 
+  ipc.handle(CHANNELS.replaceMisspelling, (event, word) => {
+    senderId(event);
+    if (typeof word !== 'string') {
+      throw new WyonError('invalid', 'word must be a string');
+    }
+    (event as { sender: { replaceMisspelling(text: string): void } }).sender.replaceMisspelling(word);
+  });
+
+  ipc.handle(CHANNELS.addWord, async (event, word, scope) => {
+    senderId(event);
+    if (typeof word !== 'string' || (scope !== 'project' && scope !== 'global')) {
+      throw new WyonError('invalid', 'a word and a scope (project or global) are needed');
+    }
+    await (scope === 'project' ? need(event) : app).addDictionaryWord(word);
+    await resyncSpelling();
+  });
+
   for (const name of PROJECT_OPERATION_NAMES) {
     ipc.handle(operationChannel(name), (event, ...args) => {
       const service = need(event);
       const operation = service[name] as (...a: unknown[]) => Promise<unknown>;
-      return operation.apply(service, args);
+      const result = operation.apply(service, args);
+      // these two can change the language of the work
+      if (name === 'updateProjectSettings' || name === 'updateMeta') {
+        return result.finally(() => void resyncSpelling());
+      }
+      return result;
     });
   }
 
   for (const name of APP_OPERATION_NAMES) {
     ipc.handle(appChannel(name), (_event, ...args) => {
       const operation = app[name] as (...a: unknown[]) => Promise<unknown>;
-      return operation.apply(app, args);
+      const result = operation.apply(app, args);
+      // the language of the interface may have changed
+      return name === 'updateSettings' ? result.finally(() => void resyncSpelling()) : result;
     });
   }
 
@@ -374,7 +424,14 @@ export function registerProjectIpc({ ipc, dialogs, app, exchange, pdf, appVersio
       sessions.delete(windowId);
       pending.delete(windowId);
       found.delete(windowId);
+      if (focused === windowId) focused = undefined;
+      void resyncSpelling();
     },
+    focus(windowId) {
+      focused = windowId;
+      return resyncSpelling();
+    },
+    resyncSpelling,
   };
 }
 

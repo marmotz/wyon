@@ -43,6 +43,7 @@ import type { TypographyProfile } from './typography/profile';
 import { DEFAULT_KEEP, versionsDir, applyHunks, compareWithCurrent, listVersions, parseStamp, readVersion, saveVersion } from './versions';
 import type { PreviousComment } from '@wyon/exchange';
 import { buildTimelineEntries, checkLoaded, type ConsistencyReport, problemKey, type Problem } from './consistency';
+import { addToDictionary, readDictionary } from './dictionary';
 import { WyonError } from './errors';
 import { normalizeBody } from './front-matter';
 import { freshId, randomId } from './ids';
@@ -1348,6 +1349,18 @@ export class ProjectService implements ProjectOps {
       await writeIfChanged(this.store, META_FILE, serializeMeta(meta));
       return this.settingsOf(meta);
     });
+  }
+
+  // ---------- dictionary ----------
+
+  /** Words of the project's spelling dictionary. */
+  getDictionary(): Promise<string[]> {
+    return this.serial(() => readDictionary(this.store));
+  }
+
+  /** Adds a word to the project's spelling dictionary. */
+  addDictionaryWord(word: string): Promise<string[]> {
+    return this.serial(() => addToDictionary(this.store, word));
   }
 
   // ---------- progress ----------

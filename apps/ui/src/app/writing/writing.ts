@@ -1,8 +1,8 @@
-import { Component, ElementRef, afterNextRender, computed, effect, inject, input, signal, untracked, viewChild, type OnDestroy } from '@angular/core';
+import { DestroyRef, Component, ElementRef, afterNextRender, computed, effect, inject, input, signal, untracked, viewChild, type OnDestroy } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { SHEET_TYPES, type SheetType, type ProgressView, type TypographyProfile } from '@wyon/core';
+import { SHEET_TYPES, type ContextMenuRequest, type SheetType, type ProgressView, type TypographyProfile } from '@wyon/core';
 import { TiptapEditorDirective } from 'ngx-tiptap';
 import { BibleStore } from '../bible/bible-store';
 import { WYON_API } from '../core/api/wyon-api';
@@ -129,7 +129,7 @@ const CARD_GAP = 8;
                   [editor]="controller.editor"
                   class="editor"
                   [attr.aria-label]="'writing.editor-label' | transloco"
-                  (contextmenu)="openMenu($event)"
+                  (contextmenu)="rememberMenuPlace($event)"
                   (click)="onEditorClick($event)"
                   [attr.data-loaded]="loaded()"
                   data-testid="editor"
@@ -441,6 +441,8 @@ export class Writing implements OnDestroy {
 
   private readonly pageSheet = viewChild<ElementRef<HTMLElement>>('pageSheet');
 
+  /** Where the editor was right clicked, until the shell says what is under the pointer. */
+  private menuPlace: { x: number; y: number } | null = null;
   private current: string | null = null;
   private dirty = false;
   private loadToken = 0;
@@ -456,6 +458,7 @@ export class Writing implements OnDestroy {
   protected readonly tips = signal<readonly { id: string }[]>([]);
 
   constructor() {
+    inject(DestroyRef).onDestroy(this.api.onContextMenu((request) => this.openMenu(request)));
     this.writing.controller.set(this.controller);
     this.writing.hooks = { flush: () => this.flush(), reload: () => this.reload() };
 
@@ -729,10 +732,15 @@ export class Writing implements OnDestroy {
     }
   }
 
-  protected openMenu(event: MouseEvent): void {
-    event.preventDefault();
-    event.stopPropagation();
-    this.menu.set({ x: event.clientX, y: event.clientY });
+  /** No preventDefault: the shell only hears of a right click the page left alone, and knows about misspellings. */
+  protected rememberMenuPlace(event: MouseEvent): void {
+    this.menuPlace = { x: event.clientX, y: event.clientY };
+  }
+
+  /** The menu of the actions, unless the click was on a misspelled word (that one has its own menu). */
+  private openMenu(request: ContextMenuRequest): void {
+    this.menu.set(request.word ? null : this.menuPlace);
+    this.menuPlace = null;
   }
 
   protected runCommand(id: string): void {

@@ -9,6 +9,7 @@ import { Notifier } from '../core/util/notifier';
 import { Nav } from './nav';
 import { OpenInWindow } from './open-in-window/open-in-window';
 import { QuickCapture } from './capture/quick-capture';
+import { CorrectionMenu } from './correction/correction-menu';
 import { CommandPalette } from './palette/command-palette';
 import { SheetPanel } from './panel/sheet-panel';
 import { SheetPanelService } from './panel/sheet-panel.service';
@@ -22,7 +23,7 @@ import { Icon } from '../shared/ui/icon';
  */
 @Component({
   selector: 'wyon-shell',
-  imports: [Icon, Callout, Button, RouterOutlet, RouterLink, Nav, SheetPanel, CommandPalette, QuickCapture, OpenInWindow, TranslocoPipe],
+  imports: [Icon, Callout, Button, RouterOutlet, RouterLink, Nav, SheetPanel, CommandPalette, QuickCapture, OpenInWindow, CorrectionMenu, TranslocoPipe],
   host: { '(window:keydown)': 'onKey($event)' },
   template: `
     <a class="skip" href="#main">{{ 'shell.skip' | transloco }}</a>
@@ -43,6 +44,7 @@ import { Icon } from '../shared/ui/icon';
     <wyon-command-palette />
     <wyon-quick-capture />
     <wyon-open-in-window />
+    <wyon-correction-menu />
     <div class="notices" role="status" aria-live="polite" data-testid="notices">
       @for (n of notifier.notices(); track n.id) {
         <div wyon-callout [variant]="n.kind === 'error' ? 'error' : 'toast'" data-testid="notice">

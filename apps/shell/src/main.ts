@@ -1,13 +1,15 @@
 import { AppService, type ExportFormat } from '@wyon/core';
 import * as exchange from '@wyon/exchange';
-import { BrowserWindow, Menu, app, dialog, ipcMain, screen } from 'electron';
+import { BrowserWindow, Menu, app, dialog, ipcMain, screen, session as electronSession } from 'electron';
 import { join } from 'node:path';
 import { devServerUrl, isDevNavigation } from './dev-url';
 import { directoryExists } from './files';
 import { createFsStore } from './fs-store';
 import { createLanguagePackSource } from './language-source';
 import { menuTemplate } from './menu';
+import { CHANNELS } from './channels';
 import { registerProjectIpc, type Dialogs, type PdfRenderer, type WindowHost, type WindowPort } from './session';
+import { checkTextOnLoad, contextMenuRequest } from './spelling';
 import { HOME_KEY, WindowStateTracker, createWindowStateStore, fitToDisplays, type WindowState, type WindowStateStore } from './window-state';
 
 const fit = (state: WindowState | undefined): WindowState =>
@@ -28,6 +30,8 @@ const windows = new Map<number, { window: BrowserWindow; port: WindowPort }>();
 
 /** Frees the project of a closed window (set once the session is registered). */
 let release: (windowId: number) => void = () => undefined;
+/** Makes the spell checker follow a window (set once the session is registered). */
+let focus: (windowId: number) => void = () => undefined;
 
 function createWindow(): number {
   windowStates ??= createWindowStateStore(app.getPath('userData'));
@@ -69,6 +73,10 @@ function createWindow(): number {
   window.webContents.on('will-navigate', (event) => {
     if (!isDevNavigation(event.url, devUrl)) event.preventDefault();
   });
+  // Fired only when the page did not call preventDefault() on the DOM event.
+  window.webContents.on('context-menu', (_event, params) => {
+    window.webContents.send(CHANNELS.contextMenu, contextMenuRequest(params, window.webContents.getZoomFactor()));
+  });
   if (devUrl) {
     // `npm run dev`: the interface comes from the Angular dev server (live reload).
     void window.loadURL(devUrl);
@@ -89,6 +97,7 @@ function createWindow(): number {
       },
     },
   });
+  window.on('focus', () => focus(id));
   window.once('closed', () => {
     windows.delete(id);
     release(id);
@@ -148,6 +157,8 @@ const pdf: PdfRenderer = {
   },
 };
 
+checkTextOnLoad(app.commandLine);
+
 app.whenReady().then(() => {
   Menu.setApplicationMenu(Menu.buildFromTemplate(menuTemplate(process.platform, app.name, () => app.quit())));
   const session = registerProjectIpc({
@@ -157,6 +168,7 @@ app.whenReady().then(() => {
     dialogs,
     pdf,
     exchange,
+    spellSession: electronSession.defaultSession,
     appVersion: app.getVersion(),
     app: new AppService({
       // settings and global profiles live in the user's data folder
@@ -173,6 +185,13 @@ app.whenReady().then(() => {
     }),
   });
   release = session.release;
+  focus = (windowId) => void session.focus(windowId);
+  // a dictionary loaded after the text (first use of a language) does not get it checked by itself
+  electronSession.defaultSession.on('spellcheck-dictionary-initialized', () => {
+    for (const { window } of windows.values()) window.webContents.send(CHANNELS.dictionaryReady);
+  });
+  // the interface language and the global words apply even before a window takes the focus
+  void session.resyncSpelling();
   createWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

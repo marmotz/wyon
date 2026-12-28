@@ -1,0 +1,9 @@
+type = "feature"
+
+en = """
+The spell checker now follows the language of the project in the active window (the interface language on the home screen), along with the words of the project and global dictionaries.
+"""
+
+fr = """
+Le correcteur orthographique suit désormais la langue du projet de la fenêtre active (celle de l'interface sur l'accueil), ainsi que les mots des dictionnaires du projet et global.
+"""

@@ -1,0 +1,9 @@
+type = "security"
+
+en = """
+The application now only runs and loads its own files, which blocks foreign code from running in it.
+"""
+
+fr = """
+L'application n'exécute et ne charge plus que ses propres fichiers, ce qui empêche un code étranger de s'y exécuter.
+"""

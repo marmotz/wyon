@@ -17,6 +17,8 @@ import { addComment, load, save, trackReplace } from '../../../packages/exchange
 import { createApi } from './bridge';
 import { CHANNELS, appChannel, operationChannel } from './channels';
 import type { FileAccess } from './files';
+import type { SpellSession } from './spelling';
+import { fakeSpellSession } from './spelling.fake';
 import { registerProjectIpc, type Dialogs, type IpcRegistry, type WindowHost, type WindowPort } from './session';
 
 /** Everything the dialogs will answer next. */
@@ -65,7 +67,7 @@ function fakeHost(): WindowHost & { opened: number[]; focused: number[] } {
 const MAIN_WINDOW = 1;
 
 /** A fake ipcMain wired straight to a fake ipcRenderer: calls go through the registered handlers. */
-function wire(answers: Partial<Answers> | { next: string | null }, storeFor?: (folder: string) => ProjectStore, extras: { files?: FileAccess; config?: ReturnType<typeof createMemoryStore>; window?: WindowPort; folderExists?: (folder: string) => Promise<boolean>; host?: WindowHost } = {}) {
+function wire(answers: Partial<Answers> | { next: string | null }, storeFor?: (folder: string) => ProjectStore, extras: { files?: FileAccess; config?: ReturnType<typeof createMemoryStore>; window?: WindowPort; folderExists?: (folder: string) => Promise<boolean>; host?: WindowHost; spellSession?: SpellSession } = {}) {
   // the caller keeps the object and changes the answers between calls
   const dialogs = answers as Answers;
   dialogs.next ??= null;
@@ -97,15 +99,22 @@ function wire(answers: Partial<Answers> | { next: string | null }, storeFor?: (f
     ...(storeFor ? { storeFor } : {}),
     ...(extras.files ? { files: extras.files } : {}),
     ...(extras.window ? { window: extras.window } : {}),
+    ...(extras.spellSession ? { spellSession: extras.spellSession } : {}),
   });
   /** The api as one window sees it: the handlers learn which window calls from the event. */
+  /** The misspellings each window was asked to replace. */
+  const replaced: [number, string][] = [];
   const apiFor = (windowId: number) =>
-    createApi(async (channel: string, ...args: unknown[]): Promise<unknown> => {
-      const handler = handlers.get(channel);
-      if (!handler) throw new Error(`no handler for ${channel}`);
-      return handler({ sender: { id: windowId } }, ...JSON.parse(JSON.stringify(args))); // what crosses the process boundary is plain data
-    });
-  return { handlers, api: apiFor(MAIN_WINDOW), apiFor, answers: dialogs, printed, seen, config, host, session };
+    createApi(
+      async (channel: string, ...args: unknown[]): Promise<unknown> => {
+        const handler = handlers.get(channel);
+        if (!handler) throw new Error(`no handler for ${channel}`);
+        const sender = { id: windowId, replaceMisspelling: (word: string) => void replaced.push([windowId, word]) };
+        return handler({ sender }, ...JSON.parse(JSON.stringify(args))); // what crosses the process boundary is plain data
+      },
+      () => () => undefined,
+    );
+  return { handlers, api: apiFor(MAIN_WINDOW), apiFor, answers: dialogs, printed, seen, config, host, session, replaced };
 }
 
 function memoryFolders() {
@@ -116,16 +125,31 @@ function memoryFolders() {
 describe('project IPC (the shell side of WyonApi)', () => {
   it('registers a channel for the three session calls and every operation, nothing else', () => {
     const { handlers } = wire({ next: null });
+    // `contextMenu` and `dictionaryReady` go the other way: the main process sends them to the window
+    const sent: string[] = [CHANNELS.contextMenu, CHANNELS.dictionaryReady];
     expect([...handlers.keys()].sort()).toEqual(
-      [...Object.values(CHANNELS), ...PROJECT_OPERATION_NAMES.map(operationChannel), ...APP_OPERATION_NAMES.map(appChannel)].sort(),
+      [...Object.values(CHANNELS).filter((channel) => !sent.includes(channel)), ...PROJECT_OPERATION_NAMES.map(operationChannel), ...APP_OPERATION_NAMES.map(appChannel)].sort(),
     );
   });
 
   it('exposes exactly the contract: session calls plus every operation', () => {
     const { api } = wire({ next: null });
     expect(Object.keys(api).sort()).toEqual(
-      [...PROJECT_OPERATION_NAMES, ...APP_OPERATION_NAMES, 'openProject', 'createProject', 'openExistingProject', 'openRecentProject', 'resolvePendingOpen', 'getOpenedProject', 'closeProject', 'exportProject', 'importWord'].sort(),
+      [...PROJECT_OPERATION_NAMES, ...APP_OPERATION_NAMES, 'openProject', 'createProject', 'openExistingProject', 'openRecentProject', 'resolvePendingOpen', 'getOpenedProject', 'closeProject', 'exportProject', 'importWord', 'onContextMenu', 'replaceMisspelling', 'addWord'].sort(),
     );
+  });
+
+  it('subscribes to the right clicks sent by the main process', () => {
+    const stop = vi.fn();
+    let send: (payload: unknown) => void = () => undefined;
+    const listen = vi.fn((_channel: string, listener: (payload: unknown) => void) => ((send = listener), stop));
+    const received = vi.fn();
+    const off = createApi(async () => undefined, listen).onContextMenu(received);
+    expect(listen.mock.calls[0]![0]).toBe(CHANNELS.contextMenu);
+    send({ x: 1, y: 2, word: 'helo', suggestions: [] });
+    expect(received).toHaveBeenCalledWith({ x: 1, y: 2, word: 'helo', suggestions: [] });
+    off();
+    expect(stop).toHaveBeenCalled();
   });
 
   it('refuses every operation while no project is open', async () => {
@@ -757,5 +781,100 @@ describe('one project per window', () => {
     await create(wired, wired.api, '/books/a', 'A');
     expect(await wired.api.getOpenedProject()).toMatchObject({ folder: '/books/a', meta: { title: 'A' } });
     expect(await wired.second.getOpenedProject()).toBeNull();
+  });
+});
+
+describe('spell checker', () => {
+  const SECOND_WINDOW = 7;
+
+  async function spelled() {
+    const folders = memoryFolders();
+    const spell = fakeSpellSession();
+    const config = createMemoryStore();
+    await config.write('dictionary.txt', 'Wyon\n');
+    const wired = wire({ next: null }, folders.storeFor, { spellSession: spell.session, config });
+    const create = async (windowId: number, folder: string, language: string, word: string) => {
+      wired.answers.next = folder;
+      await folders.storeFor(folder).write('dictionary.txt', `${word}\n`);
+      await wired.apiFor(windowId).createProject({ title: folder, language });
+    };
+    const applied = () => ({ language: spell.languages.at(-1)?.[0], words: spell.words() });
+    return { ...wired, spell, create, applied };
+  }
+
+  it('uses the interface language and the global words on the home screen', async () => {
+    const { session, applied, api } = await spelled();
+    await session.resyncSpelling();
+    expect(applied()).toEqual({ language: 'fr', words: ['Wyon'] });
+    await api.updateSettings({ language: 'en-US' });
+    await vi.waitFor(() => expect(applied()).toEqual({ language: 'en-US', words: ['Wyon'] }));
+  });
+
+  it('follows the focused window', async () => {
+    const { session, create, applied } = await spelled();
+    await create(MAIN_WINDOW, '/books/a', 'en-GB', 'Aslan');
+    await create(SECOND_WINDOW, '/books/b', 'en-US', 'Bilbo');
+    await session.focus(MAIN_WINDOW);
+    expect(applied()).toEqual({ language: 'en-GB', words: ['Aslan', 'Wyon'] });
+    await session.focus(SECOND_WINDOW);
+    expect(applied()).toEqual({ language: 'en-US', words: ['Bilbo', 'Wyon'] });
+  });
+
+  it('follows opening, a change of language and closing in the focused window', async () => {
+    const { session, api, create, applied } = await spelled();
+    await session.focus(MAIN_WINDOW);
+    await create(MAIN_WINDOW, '/books/a', 'en-GB', 'Aslan');
+    await vi.waitFor(() => expect(applied()).toEqual({ language: 'en-GB', words: ['Aslan', 'Wyon'] }));
+    await api.updateProjectSettings({ language: 'en-US' });
+    await vi.waitFor(() => expect(applied().language).toBe('en-US'));
+    await api.updateMeta({ language: 'en-GB' });
+    await vi.waitFor(() => expect(applied().language).toBe('en-GB'));
+    await api.closeProject();
+    await vi.waitFor(() => expect(applied()).toEqual({ language: 'fr', words: ['Wyon'] }));
+  });
+
+  it('goes back to the home state when the focused window is closed', async () => {
+    const { session, create, applied } = await spelled();
+    await create(MAIN_WINDOW, '/books/a', 'en-GB', 'Aslan');
+    await session.focus(MAIN_WINDOW);
+    session.release(MAIN_WINDOW);
+    await vi.waitFor(() => expect(applied()).toEqual({ language: 'fr', words: ['Wyon'] }));
+  });
+
+  it('adds a word to the dictionary of the calling window project or to the global one, and applies it', async () => {
+    const { session, create, applied, api, config } = await spelled();
+    await create(MAIN_WINDOW, '/books/a', 'fr', 'Aslan');
+    await session.focus(MAIN_WINDOW);
+    await api.addWord('Gandalf', 'project');
+    expect(applied().words).toEqual(['Aslan', 'Gandalf', 'Wyon']);
+    expect(await api.getMeta()).toBeDefined();
+    await api.addWord('Frodon', 'global');
+    expect(applied().words).toEqual(['Aslan', 'Frodon', 'Gandalf', 'Wyon']);
+    expect(await config.read('dictionary.txt')).toBe('Frodon\nWyon\n');
+  });
+
+  it('refuses a project word without a project, and a wrong word or scope', async () => {
+    const { api } = await spelled();
+    await expect(api.addWord('Gandalf', 'project')).rejects.toThrow(/no project is open/);
+    await expect(api.addWord('Gandalf', 'elsewhere' as 'global')).rejects.toThrow(/scope/);
+    await expect(api.addWord(3 as unknown as string, 'global')).rejects.toThrow(/scope/);
+    await expect(api.addWord('  ', 'global')).rejects.toMatchObject({ code: 'invalid' });
+  });
+
+  it('replaces the misspelled word in the calling window', async () => {
+    const { api, apiFor, replaced } = await spelled();
+    await api.replaceMisspelling('hello');
+    await apiFor(SECOND_WINDOW).replaceMisspelling('halo');
+    expect(replaced).toEqual([[MAIN_WINDOW, 'hello'], [SECOND_WINDOW, 'halo']]);
+    await expect(api.replaceMisspelling(3 as unknown as string)).rejects.toThrow(/string/);
+  });
+
+  it('picks up a word added to a dictionary when asked to sync again', async () => {
+    const { session, create, applied, config } = await spelled();
+    await create(MAIN_WINDOW, '/books/a', 'fr', 'Aslan');
+    await session.focus(MAIN_WINDOW);
+    await config.write('dictionary.txt', 'Gandalf\nWyon\n');
+    await session.resyncSpelling();
+    expect(applied().words).toEqual(['Aslan', 'Gandalf', 'Wyon']);
   });
 });

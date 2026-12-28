@@ -560,6 +560,8 @@
   "sheet.unsaved": "Modifications en attente…",
   "sheet.untitled": "(sans titre)",
   "shell.skip": "Aller au contenu",
+  "spelling.add-global": "Ajouter au dictionnaire global",
+  "spelling.add-project": "Ajouter au dictionnaire du projet",
   "status.done": "Terminé",
   "status.todo": "À faire",
   "structure.arc.all": "Tous les arcs",
