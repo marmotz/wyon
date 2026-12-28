@@ -59,6 +59,7 @@ async function expectFlaggedOnOpening(session: Session): Promise<void> {
 }
 
 test('a text is checked as soon as it is opened', async () => {
+  test.skip(process.platform === 'darwin', 'macOS uses the system spell checker, with no dictionary to download');
   const session = await launch({ userData: await writtenProject() });
   try {
     await expectFlaggedOnOpening(session);
@@ -68,6 +69,7 @@ test('a text is checked as soon as it is opened', async () => {
 });
 
 test('a text opened before the dictionary of its language is loaded gets checked when it arrives', async () => {
+  test.skip(process.platform === 'darwin', 'macOS uses the system spell checker, with no dictionary to download');
   const userData = await writtenProject();
   const cached = join(userData, 'Dictionaries', 'en-GB-10-2.bdic');
   const kept = join(await emptyFolder(), 'en-GB.bdic');

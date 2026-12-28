@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { checkTextOnLoad, contextMenuRequest, createSpelling, type SpellingState } from './spelling';
+import { DICTIONARY_SETTLE_MS, checkTextOnLoad, contextMenuRequest, createSpelling, recheckWhenSettled, type SpellingState } from './spelling';
 import { fakeSpellSession } from './spelling.fake';
 
 describe('spelling', () => {
@@ -72,5 +72,20 @@ describe('checkTextOnLoad', () => {
     const appendSwitch = vi.fn();
     checkTextOnLoad({ appendSwitch });
     expect(appendSwitch.mock.calls).toEqual([['enable-features', 'UnrestrictSpellingAndGrammarForTesting']]);
+  });
+});
+
+describe('recheckWhenSettled', () => {
+  it('checks at once, then again once the windows had the time to load the dictionary', () => {
+    let checks = 0;
+    const planned: [() => void, number][] = [];
+    recheckWhenSettled(
+      () => checks++,
+      (run, ms) => planned.push([run, ms]),
+    );
+    expect(checks).toBe(1);
+    expect(planned.map(([, ms]) => ms)).toEqual([DICTIONARY_SETTLE_MS]);
+    planned[0]![0]();
+    expect(checks).toBe(2);
   });
 });

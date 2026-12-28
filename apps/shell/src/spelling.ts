@@ -32,6 +32,18 @@ export function checkTextOnLoad(commandLine: CommandLine): void {
   commandLine.appendSwitch('enable-features', 'UnrestrictSpellingAndGrammarForTesting');
 }
 
+/** How long a window may take to load a dictionary the session says is ready. */
+export const DICTIONARY_SETTLE_MS = 2000;
+
+/**
+ * Asks for the text to be checked again now that a dictionary is ready, then once more a little later: on Windows
+ * a window gets the dictionary after the session announces it, and the first check finds nothing.
+ */
+export function recheckWhenSettled(recheck: () => void, later: (run: () => void, ms: number) => unknown = setTimeout): void {
+  recheck();
+  later(recheck, DICTIONARY_SETTLE_MS);
+}
+
 /** The part of an Electron `Session` the spell checker needs (replaced by a fake in tests). */
 export interface SpellSession {
   readonly availableSpellCheckerLanguages: readonly string[];
