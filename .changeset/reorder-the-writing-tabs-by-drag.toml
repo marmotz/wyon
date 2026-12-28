@@ -1,0 +1,9 @@
+type = "feature"
+
+en = """
+Reorder the writing tabs by drag and drop.
+"""
+
+fr = """
+Réordonnez les onglets d'écriture par glisser-déposer.
+"""

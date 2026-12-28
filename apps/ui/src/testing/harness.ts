@@ -89,3 +89,25 @@ export async function chooseOption(fixture: { whenStable(): Promise<unknown> }, 
   byTestId(host, `${testId}-${id}`).click();
   await fixture.whenStable();
 }
+
+/** jsdom has neither `DragEvent` nor `DataTransfer`: the part of them that drag and drop code reads. */
+export function fakeDataTransfer(): DataTransfer {
+  const data = new Map<string, string>();
+  return {
+    get types() {
+      return [...data.keys()];
+    },
+    setData: (type: string, value: string) => void data.set(type, value),
+    getData: (type: string) => data.get(type) ?? '',
+  } as unknown as DataTransfer;
+}
+
+/** A drag event over a target laid out from 100 to 200 pixels horizontally. */
+export function fireDrag(target: Element, type: string, dataTransfer: DataTransfer, clientX = 0): Event {
+  target.getBoundingClientRect = () => ({ left: 100, width: 100, right: 200, top: 0, bottom: 0, height: 0, x: 100, y: 0, toJSON: () => ({}) });
+  const event = new Event(type, { bubbles: true, cancelable: true });
+  Object.assign(event, { clientX, dataTransfer });
+  target.dispatchEvent(event);
+  return event;
+}
+
