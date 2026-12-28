@@ -39,7 +39,7 @@ export function writingCommands(): readonly Command[] {
     { id: 'writing.new-text', labelKey: 'cmd.writing.new-text', groupKey: group, shortcut: 'Mod+Alt+N', keywords: ['text', 'texte', 'chapter', 'scene'], enabled: hasProject, run: async () => {
       if (await writing.newText()) await router.navigateByUrl(`/writing/${writing.activeId()}`);
     } },
-    { id: 'writing.close-tab', labelKey: 'cmd.writing.close-tab', groupKey: group, shortcut: 'Mod+Alt+W', enabled: () => writing.activeId() !== null, run: () => {
+    { id: 'writing.close-tab', labelKey: 'cmd.writing.close-tab', groupKey: group, shortcut: 'Mod+W', enabled: inText, run: () => {
       const id = writing.activeId();
       if (id) writing.close(id);
     } },

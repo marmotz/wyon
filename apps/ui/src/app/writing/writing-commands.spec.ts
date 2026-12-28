@@ -77,7 +77,39 @@ describe('writing commands (D64)', () => {
     expect(service.activeId()).toBe(a.id);
     await registry.run('writing.tab.next');
     expect(service.activeId()).toBe(created);
+    service.controller.set({} as never);
     await registry.run('writing.close-tab');
+    expect(service.tabs().map((t) => t.id)).toEqual([a.id]);
+  });
+
+  it('closes the active tab with Ctrl+W', async () => {
+    const { registry, service, api } = await setup();
+    const a = await api.createText({ title: 'A' });
+    await service.open(a.id);
+    const b = await api.createText({ title: 'B' });
+    await service.open(b.id);
+    service.controller.set({} as never);
+    expect(registry.shortcutOf('writing.close-tab')).toBe('Mod+W');
+    expect(registry.handleKey(new KeyboardEvent('keydown', { key: 'w', ctrlKey: true }))).toBe(true);
+    expect(service.tabs().map((t) => t.id)).toEqual([a.id]);
+  });
+
+  it('leaves Ctrl+W alone outside the writing space and without an open tab', async () => {
+    const { registry, service, api } = await setup();
+    const ctrlW = () => registry.handleKey(new KeyboardEvent('keydown', { key: 'w', ctrlKey: true }));
+    const isAvailable = () => registry.available().some((c) => c.id === 'writing.close-tab');
+
+    // no tab, although an editor is on screen
+    service.controller.set({} as never);
+    expect(isAvailable()).toBe(false);
+    expect(ctrlW()).toBe(false);
+
+    // tabs kept in memory while the author is in another space: no editor on screen
+    const a = await api.createText({ title: 'A' });
+    await service.open(a.id);
+    service.controller.set(null);
+    expect(isAvailable()).toBe(false);
+    expect(ctrlW()).toBe(false);
     expect(service.tabs().map((t) => t.id)).toEqual([a.id]);
   });
 
