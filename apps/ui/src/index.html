@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <!-- only the files of the application itself run or load; component styles are injected inline by Angular, and the plural forms of the translations are compiled -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <title>WYON</title>
   <!-- empty: the page loads from file://, fragments must resolve against index.html itself -->
   <base href="">

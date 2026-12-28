@@ -134,3 +134,26 @@ test('the application menu closes the window with Ctrl+Q, never Ctrl+W', async (
     await session.close();
   }
 });
+
+test('the page runs and reaches nothing but the files of the application', async () => {
+  const session = await launch();
+  const { page } = session;
+  try {
+    await expect(page.getByTestId('welcome')).toBeVisible();
+    noErrors(session); // the policy refuses nothing the interface needs
+    const refused = await page.evaluate(async () => {
+      const directives: string[] = [];
+      document.addEventListener('securitypolicyviolation', (event) => directives.push(event.effectiveDirective));
+      const script = document.createElement('script');
+      script.textContent = 'window.injected = true';
+      document.body.append(script);
+      await fetch('https://example.com/').catch(() => undefined);
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      return { directives, ran: 'injected' in window };
+    });
+    expect(refused.ran).toBe(false);
+    expect(refused.directives).toEqual(expect.arrayContaining(['script-src-elem', 'connect-src']));
+  } finally {
+    await session.close();
+  }
+});
