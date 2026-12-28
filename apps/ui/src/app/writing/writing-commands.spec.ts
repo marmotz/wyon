@@ -29,7 +29,7 @@ describe('writing commands (D64)', () => {
     const writing = registry.all().filter((c) => c.id.startsWith('writing.'));
     expect(writing.map((c) => c.id)).toEqual(
       expect.arrayContaining([
-        'writing.new-text', 'writing.close-tab', 'writing.tab.next', 'writing.tab.previous', 'writing.heading.1', 'writing.scene-break',
+        'writing.new-text', 'writing.close-tab', 'writing.tab.next', 'writing.tab.previous', 'writing.tab.move-right', 'writing.tab.move-left', 'writing.heading.1', 'writing.scene-break',
         'writing.note.footnote', 'writing.note.author', 'writing.comment.add', 'writing.link.sheet', 'writing.sheet.create',
         'writing.profile.reapply', 'writing.assist.toggle', 'writing.theme.next', 'writing.font.next',
       ]),
@@ -80,6 +80,25 @@ describe('writing commands (D64)', () => {
     service.controller.set({} as never);
     await registry.run('writing.close-tab');
     expect(service.tabs().map((t) => t.id)).toEqual([a.id]);
+  });
+
+  it('moves the current tab with Ctrl+Shift+PageDown / PageUp, only with several tabs', async () => {
+    const { registry, service, api } = await setup();
+    const a = await api.createText({ title: 'A' });
+    await service.open(a.id);
+    const isAvailable = () => registry.available().some((c) => c.id.startsWith('writing.tab.move'));
+    expect(isAvailable()).toBe(false);
+    const b = await api.createText({ title: 'B' });
+    await service.open(b.id);
+    expect(isAvailable()).toBe(true);
+    expect(registry.shortcutOf('writing.tab.move-right')).toBe('Mod+Shift+PageDown');
+    expect(registry.shortcutOf('writing.tab.move-left')).toBe('Mod+Shift+PageUp');
+    const press = (key: string) => registry.handleKey(new KeyboardEvent('keydown', { key, ctrlKey: true, shiftKey: true }));
+    expect(press('PageUp')).toBe(true);
+    expect(service.tabs().map((t) => t.id)).toEqual([b.id, a.id]);
+    expect(press('PageDown')).toBe(true);
+    expect(service.tabs().map((t) => t.id)).toEqual([a.id, b.id]);
+    expect(service.activeId()).toBe(b.id);
   });
 
   it('closes the active tab with Ctrl+W', async () => {

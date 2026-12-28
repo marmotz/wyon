@@ -1,4 +1,4 @@
-import { Component, ElementRef, computed, inject, input, output } from '@angular/core';
+import { Component, ElementRef, Injector, afterNextRender, computed, inject, input, output, type OnChanges } from '@angular/core';
 import { Button } from './button';
 
 export interface TabItem {
@@ -82,7 +82,7 @@ export type TabsVariant = 'document' | 'views';
     :host([data-variant='document']) .tab .tab-close:hover { background: var(--surface-2); color: var(--accent); }
   `,
 })
-export class Tabs {
+export class Tabs implements OnChanges {
   readonly items = input.required<readonly TabItem[]>();
   readonly active = input<string | null>(null);
   readonly label = input.required<string>();
@@ -91,12 +91,25 @@ export class Tabs {
   readonly closed = output<string>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
   /** The tab that holds the place of the list in the tab order. */
   protected readonly current = computed(() => {
     const items = this.items();
     return (items.find((item) => item.id === this.active()) ?? items[0])?.id;
   });
+
+  /** Reordering the items moves their DOM nodes, which drops the focus: give it back after the render. */
+  ngOnChanges(): void {
+    const focused = document.activeElement;
+    if (!(focused instanceof HTMLElement) || !this.host.nativeElement.contains(focused)) return;
+    afterNextRender(
+      () => {
+        if (focused.isConnected && document.activeElement === document.body) focused.focus();
+      },
+      { injector: this.injector },
+    );
+  }
 
   protected onKeydown(event: KeyboardEvent): void {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;

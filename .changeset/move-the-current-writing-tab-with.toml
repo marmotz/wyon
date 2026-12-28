@@ -1,0 +1,9 @@
+type = "feature"
+
+en = """
+Move the current writing tab with `Ctrl+Shift+PageDown` and `Ctrl+Shift+PageUp` (`Cmd` instead of `Ctrl` on macOS).
+"""
+
+fr = """
+Déplacez l'onglet d'écriture courant avec `Ctrl+Maj+Page suivante` et `Ctrl+Maj+Page précédente` (`Cmd` au lieu de `Ctrl` sur macOS).
+"""

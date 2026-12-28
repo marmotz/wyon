@@ -7,7 +7,7 @@ import { Tabs, type TabItem, type TabsVariant } from './tabs';
 @Component({
   imports: [Tabs],
   template: `
-    <wyon-tabs label="Views" [variant]="variant()" [items]="items" [active]="active()" (picked)="active.set($event)" (closed)="closed.push($event)">
+    <wyon-tabs label="Views" [variant]="variant()" [items]="items()" [active]="active()" (picked)="active.set($event)" (closed)="closed.push($event)">
       <button type="button" data-testid="extra">+</button>
     </wyon-tabs>
   `,
@@ -16,7 +16,7 @@ class Host {
   readonly variant = signal<TabsVariant>('views');
   readonly active = signal<string | null>('a');
   readonly closed: string[] = [];
-  readonly items: TabItem[] = ['a', 'b', 'c'].map((id) => ({ id, label: id.toUpperCase(), testId: `view-${id}`, closeLabel: `Close ${id}` }));
+  readonly items = signal<readonly TabItem[]>(['a', 'b', 'c'].map((id) => ({ id, label: id.toUpperCase(), testId: `view-${id}`, closeLabel: `Close ${id}` })));
 }
 
 async function setup() {
@@ -69,5 +69,24 @@ describe('wyon-tabs', () => {
     expect([...el.querySelectorAll('[role="tab"]')].map((t) => t.getAttribute('tabindex'))).toEqual(['0', '-1', '-1']);
     allByTestId(el, 'tab-close')[1]!.click();
     expect(host.closed).toEqual(['b']);
+  });
+
+  it('keeps the focus on a tab that changes place', async () => {
+    const { el, host, fixture } = await setup();
+    host.variant.set('document');
+    await fixture.whenStable();
+    document.body.append(el);
+    const [a, b, c] = host.items() as [TabItem, TabItem, TabItem];
+    // every tab, both ways: which DOM node the list moves depends on the change
+    for (const focused of [a, b, c]) {
+      for (const order of [[b, a, c], [a, c, b], [b, c, a], [c, a, b], [a, b, c]]) {
+        const tab = byTestId(el, `view-${focused.id}`);
+        tab.focus();
+        host.items.set(order);
+        await fixture.whenStable();
+        expect(document.activeElement, `${focused.id} in ${order.map((item) => item.id).join('')}`).toBe(tab);
+      }
+    }
+    el.remove();
   });
 });
