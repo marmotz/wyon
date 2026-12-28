@@ -115,3 +115,22 @@ test('gives the quick actions of the sidebar a tall target', async () => {
     await session.close();
   }
 });
+
+test('the application menu closes the window with Ctrl+Q, never Ctrl+W', async () => {
+  const session = await launch();
+  try {
+    const bound = await session.app.evaluate(({ Menu }) => {
+      const flatten = (items: Electron.MenuItem[]): Electron.MenuItem[] =>
+        items.flatMap((item) => [item, ...(item.submenu ? flatten(item.submenu.items) : [])]);
+      return flatten(Menu.getApplicationMenu()!.items)
+        .filter((item) => item.accelerator)
+        .map((item) => `${item.role}:${item.accelerator}`);
+    });
+    // Role entries report their default accelerator too: the window must be bound to Ctrl+Q and nothing to Ctrl+W.
+    expect(bound).toContain('close:CmdOrCtrl+Q');
+    expect(bound.filter((entry) => /^close:|\+W$/i.test(entry))).toEqual(['close:CmdOrCtrl+Q']);
+    noErrors(session);
+  } finally {
+    await session.close();
+  }
+});

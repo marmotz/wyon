@@ -1,11 +1,12 @@
 import { AppService, type ExportFormat } from '@wyon/core';
 import * as exchange from '@wyon/exchange';
-import { BrowserWindow, app, dialog, ipcMain, screen } from 'electron';
+import { BrowserWindow, Menu, app, dialog, ipcMain, screen } from 'electron';
 import { join } from 'node:path';
 import { devServerUrl, isDevNavigation } from './dev-url';
 import { directoryExists } from './files';
 import { createFsStore } from './fs-store';
 import { createLanguagePackSource } from './language-source';
+import { menuTemplate } from './menu';
 import { registerProjectIpc, type Dialogs, type PdfRenderer, type WindowHost, type WindowPort } from './session';
 import { HOME_KEY, WindowStateTracker, createWindowStateStore, fitToDisplays, type WindowState, type WindowStateStore } from './window-state';
 
@@ -148,6 +149,7 @@ const pdf: PdfRenderer = {
 };
 
 app.whenReady().then(() => {
+  Menu.setApplicationMenu(Menu.buildFromTemplate(menuTemplate(process.platform, app.name, () => app.quit())));
   const session = registerProjectIpc({
     host,
     window: { projectChanged: (windowId, folder) => windows.get(windowId)?.port.projectChanged(windowId, folder) },
