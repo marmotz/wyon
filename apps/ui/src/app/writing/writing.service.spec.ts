@@ -59,6 +59,50 @@ describe('WritingService: tabs (D69)', () => {
     expect(service.tabs().find((t) => t.id === b.id)?.title).toBe('Beta');
   });
 
+  it('moves a tab to a position, clamped to the list, without changing the current one', async () => {
+    const { service, a, b, c } = await scene();
+    for (const t of [a, b, c]) await service.open(t.id);
+    const order = () => service.tabs().map((t) => t.id);
+    service.move(c.id, 0);
+    expect(order()).toEqual([c.id, a.id, b.id]);
+    service.move(c.id, 1);
+    expect(order()).toEqual([a.id, c.id, b.id]);
+    service.move(a.id, 99);
+    expect(order()).toEqual([c.id, b.id, a.id]);
+    service.move(a.id, -5);
+    expect(order()).toEqual([a.id, c.id, b.id]);
+    service.move('unknown', 0);
+    expect(order()).toEqual([a.id, c.id, b.id]);
+    expect(service.activeId()).toBe(c.id);
+  });
+
+  it('moves the current tab one place, staying put at the ends', async () => {
+    const { service, a, b, c } = await scene();
+    service.moveActive(1);
+    for (const t of [a, b, c]) await service.open(t.id);
+    const order = () => service.tabs().map((t) => t.id);
+    service.moveActive(1);
+    expect(order()).toEqual([a.id, b.id, c.id]);
+    service.moveActive(-1);
+    expect(order()).toEqual([a.id, c.id, b.id]);
+    service.moveActive(-1);
+    service.moveActive(-1);
+    expect(order()).toEqual([c.id, a.id, b.id]);
+    service.moveActive(1);
+    expect(order()).toEqual([a.id, c.id, b.id]);
+    expect(service.activeId()).toBe(c.id);
+  });
+
+  it('closes and cycles following the new order', async () => {
+    const { service, a, b, c } = await scene();
+    for (const t of [a, b, c]) await service.open(t.id);
+    service.move(c.id, 0);
+    service.cycle(1);
+    expect(service.activeId()).toBe(a.id);
+    service.close(a.id);
+    expect(service.activeId()).toBe(c.id);
+  });
+
   it('creates a new text outside the plan, whatever is open, and opens it', async () => {
     const { service, api, a } = await scene();
     await service.open(a.id);

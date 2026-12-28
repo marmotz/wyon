@@ -2,7 +2,7 @@ import '../../testing/dom-polyfills';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { FRENCH_PROFILE } from '../../testing/profiles';
-import { allByTestId, byTestId, chooseOption, fill, selectedValue, setupHarness } from '../../testing/harness';
+import { allByTestId, byTestId, chooseOption, fakeDataTransfer, fill, fireDrag, selectedValue, setupHarness } from '../../testing/harness';
 import { BibleStore } from '../bible/bible-store';
 import { CommandRegistry, provideCommands } from '../core/commands/command-registry';
 import { Notifier } from '../core/util/notifier';
@@ -78,6 +78,21 @@ describe('Writing: texts and tabs', () => {
     allByTestId(el, 'tab')[0]!.click();
     await settle(80);
     expect(doc()).toContain('More.');
+  });
+
+  it('reorders the tabs by drag and drop, keeping the current one', async () => {
+    const { el, a, b, service, settle } = await render();
+    await service.open(b.id);
+    await settle(80);
+    const tabs = () => allByTestId(el, 'tab').map((t) => t.parentElement!);
+    const data = fakeDataTransfer();
+    fireDrag(tabs()[1]!, 'dragstart', data);
+    fireDrag(tabs()[0]!, 'dragover', data, 120);
+    fireDrag(tabs()[0]!, 'drop', data, 120);
+    await settle();
+    expect(allByTestId(el, 'tab').map((t) => t.textContent!.trim())).toEqual(['Beta', 'Alpha']);
+    expect(service.tabs().map((t) => t.id)).toEqual([b.id, a.id]);
+    expect(service.activeId()).toBe(b.id);
   });
 
   it('closes a tab with its button', async () => {

@@ -65,7 +65,7 @@
 
 | Component | Use |
 |-----------|-----|
-| `wyon-tabs` | Every tab list: `items` (`id`, `label`, `testId`, `closeLabel`), `active`, `label`, `variant` (`document` bar of open texts, `views` buttons), `picked`, `closed`. Arrows, Home and End move and select. |
+| `wyon-tabs` | Every tab list: `items` (`id`, `label`, `testId`, `closeLabel`), `active`, `label`, `variant` (`document` bar of open texts, `views` buttons), `picked`, `closed`; `reorderable` with `moved` (`id`, final `index`) to drag the tabs of the `document` bar. Arrows, Home and End move and select. |
 
 ### Card and callout catalogue
 

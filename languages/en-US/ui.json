@@ -145,6 +145,8 @@
   "cmd.writing.size-up": "Larger text",
   "cmd.writing.tab-next": "Next tab",
   "cmd.writing.tab-previous": "Previous tab",
+  "cmd.writing.tab-move-right": "Move tab right",
+  "cmd.writing.tab-move-left": "Move tab left",
   "cmd.writing.theme": "Change the editor theme",
   "cmd.writing.unlink": "Remove the link to the sheet",
   "cmd.writing.versions": "Show the versions of this text",

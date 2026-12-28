@@ -79,6 +79,8 @@ const CARD_GAP = 8;
               [active]="writing.activeId()"
               (picked)="writing.activate($event)"
               (closed)="writing.close($event)"
+              [reorderable]="true"
+              (moved)="writing.move($event.id, $event.index)"
               data-testid="tabs"
             >
               <button type="button" wyon-button variant="primary" class="tab-new" (click)="writing.newText()" data-testid="new-text">+ {{ 'writing.new-text' | transloco }}</button>

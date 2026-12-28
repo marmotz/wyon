@@ -145,6 +145,8 @@
   "cmd.writing.size-up": "Agrandir le texte",
   "cmd.writing.tab-next": "Onglet suivant",
   "cmd.writing.tab-previous": "Onglet précédent",
+  "cmd.writing.tab-move-right": "Déplacer l'onglet à droite",
+  "cmd.writing.tab-move-left": "Déplacer l'onglet à gauche",
   "cmd.writing.theme": "Changer le thème de l'éditeur",
   "cmd.writing.unlink": "Retirer le lien vers la fiche",
   "cmd.writing.versions": "Voir les versions du texte",

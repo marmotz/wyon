@@ -112,6 +112,26 @@ export class WritingService {
     this.activeId.set(list[(index + step + list.length) % list.length]!.id);
   }
 
+  /** Puts a tab at a position, clamped to the list. The current tab does not change. */
+  move(id: string, index: number): void {
+    const list = this.tabs();
+    const moved = list.find((t) => t.id === id);
+    if (!moved) {
+      return;
+    }
+    const rest = list.filter((t) => t !== moved);
+    const at = Math.max(0, Math.min(index, rest.length));
+    this.tabs.set([...rest.slice(0, at), moved, ...rest.slice(at)]);
+  }
+
+  /** Moves the current tab one place right (or left, with a negative step); it stays put at the ends. */
+  moveActive(step: 1 | -1): void {
+    const id = this.activeId();
+    if (id) {
+      this.move(id, this.tabs().findIndex((t) => t.id === id) + step);
+    }
+  }
+
   rename(id: string, title: string): void {
     this.tabs.update((list) => list.map((t) => (t.id === id ? { ...t, title } : t)));
   }

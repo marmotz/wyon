@@ -45,6 +45,8 @@ export function writingCommands(): readonly Command[] {
     } },
     { id: 'writing.tab.next', labelKey: 'cmd.writing.tab-next', groupKey: group, shortcut: 'Mod+Alt+PageDown', enabled: () => writing.tabs().length > 1, run: () => writing.cycle(1) },
     { id: 'writing.tab.previous', labelKey: 'cmd.writing.tab-previous', groupKey: group, shortcut: 'Mod+Alt+PageUp', enabled: () => writing.tabs().length > 1, run: () => writing.cycle(-1) },
+    { id: 'writing.tab.move-right', labelKey: 'cmd.writing.tab-move-right', groupKey: group, shortcut: 'Mod+Shift+PageDown', enabled: () => writing.tabs().length > 1, run: () => writing.moveActive(1) },
+    { id: 'writing.tab.move-left', labelKey: 'cmd.writing.tab-move-left', groupKey: group, shortcut: 'Mod+Shift+PageUp', enabled: () => writing.tabs().length > 1, run: () => writing.moveActive(-1) },
 
     { id: 'writing.bold', labelKey: 'cmd.writing.bold', groupKey: group, enabled: inText, run: () => editor()?.toggleBold() },
     { id: 'writing.italic', labelKey: 'cmd.writing.italic', groupKey: group, enabled: inText, run: () => editor()?.toggleItalic() },
