@@ -1,0 +1,9 @@
+type = "change"
+
+en = """
+Close the current tab of the writing space with `Ctrl+W` (`Cmd+W` on macOS) instead of `Ctrl+Alt+W`. A shortcut you customised is kept.
+"""
+
+fr = """
+Fermez l'onglet courant de l'espace d'écriture avec `Ctrl+W` (`Cmd+W` sur macOS) au lieu de `Ctrl+Alt+W`. Un raccourci que vous avez personnalisé est conservé.
+"""

@@ -1,0 +1,9 @@
+type = "change"
+
+en = """
+Ctrl+Q now closes the active window, and Ctrl+W no longer does.
+"""
+
+fr = """
+Ctrl+Q ferme désormais la fenêtre active, et Ctrl+W ne la ferme plus.
+"""
