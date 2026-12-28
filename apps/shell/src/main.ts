@@ -9,7 +9,7 @@ import { createLanguagePackSource } from './language-source';
 import { menuTemplate } from './menu';
 import { CHANNELS } from './channels';
 import { registerProjectIpc, type Dialogs, type PdfRenderer, type WindowHost, type WindowPort } from './session';
-import { contextMenuRequest } from './spelling';
+import { checkTextOnLoad, contextMenuRequest } from './spelling';
 import { HOME_KEY, WindowStateTracker, createWindowStateStore, fitToDisplays, type WindowState, type WindowStateStore } from './window-state';
 
 const fit = (state: WindowState | undefined): WindowState =>
@@ -157,6 +157,8 @@ const pdf: PdfRenderer = {
   },
 };
 
+checkTextOnLoad(app.commandLine);
+
 app.whenReady().then(() => {
   Menu.setApplicationMenu(Menu.buildFromTemplate(menuTemplate(process.platform, app.name, () => app.quit())));
   const session = registerProjectIpc({
@@ -184,6 +186,10 @@ app.whenReady().then(() => {
   });
   release = session.release;
   focus = (windowId) => void session.focus(windowId);
+  // a dictionary loaded after the text (first use of a language) does not get it checked by itself
+  electronSession.defaultSession.on('spellcheck-dictionary-initialized', () => {
+    for (const { window } of windows.values()) window.webContents.send(CHANNELS.dictionaryReady);
+  });
   // the interface language and the global words apply even before a window takes the focus
   void session.resyncSpelling();
   createWindow();

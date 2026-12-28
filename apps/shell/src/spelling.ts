@@ -17,6 +17,21 @@ export function contextMenuRequest(
   };
 }
 
+/** The part of Electron's `app.commandLine` used here (replaced by a fake in tests). */
+export interface CommandLine {
+  appendSwitch(name: string, value?: string): void;
+}
+
+/**
+ * Lets Chromium check text the author did not type. Since its user dictionary privacy measure, a field is only
+ * checked if the pointer or the keyboard gave it the focus: the editor focuses itself on opening, so its text was
+ * never underlined until retyped. The measure protects a dictionary from foreign web pages, which the application
+ * never loads. To call before the application is ready.
+ */
+export function checkTextOnLoad(commandLine: CommandLine): void {
+  commandLine.appendSwitch('enable-features', 'UnrestrictSpellingAndGrammarForTesting');
+}
+
 /** The part of an Electron `Session` the spell checker needs (replaced by a fake in tests). */
 export interface SpellSession {
   readonly availableSpellCheckerLanguages: readonly string[];

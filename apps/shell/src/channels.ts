@@ -15,6 +15,8 @@ export const CHANNELS = {
   contextMenu: 'spelling:context-menu',
   replaceMisspelling: 'spelling:replace',
   addWord: 'spelling:add-word',
+  /** Sent by the main process too: a spell check dictionary has just been loaded. */
+  dictionaryReady: 'spelling:dictionary-ready',
 } as const;
 
 /** Channel of one project operation (`getSheet`, `saveText`, ...). */

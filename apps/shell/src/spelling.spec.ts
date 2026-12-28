@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { contextMenuRequest, createSpelling, type SpellingState } from './spelling';
+import { checkTextOnLoad, contextMenuRequest, createSpelling, type SpellingState } from './spelling';
 import { fakeSpellSession } from './spelling.fake';
 
 describe('spelling', () => {
@@ -64,5 +64,13 @@ describe('contextMenuRequest', () => {
 
   it('flags no word outside an editable field', () => {
     expect(contextMenuRequest({ ...params, isEditable: false }, 1)).toEqual({ x: 150, y: 76, word: '', suggestions: [] });
+  });
+});
+
+describe('checkTextOnLoad', () => {
+  it('turns on the Chromium feature that checks text nobody typed', () => {
+    const appendSwitch = vi.fn();
+    checkTextOnLoad({ appendSwitch });
+    expect(appendSwitch.mock.calls).toEqual([['enable-features', 'UnrestrictSpellingAndGrammarForTesting']]);
   });
 });

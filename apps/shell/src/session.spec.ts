@@ -125,9 +125,10 @@ function memoryFolders() {
 describe('project IPC (the shell side of WyonApi)', () => {
   it('registers a channel for the three session calls and every operation, nothing else', () => {
     const { handlers } = wire({ next: null });
-    // `contextMenu` goes the other way: the main process sends it to the window
+    // `contextMenu` and `dictionaryReady` go the other way: the main process sends them to the window
+    const sent: string[] = [CHANNELS.contextMenu, CHANNELS.dictionaryReady];
     expect([...handlers.keys()].sort()).toEqual(
-      [...Object.values(CHANNELS).filter((channel) => channel !== CHANNELS.contextMenu), ...PROJECT_OPERATION_NAMES.map(operationChannel), ...APP_OPERATION_NAMES.map(appChannel)].sort(),
+      [...Object.values(CHANNELS).filter((channel) => !sent.includes(channel)), ...PROJECT_OPERATION_NAMES.map(operationChannel), ...APP_OPERATION_NAMES.map(appChannel)].sort(),
     );
   });
 

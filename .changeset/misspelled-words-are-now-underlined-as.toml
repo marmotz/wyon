@@ -1,0 +1,9 @@
+type = "fix"
+
+en = """
+Misspelled words are now underlined as soon as a text is opened, without having to type in it.
+"""
+
+fr = """
+Les mots mal orthographiés sont désormais soulignés dès l'ouverture d'un texte, sans avoir à y saisir quoi que ce soit.
+"""

@@ -1,7 +1,73 @@
 import { expect, test, type Locator } from '@playwright/test';
-import { writeFile } from 'node:fs/promises';
+import { copyFile, readFile, rm, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
-import { createProject, emptyFolder, launch, noErrors, read } from './support';
+import { createProject, emptyFolder, launch, noErrors, read, tree, type Session } from './support';
+
+/** A project in English whose only text starts with a misspelled word, written by a first launch. */
+async function writtenProject(): Promise<string> {
+  const userData = await emptyFolder();
+  const session = await launch({ userData });
+  const folder = await createProject(session, 'Spelling', 'en-GB');
+  await session.page.getByTestId('nav-writing').click();
+  await session.page.getByTestId('new-text').first().click();
+  await expect(session.page.getByTestId('editor')).toHaveAttribute('data-loaded', 'true');
+  // the dictionary of the language is downloaded once, then kept in the user data folder
+  await expect.poll(() => tree(userData, 'Dictionaries').catch(() => []), { timeout: 30_000 }).toContain('Dictionaries/en-GB-10-2.bdic');
+  await session.close();
+  const file = join(folder, (await tree(folder)).find((f) => /^textes\/.+\.md$/.test(f))!);
+  await writeFile(file, `${(await readFile(file, 'utf8')).trimEnd()}\n\nmispeled words are here.\n`);
+  return userData;
+}
+
+/** Opens that text, then waits for its first word to be flagged without typing anything. */
+async function expectFlaggedOnOpening(session: Session): Promise<void> {
+  const { page } = session;
+  await page.getByTestId('recent-item').first().click();
+  await page.getByTestId('nav-writing').click();
+  await page.getByTestId('text-choice').first().click();
+  await expect(page.getByTestId('editor')).toHaveAttribute('data-loaded', 'true');
+  const word = page.getByTestId('editor').locator('.ProseMirror p').first();
+  await expect(async () => {
+    await page.keyboard.press('Escape');
+    await word.click({ button: 'right', position: { x: 20, y: 10 } });
+    await expect(page.getByTestId('correction-suggestion').filter({ hasText: /^misspelled$/ })).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 30_000 });
+  noErrors(session);
+}
+
+test('a text is checked as soon as it is opened', async () => {
+  const session = await launch({ userData: await writtenProject() });
+  try {
+    await expectFlaggedOnOpening(session);
+  } finally {
+    await session.close();
+  }
+});
+
+test('a text opened before the dictionary of its language is loaded gets checked when it arrives', async () => {
+  const userData = await writtenProject();
+  const cached = join(userData, 'Dictionaries', 'en-GB-10-2.bdic');
+  const kept = join(await emptyFolder(), 'en-GB.bdic');
+  await copyFile(cached, kept);
+  await rm(cached);
+  const dictionary = await readFile(kept);
+  // a slow network: the dictionary arrives well after the text
+  const server = createServer((_request, response) => void setTimeout(() => response.end(dictionary), 6000));
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+  const session = await launch({ userData });
+  try {
+    await session.app.evaluate(
+      ({ session: electronSession }, url) => electronSession.defaultSession.setSpellCheckerDictionaryDownloadURL(url),
+      `http://127.0.0.1:${(server.address() as AddressInfo).port}/`,
+    );
+    await expectFlaggedOnOpening(session);
+  } finally {
+    await session.close();
+    server.close();
+  }
+});
 
 test('the spell checker takes the interface language and the global words, then follows a change', async () => {
   const userData = await emptyFolder();
@@ -28,7 +94,7 @@ test('a right click corrects a misspelled word in the editor and in a simple fie
   const menu = page.getByTestId('correction-menu');
   /**
    * Types a text, then right clicks its first word, until that word is flagged: the dictionary loads late, and
-   * Chromium only checks what is typed (not the word the caret is still in, hence the trailing space).
+   * Chromium does not flag the word the caret is still in (hence the trailing space).
    */
   const correct = async (field: Locator, text: string) =>
     expect(async () => {

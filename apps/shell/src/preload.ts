@@ -1,5 +1,12 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import { createApi } from './bridge';
+import { CHANNELS } from './channels';
+import { recheckSpelling, type Checkable } from './spelling-recheck';
+
+// Handled here, the page has nothing to say about it.
+ipcRenderer.on(CHANNELS.dictionaryReady, () => {
+  recheckSpelling((globalThis as unknown as { document: { activeElement: Checkable | null } }).document.activeElement);
+});
 
 // A narrow, typed API. ipcRenderer itself is never exposed.
 contextBridge.exposeInMainWorld(
